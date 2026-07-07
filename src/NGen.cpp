@@ -29,6 +29,7 @@
 #include <pybind11/pybind11.h>
 #include "python/InterpreterUtil.hpp"
 #endif // NGEN_WITH_PYTHON
+#include "utilities/Logger.hpp"
     
 #if NGEN_WITH_ROUTING
 #include "routing/Routing_Py_Adapter.hpp"
@@ -735,6 +736,9 @@ int main(int argc, char* argv[]) {
         // we cannot rethrow the execption after destroying the interpreter (doing so sometimes caused MPI runs to hang)
         // First, copy the python error message so it an be reraised as a runtime_error
         std::string error_msg = std::string("Uncaught python error: ") + e.what();
+        // Log as a fatal error since it will end the program.
+        // This may result in double logging, but better to make sure it gets logged.
+        LOG(LogLevel::FATAL, error_msg);
         // destroy the interpreter to let python atexit actions trigger
         interp.reset();
         // throw the copied error to ensure MPI acknowledges the termination
