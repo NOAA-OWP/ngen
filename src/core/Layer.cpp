@@ -30,7 +30,7 @@ void ngen::Layer::update_models(std::span<double> catchment_outflows,
     // TODO output_interval is really not the best thing here, but it is what we have for now...
     const long model_step_seconds = simulation_time.get_output_interval_seconds();
 
-    for(const auto& id : processing_units) {
+    auto process_unit = [&](const std::string& id) {
         //std::cout<<"Running cat "<<id<<std::endl;
         auto realization = features.catchment_at(id);
         auto formulation = realization->get_formulation();
@@ -96,8 +96,12 @@ void ngen::Layer::update_models(std::span<double> catchment_outflows,
               << response << ", ID = " << id << ", time-index = " << output_time_index << std::endl; */
             break;
         }
-                
-    } //done catchments
+    }; // lambda process_unit
+
+    #pragma omp parallel for
+    for(const std::string& id : processing_units) {
+      process_unit(id);
+    }
 
     ++output_time_index;
     if ( output_time_index < simulation_time.get_total_output_times() ) {
