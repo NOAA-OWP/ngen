@@ -375,7 +375,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_compound_prefix) {
 
     // Subset entry is the primary identity only.
     auto properties =
-        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).as_json_property();
+        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).with_id_separators(":.").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
 
     // Lookup still uses the full record id (`by_id_` is keyed by the
@@ -401,7 +401,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_multi_submodule_prefix) {
     );
 
     auto properties =
-        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).as_json_property();
+        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).with_id_separators(":.").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
 
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
@@ -422,7 +422,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_does_not_match_unrelated_prefix) {
     append_record(path, SerializationRecord{record_id, 0, int64_t{0}, make_payload(0, 1, 2, 3, 4)});
 
     auto properties = DeserializationMock(path, /*step*/ "latest", /*fatal*/ false)
-                          .with_id_subset({"cat-1"})
+                          .with_id_subset({"cat-1"}).with_id_separators(":.")
                           .as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     testing::internal::CaptureStderr();

@@ -97,6 +97,14 @@ class ProtocolError : public std::exception {
     mutable std::string message;
 };
 
+/** Optional property naming the characters that bound a segment of the ids
+ *  records are tagged with. @see Context::id
+ *
+ *  Absent or empty, an id has no declared structure: it is one segment entire,
+ *  so a prefix matches only a whole id.
+ */
+constexpr const char* const ID_SEPARATORS_KEY = "id_separators";
+
 struct Context {
     const int current_time_step;
     const int total_steps;
