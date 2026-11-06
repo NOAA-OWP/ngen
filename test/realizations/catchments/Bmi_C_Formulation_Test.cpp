@@ -1023,6 +1023,17 @@ protected:
                (fatal ? "true" : "false") + "}}";
     }
 
+    /** Restore by "latest", with the index scoped to `ids`. */
+    std::string restore_block_with_subset(const std::vector<std::string>& ids) const {
+        std::string list;
+        for (const auto& id : ids) {
+            list += (list.empty() ? "" : ", ");
+            list += "\"" + id + "\"";
+        }
+        return "{\"path\": \"" + checkpoint + "\", \"restore\": {\"step\": \"latest\""
+               ", \"fatal\": true, \"id_subset\": [" + list + "]}}";
+    }
+
     /** Same conversion as Bmi_C_Formulation::convert_model_time, which is protected. */
     static time_t model_time_seconds(Bmi_C_Formulation& formulation, double model_time) {
         return (time_t) get_friend_bmi_model(formulation)->convert_model_time_to_seconds(model_time);
@@ -1106,6 +1117,28 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_MissingRecordIsFa
     save_first_half();
     EXPECT_THROW(make_formulation(MIDDAY, DAY_END, restore_block(/*fatal*/ true, "2015-12-01 13:00:00")),
                  ProtocolError);
+}
+
+/**
+ * An `id_subset` entry admits the branch of the identity it names, and nothing else.
+ *
+ * Naming the feature admits the records beneath it, naming the whole id admits that record,
+ * and a feature the entry is only a textual prefix of is not admitted. Holds only while the
+ * formulation supplies the separators its identities are composed with.
+ */
+TEST_F(Bmi_C_Formulation_Restore_Clock_Test, IdSubsetAdmitsTheBranchItNames) {
+    save_first_half();
+
+    // make the formulation and get its id
+    const std::string written = make_formulation(MIDDAY, DAY_END)->compound_id();
+    // The id prefix, or the entire id should restore ok
+    EXPECT_NO_THROW(make_formulation(MIDDAY, DAY_END, restore_block_with_subset({"cat-27"})))
+        << "the feature did not admit its own record";
+    EXPECT_NO_THROW(make_formulation(MIDDAY, DAY_END, restore_block_with_subset({written})))
+        << "the whole id did not admit the record it names: " << written;
+    EXPECT_THROW(make_formulation(MIDDAY, DAY_END, restore_block_with_subset({"cat-2"})),
+                 ProtocolError)
+        << "a feature this is only a textual prefix of was admitted";
 }
 
 /** Models that restore state but keep their own clock (`test::restore_clock` = 0, set before the restore). */
