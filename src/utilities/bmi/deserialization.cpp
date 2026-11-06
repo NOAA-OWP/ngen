@@ -33,17 +33,18 @@ namespace protocols {
 
 namespace {
 
-// Turn a list of feature-id prefixes into an
-// `any_of(segment_prefix(...))` predicate the backend accepts.
-// Empty input → default-constructed empty predicate ("no scope",
-// find any record).
-::ngen::serialization::IdPredicate make_scope(const std::vector<std::string>& id_subset) {
+// Matches any id beginning with one of `id_subset`, where the match ends on a boundary given
+// by `separators`. One leading segment admits everything under it, more segments narrow it,
+// and a whole id admits that record alone. An empty subset gives a default-constructed
+// predicate, which matches anything.
+::ngen::serialization::IdPredicate make_scope(const std::vector<std::string>& id_subset,
+                                              const std::string& separators) {
     if (id_subset.empty()) return {};
 
     std::vector<::ngen::serialization::IdPredicate> per_id;
     per_id.reserve(id_subset.size());
     for (const auto& s : id_subset) {
-        per_id.push_back(::ngen::serialization::segment_prefix(s));
+        per_id.push_back(::ngen::serialization::segment_prefix(s, separators));
     }
     return ::ngen::serialization::any_of(std::move(per_id));
 }
@@ -244,8 +245,8 @@ auto NgenDeserializationProtocol::initialize(const ModelPtr& model, const Proper
     // We translate the parsed strings into the backend's IdPredicate
     // here, once, and store the resulting predicate as `id_scope`.
     // The predicate captures the necessary strings internally (one
-    // `segment_prefix(s)` per entry, composed via `any_of`), so the
-    // raw vector is not kept around.
+    // `segment_prefix(s, separators)` per entry, composed via `any_of`),
+    // so the raw vector is not kept around.
     auto subset_it = restore.find(DESERIALIZATION_ID_SUBSET_KEY);
     if (subset_it != restore.end()) {
         try {
@@ -255,7 +256,13 @@ auto NgenDeserializationProtocol::initialize(const ModelPtr& model, const Proper
             for (const auto& e : entries) {
                 entries_str.push_back(e.as_string());
             }
-            id_scope = make_scope(entries_str);
+            // Absent, ids are read with the default seperators in LEGACY_SEPARATORS.
+            std::string separators{::ngen::serialization::LEGACY_SEPARATORS};
+            auto sep_it = properties.find(ID_SEPARATORS_KEY);
+            if (sep_it != properties.end()) {
+                separators = sep_it->second.as_string();
+            }
+            id_scope = make_scope(entries_str, separators);
         } catch (const std::exception&) {
             // A malformed id_subset is non-fatal — fall through to
             // "index everything" semantics. The property tree layer
