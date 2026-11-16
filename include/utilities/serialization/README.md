@@ -376,7 +376,7 @@ backend->with_writer(epoch, durability, [&](Writer& w) {
 });  // commit() called automatically; error returned via the wrapper
 
 // Restore side
-backend->with_reader(primary_prefix("cat-1"), [&](Reader& r) {
+backend->with_reader(segment_prefix("cat-1", ":."), [&](Reader& r) {
     auto rec = r.find_latest("cat-1:bmi_c_cfe").value();
     apply(formulation, rec);
 });  // close() called automatically; error returned via the wrapper
@@ -438,14 +438,15 @@ returned `bool` as authoritative. The library **never parses,
 splits, or interprets the id itself** — id-string semantics are
 exclusively the application's business.
 
-Stock helpers cover the common composition schemes:
+Stock helpers cover the common composition schemes. Those that work
+on segments are told the separators to split on:
 
 | Helper | Matches |
 |---|---|
 | `exact_id(s)` | `id == s` |
-| `primary_prefix(s)` | First `:`/`.`-delimited segment equals `s` |
-| `contains_segment(s)` | `s` appears as any `:`/`.`-delimited segment |
-| `at_position(n, s)` | nth segment equals `s` |
+| `segment_prefix(s, seps)` | Id begins with `s`, ending where a segment does |
+| `contains_segment(s, seps)` | `s` appears as any `seps`-delimited segment |
+| `at_position(n, s, seps)` | nth `seps`-delimited segment equals `s` |
 | `starts_with(s)` | Substring prefix |
 | `all_of({...})` | All sub-predicates true (short-circuiting) |
 | `any_of({...})` | Any sub-predicate true (short-circuiting) |

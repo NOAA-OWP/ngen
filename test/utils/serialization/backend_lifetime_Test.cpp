@@ -271,8 +271,8 @@ TEST(SubHandleLifetime, shared_state_multiple_subhandles_share_backend_lifetime)
     {
         auto be = std::make_shared<SharedStateBackend>();
         weak    = be;
-        r1      = std::move(be->reader(primary_prefix("cat-1")).value());
-        r2      = std::move(be->reader(primary_prefix("cat-2")).value());
+        r1      = std::move(be->reader(segment_prefix("cat-1", ":.")).value());
+        r2      = std::move(be->reader(segment_prefix("cat-2", ":.")).value());
         EXPECT_EQ(be->live_subhandles, 2);
     }
     EXPECT_FALSE(weak.expired());

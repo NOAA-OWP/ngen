@@ -26,7 +26,7 @@ using Writer = RecordBackend::Writer;
 
 TEST(RecordBackend_reader, factory_returns_a_reader_on_happy_path) {
     TrackingBackend be;
-    auto r = be.reader(primary_prefix("cat-1"));
+    auto r = be.reader(segment_prefix("cat-1", ":."));
     ASSERT_TRUE(r.has_value());
     EXPECT_NE(r.value().get(), nullptr);
     EXPECT_EQ(be.readers_constructed, 1);
@@ -34,8 +34,8 @@ TEST(RecordBackend_reader, factory_returns_a_reader_on_happy_path) {
 
 TEST(RecordBackend_reader, multiple_readers_per_backend_are_allowed) {
     TrackingBackend be;
-    auto r1 = be.reader(primary_prefix("cat-1"));
-    auto r2 = be.reader(primary_prefix("cat-2"));
+    auto r1 = be.reader(segment_prefix("cat-1", ":."));
+    auto r2 = be.reader(segment_prefix("cat-2", ":."));
     auto r3 = be.reader(IdPredicate{}); // empty / unscoped
     ASSERT_TRUE(r1.has_value());
     ASSERT_TRUE(r2.has_value());

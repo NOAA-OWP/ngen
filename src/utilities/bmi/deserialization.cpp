@@ -34,7 +34,7 @@ namespace protocols {
 namespace {
 
 // Turn a list of feature-id prefixes into an
-// `any_of(primary_prefix(...))` predicate the backend accepts.
+// `any_of(segment_prefix(...))` predicate the backend accepts.
 // Empty input → default-constructed empty predicate ("no scope",
 // find any record).
 ::ngen::serialization::IdPredicate make_scope(const std::vector<std::string>& id_subset) {
@@ -43,7 +43,7 @@ namespace {
     std::vector<::ngen::serialization::IdPredicate> per_id;
     per_id.reserve(id_subset.size());
     for (const auto& s : id_subset) {
-        per_id.push_back(::ngen::serialization::primary_prefix(s));
+        per_id.push_back(::ngen::serialization::segment_prefix(s));
     }
     return ::ngen::serialization::any_of(std::move(per_id));
 }
@@ -244,7 +244,7 @@ auto NgenDeserializationProtocol::initialize(const ModelPtr& model, const Proper
     // We translate the parsed strings into the backend's IdPredicate
     // here, once, and store the resulting predicate as `id_scope`.
     // The predicate captures the necessary strings internally (one
-    // `primary_prefix(s)` per entry, composed via `any_of`), so the
+    // `segment_prefix(s)` per entry, composed via `any_of`), so the
     // raw vector is not kept around.
     auto subset_it = restore.find(DESERIALIZATION_ID_SUBSET_KEY);
     if (subset_it != restore.end()) {
