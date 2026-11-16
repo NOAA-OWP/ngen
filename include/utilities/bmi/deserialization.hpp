@@ -137,7 +137,7 @@ class NgenDeserializationProtocol : public NgenBmiProtocol {
     int target_step                     = 0;
     // Optional set of ids the caller wants indexed, parsed from
     // config in initialize() into an
-    // `any_of(primary_prefix(...))` predicate. Registered with the
+    // `any_of(segment_prefix(...))` predicate. Registered with the
     // backend as this caller's contribution to the index scope —
     // records whose id fails this predicate are not indexed.
     //

@@ -277,13 +277,13 @@ TEST(FileBackend, create_scope_registration_is_order_independent) {
 
     {
         auto empty  = FileBackend::create(p1);
-        auto scoped = FileBackend::create(p1, primary_prefix("cat-1"));
+        auto scoped = FileBackend::create(p1, segment_prefix("cat-1", ":."));
         auto r      = scoped->reader();
         ASSERT_TRUE(r.has_value());
         EXPECT_FALSE(r.value()->find_latest("cat-2:cfe").has_value());
     }
     {
-        auto scoped = FileBackend::create(p2, primary_prefix("cat-1"));
+        auto scoped = FileBackend::create(p2, segment_prefix("cat-1", ":."));
         auto empty  = FileBackend::create(p2);
         auto r      = scoped->reader();
         ASSERT_TRUE(r.has_value());
@@ -302,8 +302,8 @@ TEST(FileBackend, create_unions_two_non_empty_scopes) {
                       }).has_value());
     }
 
-    auto be_a = FileBackend::create(path, primary_prefix("cat-1"));
-    auto be_b = FileBackend::create(path, primary_prefix("cat-2"));
+    auto be_a = FileBackend::create(path, segment_prefix("cat-1", ":."));
+    auto be_b = FileBackend::create(path, segment_prefix("cat-2", ":."));
 
     auto r = be_a->reader();
     ASSERT_TRUE(r.has_value());
@@ -492,7 +492,7 @@ TEST(FileBackend, reader_with_scope_excludes_out_of_scope_ids) {
                       (void)write_record(w,"cat-3:cfe", 0, 0, {'3'});
                   }).has_value());
 
-    auto r = be->reader(primary_prefix("cat-1"));
+    auto r = be->reader(segment_prefix("cat-1", ":."));
     ASSERT_TRUE(r.has_value());
 
     EXPECT_TRUE(r.value()->find_latest("cat-1:cfe").has_value());
