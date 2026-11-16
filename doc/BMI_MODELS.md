@@ -33,7 +33,13 @@
   - [Multi-Module BMI Formulations](#multi-module-bmi-formulations)
     - [Passing Variables Between Nested Formulations](#passing-variables-between-nested-formulations)
       - [How Values Are Orchestrated](#how-values-are-orchestrated)
-      - [Look-back and Default Values](#look-back-and-default-values)
+      - [Look-back and Initial Values](#look-back-and-initial-values)
+        - [Example Look-Back Config](#example-look-back-config)
+    - [Setting Module Parameters](#setting-module-parameters)
+      - [A Parameter Read From Another Module](#a-parameter-read-from-another-module)
+      - [A Parameter Written On the Composition](#a-parameter-written-on-the-composition)
+    - [Routing Runoff Per Formulation](#routing-runoff-per-formulation)
+    - [Stating What a Slot Reads](#stating-what-a-slot-reads)
 
 ## Summary
 
@@ -75,15 +81,18 @@ Valid name values for the currently implemented BMI formulation types are:
 Because of the generalization of the interface to the model, the required and optional parameters for all the BMI formulation types are the same.
 
 ### Required Parameters
-Certain parameters are strictly required in the formulation/realization JSON config for a catchment entry using a BMI formulation type.  Note that there is a slight distinction in "required" between single-module (e.g., `bmi_c`) and multi-module formulations (i.e., `bmi_multi`).  These are summarized in the following table, with the details of the parameters list below.
+Certain parameters are strictly required in the formulation/realization JSON config for a catchment entry using a BMI formulation type.  Note that there is a distinction in "required" between single-module (e.g., `bmi_c`) and multi-module formulations (i.e., `bmi_multi`).  These are summarized in the following table, with the details of the parameters list below.
 
 | Param | Single-Module | Multi-Module |
 | ----- | ------------- | ------------ |
 | `model_type_name` | :heavy_check_mark: | :heavy_check_mark: |
-| `init_config` | :heavy_check_mark: | |
-| `uses_forcing_file` | :heavy_check_mark: | |
+| `init_config` | :heavy_check_mark: | :x: refused |
+| `uses_forcing_file` | :heavy_check_mark: | :x: refused |
 | `main_output_variable` | :heavy_check_mark: | :heavy_check_mark: |
 | `modules` | | :heavy_check_mark: |
+
+> [!IMPORTANT]
+> The two marked :x: are **refused** on a `bmi_multi`. They belong to a larger set of model-specific keys; see [Semi-Optional Parameters](#semi-optional-parameters) for the full list, and for what a composition takes instead.
 
 ##### Parameter Details:
 
@@ -104,7 +113,20 @@ Certain parameters are strictly required in the formulation/realization JSON con
   * each item in the list will be another nested JSON config object for a BMI formulation
 
 ### Semi-Optional Parameters
-There are some special BMI formulation config parameters which are required in certain circumstances, but which are neither *always* required nor required for either all single- or multi-module formulations.  Thus, they do not behave exactly as *Required* params do in the configuration.  However, they should be thought of as de facto required (and will trigger errors when missing) in the specific situations in which they are applicable.
+These are required in some circumstances and meaningless in others, so they behave neither as *Required* nor as *Optional* params.  What makes each one conditional is the model at the module -- which backend it is written against, or what another key states about how it runs.  Where one applies it is de facto required, and its absence is an error.
+
+These keys are model specific, and not applicable to the `bmi_multi`:
+
+| what it names | keys |
+| ------------- | ---- |
+| which model to load | `init_config`, `library_file`, `registration_function`, `create_function`, `destroy_function`, `python_type`, `module_path` |
+| how that one model is run | `uses_forcing_file`, `forcing_file`, `cache_input_variable_metadata` |
+
+A composition has no model of its own, so setting any of them on a `bmi_multi` is an error.  Remove them and set them on the module that holds the model.
+
+What a composition *does* take: `main_output_variable`, naming the one routable value that level declares (see [Routing Runoff Per Formulation](#routing-runoff-per-formulation)).  `allow_exceed_end_time` and `fixed_time_step` are accepted too, but a composition answers for both from the modules beneath it -- it may exceed its end time only if every module may, and its step is fixed only if every module's is -- so writing either on a `bmi_multi` has no effect.
+
+The four below are the model-specific keys that are *conditionally* required, and are detailed here because when they apply is not obvious:
 
 * `forcing_file`
   * string path to the forcing data file for the catchment
@@ -125,6 +147,7 @@ There are some special BMI formulation config parameters which are required in c
 
 ### Optional Parameters
 * `variables_names_map`
+  * **Deprecated**, in favour of the directed [`inputs` and `outputs`](#stating-what-a-slot-reads) keys.  It is still read, and a run using it prints a deprecation warning once, naming the level that carried it.
   * can specify a mapping of one or more model variable names (input or output) to aliases used as a recognizable identifiers for those variables within the framework
     * e.g.,  `"variables_names_map": {"bmi_var_name_1": "framework_alias_1", "bmi_var_name_2": "framework_alias_2"}`
   * commonly, this is used to map a module's BMI variable names to standard names
@@ -136,7 +159,8 @@ There are some special BMI formulation config parameters which are required in c
   * static parameters are defined inline in the realization config.
   * dynamic parameters are derived from a given source, such as hydrofabric data.
   * if specified, must be within the **params** config level, i.e. within a `"formulations": [..., {..., "params": {..., "model_params": {...}, ...}, ...}, ...]` object.
-  * if specified for multi-BMI, must be within the **module-params** config level, i.e. in the **params** config level for a given **module**.
+  * if specified for multi-BMI, may be written either in the **params** config level for a given **module**, where it names that module's own variables, or in the **params** config level of the `bmi_multi` itself, where it is applied to every module beneath that has such a variable - see [Setting Module Parameters](#setting-module-parameters).
+  * the variable named may be any variable the model answers for that is not one of its BMI **inputs**.  An input is refilled from whatever provides it before every update, so a value set once before the run is overwritten on the first step; the framework says so and carries on (see [`parameter_policy`](REALIZATION_CONFIGURATION.md#parameter_policy)).  A published (output) variable *may* be named, which is how a model that publishes its state is given that state's starting value.
   * e.g.,
     ```jsonc
     // Format: { <variable_name>: <value> }
@@ -144,18 +168,31 @@ There are some special BMI formulation config parameters which are required in c
       // Static parameter
       "APCP_Surface": 3.0,
 
-      // Dynamic parameter
+      // Static parameter of several values, for a variable the model declares as an array
+      "soil_layer_depths": [0.1, 0.3, 1.0],
+
+      // Dynamic parameter, read from the hydrofabric
       "areasqkm": {
-        // where this variable is deriving from, only "hydrofabric" is supported currently
+        // where this variable is deriving from
         "source": "hydrofabric",
         // the property name of this value,
         // i.e. what property (area_sqkm) in the source (hydrofabric) maps to our variable (areasqkm)?
         "from": "area_sqkm"
+      },
+
+      // Dynamic parameter, read from another module of the same bmi_multi.
+      // Only available within a bmi_multi; see Setting Module Parameters.
+      "smcmax": {
+        "source": "module",
+        // the variable to read, by its alias or by the model's own name for it
+        "from": "SMCMAX"
       }
     }
     ```
+  * a single value given for a variable the model declares as an array fills every item of it, and the framework says it did so.
+  * a parameter the model will not take - a name it does not have, a count it did not declare - is reported and passed over, leaving the model with whatever it had.  Set [`parameter_policy`](REALIZATION_CONFIGURATION.md#parameter_policy) to `"strict"` to make that stop the run instead.
 * `output_variables`
-  * can specify the particular set and order of output variables to include in the realization's `get_output_line_for_timestep()` (and similar) function
+  * can specify the particular set and order of the fields written to the catchment output file
   * JSON structure should be a list of strings
   * if not present, defaults to whatever it returned by the model's BMI `get_output_var_names()` function *the first time* it is invoked
   * if specified, must be at the **root** level of a formulation object.
@@ -166,7 +203,7 @@ There are some special BMI formulation config parameters which are required in c
     "output_variables": ["RAIN_RATE", "Q_OUT"]
     ```
 * `output_header_fields`
-  * can specify the header strings to use for the realization's printed output (i.e., the value returned by `get_output_header_line()`)
+  * can specify the header strings to use for the catchment output file's labels
   * JSON structure should be a list of strings
   * when not present, the literal variable names are used
   * when present, does not do any checking for ordering/correspondence compared to the output ordering of the variable values, so users must take care that ordering is consistent
@@ -196,7 +233,7 @@ There are some special BMI formulation config parameters which are required in c
   * the BMI specification does not expressly guarantee metadata values will not change, so configuration must consider the particular BMI module in use
   * also, these optimizations do result in additional memory usage
     * while relatively small, can scale significantly for larger simulations, so this may not be usable for situations when memory is constrained
-  * for a multi-BMI formulation, this option is configured on the individual nested modules (i.e., within each nested module's `params`) rather than at the top level of the multi-BMI formulation, so it can be enabled or disabled per nested module
+  * for a multi-BMI formulation, this option is configured on the individual nested modules (i.e., within each nested module's `params`) so it can be enabled or disabled per nested module.  It is **refused** at the top level of a `bmi_multi`
   
 ## BMI Models Written in C
 
@@ -261,7 +298,7 @@ So the registration function may look something like:
             model->initialize = Initialize;
             ...
 
-Full examples for how to write this registration function can be found in the local CFE BMI implementation, specifically in [extern/cfe/src/bmi_cfe.c](../extern/cfe/src/bmi_cfe.c), or in the official CSDMS *bmi-example-c* repo near the bottom of the [bmi-heat.c](https://github.com/csdms/bmi-example-c/blob/master/heat/bmi_heat.c) file.
+Full examples for how to write this registration function can be found in the local CFE BMI implementation, specifically in [extern/cfe/cfe/src/bmi_cfe.c](../extern/cfe/cfe/src/bmi_cfe.c), or in the official CSDMS *bmi-example-c* repo near the bottom of the [bmi-heat.c](https://github.com/csdms/bmi-example-c/blob/master/heat/bmi_heat.c) file.
 
 ##### Why?
 This is needed both due to the design of the **C** language variant of BMI, and the limitations of C regarding duplication of function names.  The latter becomes significant when more than one BMI C library is used at once.  Even if that is actively the case, NextGen is designed to accomodate that case, so this requirement is in place.
@@ -433,8 +470,6 @@ It is possible to configure a formulation to be a combination of several differe
                 "name": "bmi_multi",
                 "params": {
                     "model_type_name": "bmi_multi_pet_cfe",
-                    "forcing_file": "",
-                    "init_config": "",
                     "allow_exceed_end_time": true,
                     "main_output_variable": "Q_OUT",
                     "modules": [
@@ -448,7 +483,7 @@ It is possible to configure a formulation to be a combination of several differe
                                 "allow_exceed_end_time": true,
                                 "main_output_variable": "water_potential_evaporation_flux",
                                 "registration_function":"register_bmi_pet",
-                                "variables_names_map": {
+                                "outputs": {
                                     "water_potential_evaporation_flux": "EVAPOTRANS"
                                 },
                                 "uses_forcing_file": false
@@ -464,7 +499,7 @@ It is possible to configure a formulation to be a combination of several differe
                                 "allow_exceed_end_time": true,
                                 "main_output_variable": "Q_OUT",
                                 "registration_function": "register_bmi_cfe",
-                                "variables_names_map": {
+                                "inputs": {
                                     "atmosphere_water__liquid_equivalent_precipitation_rate": "RAINRATE",
                                     "water_potential_evaporation_flux": "EVAPOTRANS",
                                     "ice_fraction_schaake": "sloth_ice_fraction_schaake",
@@ -496,7 +531,7 @@ It is possible to configure a formulation to be a combination of several differe
 ```
 </details>
 
-As described in [Required Parameters](#required-parameters), a BMI `init_config` does not need to be specified for this formulation type, but a nested list of sub-formulation configs (in `modules`) does.  Execution of a formulation time step update proceeds through each module in list order.
+As described in [Required Parameters](#required-parameters), a BMI `init_config` is **refused** on this formulation type. A nested list of sub-formulation configs (in `modules`) is required.  Execution of a formulation time step update proceeds through each module in list order.
 
 ### Passing Variables Between Nested Formulations
 In addition to using framework-supplied forcings as module inputs, a `bmi_multi` formulation orchestrate the output variable values of one nested module for use as the input variable values of another. This imposes some extra conditions and requirements on the configuration.
@@ -509,89 +544,193 @@ E.g., if _module_1_ has an output variable with either a name or configured alia
 
 This imposes several constraints on the configuration:
 
-* each nested module output variable identifier must be unique among available outputs in the formulation
-  * i.e., there cannot be two nested modules that have an output variable with the same identifier
+* an output identifier must be unambiguous *at the level that provides it*, not nessicarily across the whole formulation
   * a variable's name is its default identifier
-  * if two nest modules both have an output variable with the same name, a mapped alias must be configured for at least one of them via `variables_names_map` (see [here](#optional-parameters))
-  * an alias is also needed if an output name matches a framework-provided forcing value
-* each input variable identifier must match some output identifier
-  * inputs do not require configured aliases, though it is possible to configure an alias to match with the appropriate output identifier (especially for framework-provided forcings)
+  * a read is answered by the nearest level offering that name exactly once -- the reading module's own level first, then outward.  So two modules in *different* nestings may share an identifier without contesting it; two in the same level do contest it
+  * where a level is contested, three things resolve it: publish one of them under a name of its own with `outputs` on that module (see [Stating What a Slot Reads](#stating-what-a-slot-reads)), configure a mapped alias via the legacy `variables_names_map` (see [here](#optional-parameters)), or name the one meant by the path that reaches it (`cfe/Q_OUT`) -- subject to the reach rule below
+  * the same applies when an output name matches a framework-provided forcing value
+* each input identifier must be answered by something
+  * inputs do not require configured aliases, though an alias or an `inputs` entry may be used to point a slot at the identifier meant (especially for framework-provided forcings)
+  * an identifier offered nowhere, or contested everywhere, stops the run and says which modules offered it
 
-#### Look-back and Default Values
-Any nested module, regardless of its position in the configured order of the modules, may have its provided outputs used as the input values for any other nested module in that formulation.  Because modules are updated in order, configuring an earlier module - e.g., _module_1_ - to receive an input value from an output variable of a later module - e.g., _module_2_ - induces a "look-back" capability.  At the time _module_1_ needs its input for the current time step, _module_2_ will have not yet processed the current time step.  As such, _module_2_'s output variable values will be those from the previous time step.
+#### Look-back and Initial Values
 
-This introduces a special case for when there is no previous time step.  Not every BMI module used in this kind of "look-back" scenario will be able to provide a valid output value before processing the first time step.  To account for this, an optional default value can be configured for output variables, associated via the identifier (i.e., mapped alias or variable name).  
+Modules update in the order the configuration lists them.  A module reading an identifier that a module listed *later* produces therefore reads the value that module left at the previous step -- a "look-back".  It is how two modules each needing the other's output are coupled, and it is stated on the reading slot: `"with": "last_step"` (see [Stating What a Slot Reads](#stating-what-a-slot-reads)).  A read running backwards through the configured order is otherwise refused, naming the two modules and the identifier, and offering both remedies: put the producer earlier in that level's `modules`, or declare the read a step behind.  Nothing in the BMI specification restricts when a variable's value may be available, so asking the model cannot tell a deliberate look-back from a module listed in the wrong order; only the configuration can say which was meant.
+
+A look-back leaves the first step with nothing to read, since the producing module has not yet updated.  `initialize` on the reading slot supplies the initial value(s).  **It belongs to the read, not to the variable being read**: two slots reading one identifier may start from different values (one may read the `last_step` and one the current.) A slot whose producer does supply a usable value before its first update needs no `initialize`, it will be read via BMI at initialization.
+
+`initialize` is only meaningful when `"with": "last_step"` is configured; stating it without one is refused.
 
 > [!NOTE]
-> Currently only `double` default values are supported.
+> `initialize` values are `double`.  A slot holding an array takes a JSON list of them, and the count must match what the model reports for that variable -- a mismatch is refused, naming both sizes.
 
 ##### Example Look-Back Config
 
-Below is a partial config example illustrating a look-back setup involving CFE and SoilMoistureProfile (SMP).  CFE relies upon the soil moisture profile value from SMP (mapped in both as `soil_moisture_profile__smp_output__cfe_input`) that was calculated in the previous time step.  Because SMP wasn't implemented to have its own default values for variables, a default value is supplied in the configuration that CFE will use in the first time step.
+Below is a partial config example illustrating a look-back setup involving CFE and SoilMoistureProfile (SMP).  CFE is configured first but reads the soil moisture profile SMP produces, so what it reads is SMP's value from the previous time step.  That is stated on the reading slot with `"with": "last_step"`, and because SMP has no value of its own before its first update, `initialize` supplies the value CFE uses on the first step.
 
-```javascript
+```jsonc
 {
   "global": {
     "formulations": [
       {
         "name": "bmi_multi",
         "params": {
-          "model_type_name": "bmi_multi_noahmp_cfe",
-          "forcing_file": "",
-          "init_config": "",
+          "model_type_name": "bmi_multi_cfe_smp",
           "allow_exceed_end_time": true,
           "main_output_variable": "Q_OUT",
-          "default_output_values": [
-            {
-              "name": "soil_moisture_profile__smp_output__cfe_input",
-              "value": 1.2345
-            }
-          ],
           "modules": [
             {
               "name": "bmi_c",
               "params": {
                 "model_type_name": "bmi_c_cfe",
+                "instance_name": "cfe",
                 "library_file": "./ngen/cmake_build/extern-libs/cfe/libcfebmi",
-                "forcing_file": "",
                 "init_config": "./configs/cfe/cat-20521.txt",
                 "allow_exceed_end_time": true,
                 "main_output_variable": "Q_OUT",
                 "registration_function": "register_bmi_cfe",
-                "variables_names_map": {
-                  "soil_moisture_profile": "soil_moisture_profile__smp_output__cfe_input"
-                  "SOIL_STORAGE": "soil_storage__cfe_output__smp_input",
-                  "SOIL_STORAGE_CHANGE": "soil_storage__cfe_output__smp_input",
+                "uses_forcing_file": false,
+                // SMP is configured after this module, so its profile is read a step
+                // behind. `initialize` is what CFE reads on the first step.
+                "inputs": {
+                  "soil_moisture_profile": {
+                    "from": "soil_moisture_profile",
+                    "with": "last_step",
+                    "initialize": 1.2345
+                  }
                 },
-                "uses_forcing_file": false
+                // what SMP reads, published under names this level chooses
+                "outputs": {
+                  "SOIL_STORAGE": "soil_storage",
+                  "SOIL_STORAGE_CHANGE": "soil_storage_change"
+                }
               }
             },
             {
               "name": "bmi_c++",
               "params": {
                 "model_type_name": "bmi_smp",
+                "instance_name": "smp",
                 "library_file": "./ngen/cmake_build/extern-libs/SoilMoistureProfiles/libsmpbmi",
                 "init_config": "./configs/smp_cfe/cat-20521.txt",
                 "allow_exceed_end_time": true,
-                "main_output_variable": "soil_water_table",
-                "variables_names_map" : {
-                  "soil_storage" : "soil_storage__cfe_output__smp_input",
-                  "soil_storage_change" : "soil_storage__cfe_output__smp_input",
-                  "soil_moisture_profile": "soil_moisture_profile__smp_output__cfe_input"
-                },
-                "uses_forcing_file": false
+                "main_output_variable": "soil_moisture_profile",
+                "uses_forcing_file": false,
+                "inputs": {
+                  "soil_storage": "soil_storage",
+                  "soil_storage_change": "soil_storage_change"
+                }
               }
             }
           ]
 ...
 ```
 
-> [!IMPORTANT]
-> As mentioned, even for such look-back scenarios, default output values are not strictly required.
-> 
-> The BMI specification does not restrict when values for a variable may be available, except to say that the `initialize()` function may need to be called first.  In other words, some modules may be able to provide their own appropriate default variable values, before the first time step update.
-> 
-> To provide general support, `bmi_multi` formulation must allow for this scenario, although users should be very careful to not accidentally omit configuring default values for a module that does not supply them on its own.
+> [!NOTE]
+> `default_output_values` is a legacy entry meaning the same thing, deprecated in favour of the slot form.  It semantically means the same as `"with": "last_step"` and `initialize` for every slot of that level reading the identifier it names. The slot form states the timing where the read is, rather than for every slot at once.
 
 > [!WARNING]  
-> Users should not assume that the error-free execution of a configuration with nested module look-back and without default values implies that the module was designed to provided _correct_ default values.
+> Stating the look-back (with no `initialize`) controls *when* the value is taken, but the model may support it. The query to the producer before its first update may fail, and when it does an error says which read could not be answered. Where it quietly hands back whatever it happens to hold, there's no way to determine if that value is a "good" one. So unless the model is explicitly designed to supply a value before its first update, use an explicit `initialize` in the configuration.
+
+### Setting Module Parameters
+
+A `model_params` block written in a module's own `params` sets that module's variables, exactly as it does for a formulation that is not nested.  Within a `bmi_multi`, two further things can be stated.
+
+#### A Parameter Read From Another Module
+
+A parameter may take its value from a variable another module of the same formulation holds, rather than from the configuration:
+
+```jsonc
+"model_params": {
+  "smcmax": { "source": "module", "from": "SMCMAX" }
+}
+```
+
+`from` names the variable to read - either an alias given through `outputs` (or the legacy `variables_names_map`), or the model's own name for it.  The name is looked for in the modules of the level holding this one first, then outward through the levels above it, which is the same way an input's `from` is located.  A name offered more than once at the nearest level that offers it is reported as a conflict that the configuration must change.
+
+The value is read **once, before the run begins**, and the reads are ordered among themselves so that a module is read only after every parameter written into it has been written.  A set of parameters that read from each other in a cycle has no such order and is reported.
+
+The variable is queried from the BMI metadata functions and it simply needs to  provide or accept a value for the parameter name after its own `initialize()`. It does not have to be something the model publishes as an output.
+
+#### A Parameter Written On the Composition
+
+A `model_params` block in the `params` of the `bmi_multi` itself has no model of its own to set, so it is applied to **every module beneath it that has a variable of that name** - at any depth, including through nested `bmi_multi` formulations:
+
+```jsonc
+{
+  "name": "bmi_multi",
+  "params": {
+    "model_type_name": "example",
+    "main_output_variable": "Q_OUT",
+    "model_params": {
+      // every module beneath that has an "smcmax" gets 0.439
+      "smcmax": 0.439,
+      // every module beneath that has a "catchment_area" gets the feature's
+      "catchment_area": { "source": "hydrofabric", "from": "area_sqkm" },
+      // only the module reached by this path
+      "cfe/nsubsteps": 3
+    },
+    "modules": [ /* ... */ ]
+  }
+}
+```
+
+A key may be a bare variable name, which reaches whichever modules have it, or a path through the instance names of the levels, which reaches the one module it names.  Both are read the same way every other name in a `bmi_multi` config is read.
+
+Where more than one level states something about one module's parameter, **the nearest statement wins**: a module's own `model_params` entry overrides one written on the composition holding it, which overrides one written on the composition above that.  Two statements about the same parameter at the *same* distance - writing both `"smcmax"` and `"cfe/smcmax"` on one level are reported as a conflict the configuration much change.
+
+An entry on a composition that reaches no module beneath it changes nothing, and is reported.
+
+Whether any of these reports stops the run is settled by [`parameter_policy`](REALIZATION_CONFIGURATION.md#parameter_policy), and whether a value whose units could not be converted is passed on by [`unit_conversion`](REALIZATION_CONFIGURATION.md#unit_conversion).  Both are written at the top level of the realization config or in the `params` of any formulation or module, and the nearest statement wins.
+
+### Routing Runoff Per Formulation
+
+By default a formulation contributes one runoff to its nexus: its [`main_output_variable`](#required-parameters). `runoff_depth_variables` declares that it contributes several, kept apart all the way to the nexus and to the output written there:
+
+```jsonc
+"runoff_depth_variables": ["Q_OUT", "cfe/DIRECT_RUNOFF"]
+```
+
+* each entry names a depth produced somewhere beneath the level that states the key, by the model's own name for it, by what a level publishes it as, or by a path that reaches it.
+* an entry naming something no module beneath offers stops the run, naming what it could not find.
+* each routed value reaches the nexus under its own identity, so a catchment realized as an ensemble contributes one value per member rather than one summed value.
+* if specified, it belongs in the **params** config level of the formulation declaring it.
+
+Each routed runoff is written under a directory named for it, rather than all of them sharing one file per nexus. See [nexus output layout](REALIZATION_CONFIGURATION.md#nexus-output-layout-with-multiple-routed-runoffs) for what the run writes and where.
+
+> [!IMPORTANT]
+> Handing a runoff to t-route is limited, and the limit differs by how t-route is invoked. Over the **t-route BMI** only what a formulation contributes under *no name of its own* is routed, so declaring `runoff_depth_variables` at all is refused -- name the one to route as the `main_output_variable` of the level producing it instead. Over the **nexus output files** a run declaring more than one is warned about and continues, routing only the directory t-route's own configuration names. See [Routing more than one runoff](PYTHON_ROUTING.md#routing-more-than-one-runoff-per-catchment).
+
+### Stating What a Slot Reads
+
+`variables_names_map` (see [Optional Parameters](#optional-parameters)) gives one map for inputs and outputs alike, so which direction an entry means can only be determined by asking the model. Two directed keys state it explicity, and **replace it**: `variables_names_map` is deprecated and warns once per run, though it is still read.  Within a `bmi_multi`, write the directed keys instead:
+
+```jsonc
+"params": {
+  "instance_name": "cfe",
+  // what each input slot reads, by identifier
+  "inputs": {
+    "water_potential_evaporation_flux": "potential_evapotranspiration",
+    // a slot needing more stated about it takes the row form
+    "soil_moisture_profile": {
+      "from": "smp_output",
+      "with": "last_step",
+      "initialize": 1.2345
+    }
+  },
+  // what each of this module's variables is published as
+  "outputs": { "Q_OUT": "cfe_runoff" }
+}
+```
+
+* `inputs` — `{ "<the model's input slot>": "<the identifier it reads>" }`. A value may be a path, which names the module to read from rather than only the variable.
+  * **How far a path reaches.** A path is read relative to the level that *wrote* it, and may not step into a composition that level does not hold.  Written on a module, a path may name a sibling module (`prod/Q_OUT`) but **not** reach inside a sibling nesting (`sub/prod/Q_OUT` is refused).  To name something inside a nesting, write the `inputs` entry on a level that holds that nesting -- an entry written there is carried down to every module beneath that declares the slot, and its paths are read from that level.  The same path text is therefore legal at one level and refused at another.
+  * a value published *out* of a nesting *is* reachable by its bare name: the search walks outward, so a nesting exposing a name makes it available to its siblings.  Reaching *into* a nesting is what the rule above bounds.
+  * `from` — what the slot reads, as the bare form states it.
+  * `with` — `"current_step"` (the default) takes the value *after* the producer's update, which is what makes the producer run first. `"last_step"` takes it at the step boundary, which binds no order and is how a read "backwards" through the configured order is stated.
+  * `initialize` — the value to stand in with before the first step. Only meaningful with `"with": "last_step"`, and stating it without is refused.
+* `outputs` — `{ "<the model's variable>": "<what this level publishes it as>" }`. The published name is what another module's `inputs` asks for, and what `output_variables` selects.
+* `instance_name` — what this level calls the module. It is how a path addresses it (`cfe/Q_OUT`), and what a module's identity is composed from. Without one a module answers to its `model_type_name`, so two modules running the same model need names. It may not contain `@`, `/` or `:`, which separate the levels of an identity.
+
+> [!NOTE]
+> A read is answered by the nearest level that offers the name exactly once: the module's own level first, then outward. A level where two modules offer one name is passed over rather than guessed at, and the search continues outward; a name offered nowhere, or contested everywhere, stops the run and says which modules offered it.
