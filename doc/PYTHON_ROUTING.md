@@ -139,6 +139,27 @@ This is particularly useful if a long simulation completes in ngen but fails in 
 
 ## Known issues
 
+### Routing more than one runoff per catchment
+
+A `bmi_multi` formulation can contribute several runoffs to its nexus -- see
+[`runoff_depth_variables`](BMI_MODELS.md#routing-runoff-per-formulation).
+
+Routing takes **one** flow
+per nexus, and currently ngen doesn't support invoking multiple t-route instances in the case of multiple runoff variables:
+
+* **In ngen, through the t-route BMI** (built with `NGEN_WITH_ROUTING_TROUTE_BMI`): the run is
+  **refused** as the configuration is read, naming the runoffs. Only what a formulation
+  contributes under no name of its own reaches t-route this way, so leaving a single entry in
+  `runoff_depth_variables` is refused too: drop the key entirely and name the one to route as
+  the `main_output_variable` of the level that produces it.
+* **In ngen, over the nexus output files** (the default build, with a `routing` block in the
+  realization): the run is **warned** and continues. Only the runoff in the directory named by
+  t-route's own configuration is routed; the others are not.
+
+The nexus output files themselves carry every routed runoff, each under its own directory
+beneath the output root, so nothing is lost on the ngen side. To route all of them today, run
+t-route once per directory as a post-processing step, and remove the `routing` block in the realization config.
+
 ### Cleanup of `*.parquet` files required
 
 Running t-route with ngen `nex-*.csv` input will generate hourly files with names matching `*.parquet` in the directory specified by `binary_nexus_file_folder` but it *does not remove them after the simulation compeltes*, and the presence of these files will prevent t-route from running. To run a simulation a second time, you will need to manually remove the created `*.parquet` files.
