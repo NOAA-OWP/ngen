@@ -5,10 +5,8 @@
                 "name": "bmi_multi",
                 "params": {
                     "model_type_name": "bmi_multi_noahowp_cfe",
-                    "forcing_file": "",
-                    "init_config": "",
-                    "allow_exceed_end_time": true,
                     "main_output_variable": "Q_OUT",
+                    "allow_exceed_end_time": true,
                     "modules": [
                         {
                             "name": "bmi_c++",
@@ -71,8 +69,7 @@
                                 "uses_forcing_file": false
                             }
                         }
-                    ],
-                    "uses_forcing_file": false
+                    ]
                 }
             }
         ],
