@@ -232,6 +232,19 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
         return available_forcings;
     }
 
+    /**
+     * @copydoc data_access::DataProvider::units_of
+     *
+     * Read out of the column header when the file was parsed, and keyed by both the name the
+     * file used and its canonical form, so either spelling answers. A column not in that cache
+     * has no units to report.
+     */
+    std::optional<std::string> units_of(const std::string &variable) const override {
+        const auto found = available_forcings_units.find(variable);
+        if (found == available_forcings_units.end()) return std::nullopt;
+        return data_access::reported_units(found->second);
+    }
+
     private:
 
     /**
