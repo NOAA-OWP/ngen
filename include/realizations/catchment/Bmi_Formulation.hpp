@@ -10,12 +10,14 @@
 #include "Formulation.hpp"
 #include "GenericDataProvider.hpp"
 #include "utilities/serialization/id_predicates.hpp"
+#include "core/FormulationNameRegistry.hpp"
 
 // Define the configuration parameter names used in the realization/formulation config JSON file
 // First the required:
 #define BMI_REALIZATION_CFG_PARAM_REQ__INIT_CONFIG "init_config"
 #define BMI_REALIZATION_CFG_PARAM_REQ__MAIN_OUT_VAR "main_output_variable"
 #define BMI_REALIZATION_CFG_PARAM_REQ__MODEL_TYPE "model_type_name"
+// User defined name for the instance of the formulation identified by model_type_name
 #define BMI_REALIZATION_CFG_PARAM_OPT__INSTANCE_NAME "instance_name"
 #define BMI_REALIZATION_CFG_PARAM_REQ__MODULES "modules"
 #define BMI_REALIZATION_CFG_PARAM_OPT__DEFAULT_OUT_VALS "default_output_values"
@@ -154,40 +156,63 @@ namespace realization {
         }
 
         /**
+         * What this formulation instance is called.
+         *
+         * `model_type_name` says which model this runs; this says which instance of it this is.
+         * Never empty: a formulation composing others names each one it builds, with the name
+         * it gave itself or what it runs, and one that named itself nothing and that nothing
+         * composed reports @ref default_instance_name.
+         */
+        const std::string &get_instance_name() const {
+            return instance_name.empty() ? default_instance_name : instance_name;
+        }
+
+        /**
          * Get this formulation instance's compound identity.
          *
-         * Default composition for a single-BMI formulation:
-         *   "<this->id>:<model_type_name>"             e.g. "cat-1:bmi_c_cfe"
+         * The feature it runs on, then the formulation on it as `<instance_name>:<model_type_name>`:
          *
-         * For a Bmi_Multi_Formulation submodule, `Bmi_Multi_Formulation`
-         * injects a three-part compound via `set_compound_id()` before
-         * `create_formulation()` runs:
-         *   "<this->id>:<submodule-mtn>:<multi-mtn>"   e.g. "cat-1.0:bmi_c_cfe:bmi_multi_noahowp_cfe"
+         *   "cat-1@baseline:bmi_c_cfe"            a formulation named baseline on cat-1
+         *   "cat-1@unnamed-instance:bmi_c_cfe"    the same, had it named itself nothing
          *
-         * Uniqueness
-         * ------------------------------
-         * The composition is unique in practice: single-BMI keys are
-         * unique because `id` is a catchment identifier and one catchment
-         * has at most one realization; multi-submodule keys are unique
-         * because the submodule index suffix in `this->id` (e.g. the `.0`
-         * in `cat-1.0`) already disambiguates siblings even when two
-         * submodules share a `model_type_name`.
+         * A composing formulation, such as Bmi_Multi_Formulation, should only append to the
+         * existing identity (@ref nest_compound_id). So an identity always begins with its
+         * feature and a `@`, and a composing formulation's identity is a prefix of every
+         * identity beneath it.
          *
-         * One scenario that could break that assumption in the future:
-         * if the engine ever instantiates two *different* multi
-         * formulations for the same `id` (e.g. A/B comparison runs on
-         * the same catchment within a single process), the outer
-         * `<multi-mtn>` suffix becomes the sole discriminator and must
-         * actually differ. Callers would need to set distinct
-         * `model_type_name` values on the two multi formulations, or
-         * pass a unique string via `set_compound_id()`.
-         *
-         * @return The compound identity string, or the default composition
-         *         when `set_compound_id` was never called.
+         * @return This formulation's compound identity.
          */
         std::string compound_id() const {
             if (!compound_id_.empty()) return compound_id_;
-            return id + ":" + model_type_name;
+            // No existing compound id, so encode from the base components.
+            return encode_compound_id(id, get_instance_name(), model_type_name);
+        }
+
+        /**
+         * Where this formulation sits within its feature: a path of instance names.
+         *
+         * This is the scope a name is resolved against while building, and it is the name
+         * the response of this formulation is reported under.
+         */
+        const std::string &registered_path() const { return registered_path_; }
+
+        /**
+         * The registry id of this formulation's @ref registered_path.
+         *
+         * What identifies a response. A simulation can depend on it as a stable identity
+         * throughout a single execution, so internal maps may key by it. A path is within a
+         * feature, so this names a formulation only alongside a feature id -- that pair is
+         * what a nexus is given. Every uncomposed formulation holds
+         * @ref ngen::FormulationNameRegistry::unnamed, however differently each feature is
+         * realized.
+         *
+         * @see ngen::FormulationNameRegistry
+         */
+        ngen::FormulationNameRegistry::Id registered_id() const {
+            // Asked of the registry rather than kept, because @ref
+            // ngen::FormulationNameRegistry::seal reassigns every id and a kept one would
+            // then name a different formulation. The path is what does not move.
+            return ngen::FormulationNameRegistry::id_of(registered_path_);
         }
 
         /**
@@ -251,6 +276,14 @@ namespace realization {
         );
 
         /**
+         * What a formulation calls itself where nothing named it and nothing composed it.
+         *
+         * One that something composes is named by whatever composes it, on that composer's own
+         * terms -- see Bmi_Multi_Formulation.
+         */
+        static inline const std::string default_instance_name = "unnamed-instance";
+
+        /**
          * The identity of the formulation @p instance running @p model_type on @p feature_id.
          *
          * The root of a formulation identity. Levels are appended to it with @ref nest_compound_id.
@@ -264,19 +297,13 @@ namespace realization {
          *
          * @p feature_id may hold any separator but the feature one, which is refused -- the
          * feature is everything before it, so the others survive the round trip.
+         *
+         * @throw std::runtime_error if @p feature_id carries the feature separator.
          */
         static std::string encode_compound_id(const std::string& feature_id,
                                               const std::string& instance,
                                               const std::string& model_type) {
-            // A feature separator here means an identity was passed where a feature belongs,
-            // which would root one identity inside another. Appending to one is nest_compound_id.
-            if (feature_id.find(compound_id_feature_separator) != std::string::npos) {
-                throw std::runtime_error(
-                        "cannot create a compound identity for feature '" + feature_id + "': it contains '"
-                        + std::string(compound_id_feature_separator)
-                        + "', so it is already an identity rather than a feature id"
-                          " -- append a level to it with nest_compound_id");
-            }
+            refuse_separator_in("feature id", feature_id, compound_id_feature_separator);
             std::string encoded = feature_id;
             encoded.append(compound_id_feature_separator)
                    .append(instance)
@@ -342,11 +369,8 @@ namespace realization {
          * @see compound_id_type_separator
          *
          * Levels are split by @ref ngen::serialization::segments; pairing each level's
-         * instance with its model type.
-         *
-         * Reads back what @ref encode_compound_id and @ref nest_compound_id wrote, and carries
-         * their precondition: an instance name or model type holding a separator does not come
-         * back as it was written.
+         * instance with its model type. No part of a level may contain a separator, enforced
+         * by @ref set_instance_name and @ref set_model_type_name.
          */
         static DecodedIdentity decode_compound_id(const std::string &compound) {
             DecodedIdentity decoded;
@@ -412,24 +436,57 @@ namespace realization {
         }
 
         /**
+         * Refuse @p value for @p what where it carries one of @p separators.
+         *
+         * @throw std::runtime_error naming @p what, the separator found, and @p value.
+         */
+        static void refuse_separator_in(const char *what, const std::string &value,
+                                        std::string_view separators = compound_id_separators) {
+            const std::size_t at = value.find_first_of(separators);
+            if (at != std::string::npos) {
+                throw std::runtime_error(
+                        std::string(what) + " cannot contain '" + value[at] + "': '" + value + "'");
+            }
+        }
+
+        /**
          * Set the name of the specific type of the backing model object.
          *
          * @param type_name The name of the backing model object's type.
+         * @throw std::runtime_error if @p type_name carries a separator.
          */
         virtual void set_model_type_name(std::string type_name) {
+            refuse_separator_in("model type", type_name);
             model_type_name = std::move(type_name);
         }
 
         /**
-         * Override this formulation's compound identity.
+         * Put @p child at the level @p name under this formulation, running @p model_type.
          *
-         * Callable (notably `Bmi_Multi_Formulation` during
-         * submodule setup) when the default `compound_id()` composition
-         * isn't appropriate — e.g., to prepend multi-formulation context
-         * An empty string restores the default.
+         * Sets everything that says where @p child sits, in one step: @ref get_instance_name
+         * to @p name, @ref compound_id to this formulation's with @p name and @p model_type
+         * appended, and @ref registered_path to this formulation's qualified by @p name.
+         *
+         * Call this before @p child's @ref Formulation::create_formulation: that is what
+         * configures it, and everything it registers while being built has to land where it
+         * belongs.
          */
-        void set_compound_id(std::string id_string) {
-            compound_id_ = std::move(id_string);
+        void place(Bmi_Formulation &child, const std::string &name,
+                   const std::string &model_type) const {
+            child.set_instance_name(name);
+            child.set_compound_id(nest_compound_id(compound_id(), name, model_type));
+            child.set_registered_path(qualified(registered_path(), name));
+        }
+
+        /**
+         * Name this formulation instance.
+         *
+         * @param name What this instance is called.
+         * @throw std::runtime_error if @p name carries a separator.
+         */
+        void set_instance_name(std::string name) {
+            refuse_separator_in("instance name", name);
+            instance_name = std::move(name);
         }
 
         void set_output_header_fields(const std::vector<std::string> &output_headers) {
@@ -442,7 +499,8 @@ namespace realization {
          * subclass uses these as each column's output_name when building @ref get_output_fields.
          */
         std::span<const std::string> get_output_header_field_names() const {
-            return output_header_fields;
+            return output_header_fields.empty() ? std::span<const std::string>(output_variable_names)
+                                                : std::span<const std::string>(output_header_fields);
         }
 
         /**
@@ -459,11 +517,39 @@ namespace realization {
 
     private:
 
+        /**
+         * Put this formulation at @p path, registering it.
+         *
+         * Afterwards @ref registered_path returns @p path and @ref registered_id its id.
+         * @ref place is the only caller; a formulation nothing composes is never placed and
+         * keeps the empty path, @ref ngen::FormulationNameRegistry::unnamed.
+         */
+        void set_registered_path(const std::string &path) {
+            registered_path_ = path;
+            ngen::FormulationNameRegistry::register_name(path);
+        }
+
+        /**
+         * Override the compound identity this formulation reports.
+         *
+         * Afterwards @ref compound_id returns @p id_string rather than deriving one from the
+         * feature, instance name and model type. @ref place is the only caller; a formulation
+         * nothing composes keeps the derived identity.
+         */
+        void set_compound_id(std::string id_string) {
+            compound_id_ = std::move(id_string);
+        }
+
         std::string bmi_main_output_var;
         std::string model_type_name;
+
+        /** @see get_instance_name */
+        std::string instance_name;
         /** Explicit compound identity override. Empty string signals the default
-         *  `<id>:<model_type_name>` in `compound_id()`. */
+         *  `<id>@<instance_name>:<model_type_name>`; @see compound_id. */
         std::string compound_id_;
+        /** The empty path until a composer places this formulation. @see registered_id */
+        std::string registered_path_;
         /**
          * Output header field strings corresponding to the variables output by the realization, as defined in
          * `output_variable_names`.
