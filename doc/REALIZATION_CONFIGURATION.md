@@ -62,6 +62,9 @@ _Deprecated: prefer `output.nexus.format` set to `"netcdf"`._ The configuration 
 ### `catchments`
 The configuration may optionally contain a `catchments` key with a list of individual catchments that define their own formulations.  See [more details below](#catchments).
 
+### `formulation_groups` and `forcing_groups`
+The configuration may optionally contain named formulation and forcing definitions that individual catchments refer to by name.  See [Formulation and Forcing Groups](#formulation-and-forcing-groups).
+
 ### `routing`
 The configuration may optionally contain a `routing` key with a subobject that defines the path to the t-route config file (`t_route_config_file_with_path`).  It also optionally may contain a path to the t-route source code (`t_route_connection_path`), but this is reserved for advanced usage; generally, t-route should be installed as a package in the normal Python environment.
 
@@ -256,6 +259,52 @@ Each catchment is a key-value object and must have the following two object keys
         "path": "./data/forcing/cat-52_2015-12-01 00_00_00_2015-12-30 23_00_00.csv"
       }
     },
+```
+
+## Formulation and Forcing Groups
+
+When many catchments share the same formulation or forcing configuration, it can be defined once under a top-level `formulation_groups` or `forcing_groups` key and referenced by name from each catchment:
+* `formulation_groups`
+  * key-value object mapping a group name to a `formulations` list, in the same form as a catchment's `formulations`
+* `forcing_groups`
+  * key-value object mapping a group name to a `forcing` object, in the same form as a catchment's `forcing`
+
+A catchment then gives the group name as a string in place of its `formulations` list or `forcing` object.  Each catchment receives its own copy of the group's definition, so `{{id}}` patterns and hydrofabric-linked parameters are resolved per catchment as usual.  Inline definitions and group names can be mixed freely, and naming a group that is not defined is an error.  Groups are not used by the `global` section.
+
+```
+"formulation_groups": {
+    "cfe": [
+        {
+            "name": "bmi_c",
+            "params": {
+                "model_type_name": "bmi_c_cfe",
+                "library_file": "./extern-libs/cfe/libcfebmi.so",
+                "init_config": "./data/bmi/c/cfe/{{id}}_bmi_config.ini",
+                "main_output_variable": "Q_OUT",
+                "uses_forcing_file": false
+            }
+        }
+    ]
+},
+"forcing_groups": {
+    "csv": {
+        "file_pattern": ".*{{id}}.*.csv",
+        "path": "./data/forcing/",
+        "provider": "CsvPerFeature"
+    }
+},
+"catchments": {
+    "cat-27": {
+        "formulations": "cfe",
+        "forcing": "csv"
+    },
+    "cat-52": {
+        "formulations": "cfe",
+        "forcing": {
+            "path": "./data/forcing/cat-52_2015-12-01 00_00_00_2015-12-30 23_00_00.csv"
+        }
+    }
+}
 ```
 
 # The Routing Section
