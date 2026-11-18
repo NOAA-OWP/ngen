@@ -1,0 +1,357 @@
+/*
+Author: Nels Frazier
+Copyright (C) 2026 Lynker
+------------------------------------------------------------------------
+Licensed under the Apache License, Version 2.0 (the "License");
+you may not use this file except in compliance with the License.
+You may obtain a copy of the License at
+
+    http://www.apache.org/licenses/LICENSE-2.0
+
+Unless required by applicable law or agreed to in writing, software
+distributed under the License is distributed on an "AS IS" BASIS,
+WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
+See the License for the specific language governing permissions and
+limitations under the License.
+------------------------------------------------------------------------
+Configuration diagnostics for reporting errors found in parsing and interperting
+a configuration.
+
+Implements one `Fault` for each class of mistake, and allows the error
+to parameterize by the details of the fault when it was encountered.
+The specific fault(s) can then render consistently without re-writing 
+similar error messages repeatedly.
+
+The words a message is written in are part of that consistency, since the same
+mistake described two ways reads as two different mistakes. These three carry a
+distinction a reader is expected to draw:
+
+    offers    advertised. The name is declared and reachable, whatever comes of
+              reading it. A fault about what nothing `offers` is a name that was
+              never resolved.
+    provides  a value actually supplied -- by a module when it is asked, or by
+              the configuration through `initialize`. A fault about what cannot
+              be `provide`d is a name that resolved and a read that then failed.
+    names     what a configuration entry does to point at something.
+
+The rest of the vocabulary follows the same rule of one word per idea: a module
+`declares` what its model has, `publishes` what it makes reachable, `reads` and
+`takes` what it consumes, a variable `has` some number of values, and a
+message says what `cannot` be done or what `must` be true.
+
+*/
+
+#ifndef NGEN_REALIZATION_DIAGNOSTICS_H
+#define NGEN_REALIZATION_DIAGNOSTICS_H
+
+#include <algorithm>
+#include <sstream>
+#include <stdexcept>
+#include <string>
+#include <utility>
+#include <vector>
+
+#include <nonstd/expected.hpp>
+
+#include "ConfigurationException.hpp"
+
+namespace realization {
+namespace config {
+
+/**
+ * What a configuration got wrong.
+ *
+ * Two code paths that reject the
+ * same mistake report the same @ref Fault
+ */
+enum class Fault {
+    // --- What a composition holds, and what its modules are called -------------------------
+    /**
+     * `model_type_name` was not stated, and it is what a formulation is identified by.
+     *
+     * Tokens: its `instance_name` where this level gave it one, where it sits -- the positions
+     * in `modules` that reach it from the root, joined by `/` -- the
+     * `name` it is written as, and the `model_type_name` of the level holding it. NONE of
+     * them for the root, which no level holds and no list places.
+     */
+    nothing_states_the_model_type,
+    /** `model_type_name` contains a character that separates the levels of an identity.
+        Tokens: the name written, the separators it may not contain. */
+    model_type_has_a_separator,
+    /** A composition was configured holding nothing, so there is no model anywhere under it.
+        Token: the composition's `model_type_name`. */
+    a_composition_holds_no_modules,
+    /** `instance_name` contains a character that separates the levels of an identity.
+        Tokens: the name written, the separators it may not contain. */
+    instance_name_has_a_separator,
+    /** Modules of one level answer to one name, however each of them came by it.
+        Tokens: the name they share, then the place in `modules` of EVERY module sharing it,
+        so the token list is as long as the collision is wide. */
+    modules_are_known_by_one_name,
+
+    // --- How a module's reads and publications are written ---------------------------------
+    /** An `inputs` key on a module names a path, and a module reaches its own slots directly.
+        Tokens: the key written, the separators that make it a path. */
+    an_input_names_a_path,
+    /** An `outputs` key names a path, and a module publishes only variables of its own.
+        Tokens: the key written, the separators that make it a path. */
+    an_output_names_a_path,
+    /** `outputs` is written on a composition, which is read for no `outputs` of its own.
+        Tokens: the name the entry would publish as, then the model variable it names -- the
+        one whose module the entry belongs on. Both are present because the entry is judged
+        well formed before it is judged misplaced. */
+    an_outputs_key_on_a_composition,
+    /** An `outputs` value is written as something other than a name.
+        Token: the module's variable. */
+    a_publication_is_not_a_name,
+    /** An `outputs` value is empty, so the variable is published under no name at all.
+        Token: the module's variable. */
+    a_publication_has_no_name,
+
+    // --- When a slot is filled, and whether it has a first step to answer -----------------
+    /** `with` was given a spelling that names no value of the step.
+        Tokens: the slot it was written on, then the spelling written. */
+    a_fill_timing_is_not_known,
+    /** `initialize` was given to a slot filled with this step's value, which has a value
+        on every step including the first. Token: the slot. */
+    an_initialize_without_a_lag,
+};
+
+
+/**
+ * @p names as a list a reader can scan: `'a', 'b' and 'c'`.
+ *
+ * @param before_the_last what separates the last two, e.g. `" and "` where a sentence 
+ *        reads better for it and `", "` where the list is a set rather than a phrase.
+ * @param nothing what an empty list reads as.
+ */
+inline std::string quoted_list(const std::vector<std::string> &names,
+                               const std::string &before_the_last = ", ",
+                               const std::string &nothing = "nothing") {
+    if (names.empty()) return nothing;
+    std::string sentence;
+    for (std::size_t i = 0; i < names.size(); ++i) {
+        if (i != 0) sentence += (i + 1 == names.size()) ? before_the_last : ", ";
+        sentence += "'" + names[i] + "'";
+    }
+    return sentence;
+}
+
+/**
+ * One fault, as a value: what kind it is, and the configuration tokens it is about.
+ *
+ * The kind of fault and the tokens related to it. Not the entire error message.
+ *
+ * @ref tokens is positional and each @ref Fault documents what it expects.
+ *  * Tokens should be findable in the configuration that caused the fault.
+ * By convention, the first token is the one the config reader would want to search for,
+ * and is provided by the `Refusal::at()` method.
+ */
+struct Refusal {
+    Fault kind;
+    std::vector<std::string> tokens;
+
+    /** The first token in the list, which can, hopefully, 
+     * point to the relevant location in the configuration.
+     */
+    const std::string &at() const {
+        static const std::string none;
+        return tokens.empty() ? none : tokens.front();
+    }
+
+    /** Two refusals are the same fault when they are about the same thing. @see Diagnostics */
+    bool operator==(const Refusal &other) const {
+        return kind == other.kind && tokens == other.tokens;
+    }
+};
+
+/**
+ * @p error is rendered as a human-readable message describing the refusal.
+ *
+ * The ONLY place the wording of a refusal lives, and one unbroken line per refusal: @ref
+ * Diagnostics::rendered is what lays several of them out, indenting each under a `- `, so a
+ * newline here would put the rest of a message outside that list.
+ */
+inline std::string render(const Refusal &error) {
+    const auto token = [&error](std::size_t i) -> const std::string & {
+        static const std::string none;
+        return i < error.tokens.size() ? error.tokens[i] : none;
+    };
+    // A separator set arrives as the characters themselves, which read as one word unless they
+    // are given one at a time: `'@/:'` looks like a path, `'@', '/' or ':'` looks like a choice.
+    const auto as_choices = [&token](std::size_t i) {
+        std::vector<std::string> each;
+        for (char c : token(i)) each.push_back(std::string(1, c));
+        return quoted_list(each, " or ");
+    };
+    // Every token from @p i on, for a fault about a set whose size the configuration decides.
+    const auto rest_from = [&error](std::size_t i) {
+        return quoted_list({error.tokens.begin() + std::min(i, error.tokens.size()),
+                            error.tokens.end()}, " and ");
+    };
+    switch (error.kind) {
+        // --- What a composition holds, and what its modules are called ---------------------
+        case Fault::nothing_states_the_model_type: {
+            // A module is located by what the configuration did give it, falling back through
+            // the name this level calls it, its place in the list, and the level holding it.
+            const std::string which =
+                    token(0).empty() ? "at position " + token(1) : "'" + token(0) + "'";
+            const std::string holder =
+                    token(3).empty() ? std::string{} : " of '" + token(3) + "'";
+            // Nothing names the root but the key it is missing, so it is placed by being the
+            // one nothing holds rather than by anything the configuration wrote.
+            return (token(1).empty() ? std::string("The outermost `bmi_multi`")
+                                     : "The " + token(2) + " module " + which + holder)
+                 + " states no `model_type_name`, which is required. It should name the model or "
+                   "formulation.";
+        }
+        case Fault::model_type_has_a_separator:
+            return "model_type_name '" + token(0) + "' cannot contain " + as_choices(1) + ".";
+        case Fault::a_composition_holds_no_modules:
+            return "'" + token(0) + "' must contain at least one module in `modules`. "
+                   "Configure the model directly where a `bmi_multi` was not what was meant.";
+        case Fault::instance_name_has_a_separator:
+            return "instance_name '" + token(0) + "' cannot contain " + as_choices(1) + ".";
+        case Fault::modules_are_known_by_one_name:
+            return "'" + token(0) + "' names the modules at positions " + rest_from(1)
+                 + ". The modules of one `bmi_multi` must have unique `instance_name`s.";
+
+        // --- How a module's reads and publications are written -----------------------------
+        case Fault::an_input_names_a_path:
+            return "Input slot '" + token(0) + "' cannot contain " + as_choices(1)
+                 + ". A direct module declares its input slots with a model's variable name. "
+                   "Only a `bmi_multi` can declare an input slot as a path to one of the "
+                   "modules it contains.";
+        case Fault::an_output_names_a_path:
+            return "Output variable '" + token(0) + "' cannot contain " + as_choices(1)
+                 + ". A direct module publishes its own variables under the names its model "
+                   "declares. To publish one from the `bmi_multi` that contains it, move the "
+                   "declaration there and write it as `publishes`: '<contained module>/<the "
+                   "model's variable name>'.";
+        case Fault::an_outputs_key_on_a_composition:
+            return "`outputs` cannot be written on a `bmi_multi`. Move the `outputs` entry "
+                   "for '" + token(0) + "' into the configuration of the direct module "
+                   "holding '" + token(1) + "', or offer it from here with `publishes`: "
+                   "\"<contained module>/" + token(1) + "\": \"" + token(0) + "\".";
+        case Fault::a_publication_is_not_a_name:
+            return "'" + token(0) + "' must be published as a string. An `outputs` entry is "
+                   "written '\"<the module's variable>\": \"<the name it is published as>\"'.";
+        case Fault::a_publication_has_no_name:
+            return "'" + token(0) + "' must be published under a name, and the one given is "
+                   "empty. An `outputs` entry is written '\"<the module's variable>\": \"<the "
+                   "name it is published as>\"'. Provide a non-empty string, or remove the entry.";
+
+        // --- When a slot is filled, and whether it has a first step to answer -------------
+        case Fault::a_fill_timing_is_not_known:
+            return "Input slot '" + token(0) + "' contains an unknown value for `with`: '"
+                 + token(1) + "'. `with` must be either 'current_step' for the value its "
+                   "producer computed this step, or 'last_step' for the value it held at the "
+                   "start of the step.";
+        case Fault::an_initialize_without_a_lag:
+            return "Input slot '" + token(0) + "' declares `initialize` AND `with`: "
+                   "'current_step'. A slot filled with 'current_step' has a value on every "
+                   "step including the first. `initialize` has no meaning in this case. "
+                   "Remove the `initialize`, or use `with`: 'last_step'.";
+        // Intentionally no default case: -Wswitch warns where a new Fault is added and not
+        // handled here.
+    }
+    return "";  // unreachable: every Fault is handled above, and a new one must add its case
+}
+
+/**
+ * Every fault one build found, in the order they were added.
+ *
+ * **Counted once**, not duplicated for each feature the configuration applies to.
+ */
+class Diagnostics {
+  public:
+    bool empty() const { return faults.empty(); }
+    std::size_t size() const { return faults.size(); }
+    const std::vector<Refusal> &all() const { return faults; }
+
+    /**
+     * The first fault added.
+     *
+     * @throws std::out_of_range if no faults have been added.
+     */
+    const Refusal &first() const {
+        if (faults.empty()) throw std::out_of_range("Diagnostics is empty");
+        return faults.front();
+    }
+
+    /** Record @p fault unless this already holds it. */
+    void add(Refusal fault) {
+        if (std::find(faults.begin(), faults.end(), fault) == faults.end()) {
+            faults.push_back(std::move(fault));
+        }
+    }
+
+    void add(Fault kind, std::vector<std::string> tokens) {
+        add(Refusal{kind, std::move(tokens)});
+    }
+
+    /**
+     * Every fault rendered into a string, in the order they were added.
+     *
+     * @param width where to wrap, or 0 to leave each refusal on one line. A wrapped refusal's
+     *        continuation is indented under the marker that opened it. @see refuse, which
+     *        asks for the wrapped form.
+     */
+    std::string rendered(std::size_t width = 0) const {
+        if (faults.empty()) return "";
+        // @p marker heads the first line and its width indents every line after it.
+        const auto under = [width](const std::string &marker, const std::string &text) {
+            const std::string indent(marker.size(), ' ');
+            if (width == 0) return marker + text;
+            std::string out = marker;
+            std::size_t column = marker.size();
+            bool fresh = true;
+            std::istringstream words(text);
+            for (std::string word; words >> word;) {
+                // A word of its own is never split: a path or an identifier is worse to read
+                // broken across lines than to read overlong.
+                if (!fresh && column + 1 + word.size() > width) {
+                    out += "\n" + indent;
+                    column = indent.size();
+                    fresh = true;
+                }
+                if (!fresh) { out += " "; ++column; }
+                out += word;
+                column += word.size();
+                fresh = false;
+            }
+            return out;
+        };
+
+        std::string sentence = under("", render(faults.front()));
+        if (faults.size() > 1) {
+            sentence += "\n" + under("  ", "This configuration has "
+                  + std::to_string(faults.size() - 1)
+                  + (faults.size() == 2 ? " other fault, found:"
+                                        : " other faults, found:"));
+            for (std::size_t i = 1; i < faults.size(); ++i) {
+                sentence += "\n" + under("  - ", render(faults[i]));
+            }
+        }
+        return sentence;
+    }
+
+  private:
+    std::vector<Refusal> faults;  //!< in the order added, no duplicates
+};
+
+/** The validated type on the expected arm, the collected Diagnostics on the error arm */
+template <class T>
+using Checked = nonstd::expected<T, Diagnostics>;
+
+/** Raise a ConfigurationException and report the findings in @p found */
+[[noreturn]] inline void refuse(const std::string &model_type, const Diagnostics &found) {
+    throw realization::ConfigurationException(
+            "Multi BMI formulation " + (model_type.empty() ? "" : "'" + model_type + "' ")
+            + "cannot be created from config:\n" + found.rendered(96));
+}
+
+}  // namespace config
+}  // namespace realization
+
+#endif  // NGEN_REALIZATION_DIAGNOSTICS_H
