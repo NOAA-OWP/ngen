@@ -362,6 +362,7 @@ ngen_add_test(
     test_logging
     OBJECTS
         utils/logging_Test.cpp
+        utils/Logger_Test.cpp
     LIBRARIES
         NGen::logging
 
@@ -773,6 +774,7 @@ ngen_add_test(
         utils/PerFormulationNexusOutputMgr_Test.cpp
         utils/Partition_Test.cpp
         utils/logging_Test.cpp
+        utils/Logger_Test.cpp
         utils/path_tokens_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
     LIBRARIES
