@@ -1129,9 +1129,9 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_MissingRecordIsFa
 TEST_F(Bmi_C_Formulation_Restore_Clock_Test, IdSubsetAdmitsTheBranchItNames) {
     save_first_half();
 
-    // make the formulation and get its id
-    const std::string written = make_formulation(MIDDAY, DAY_END)->compound_id();
-    // The id prefix, or the entire id should restore ok
+    const std::string written = realization::Bmi_Formulation::encode_compound_id(
+        "cat-27", realization::Bmi_Formulation::default_instance_name, "test_bmi_c");
+
     EXPECT_NO_THROW(make_formulation(MIDDAY, DAY_END, restore_block_with_subset({"cat-27"})))
         << "the feature did not admit its own record";
     EXPECT_NO_THROW(make_formulation(MIDDAY, DAY_END, restore_block_with_subset({written})))
