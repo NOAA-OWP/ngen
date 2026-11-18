@@ -54,10 +54,13 @@ namespace realization{
     /**
      * @brief Create a deep copy of the forcing parameters
      */
-    Forcing clone() {
+    Forcing clone() const {
       Forcing clone;
-      for (auto& param : this->parameters) {
-        clone.parameters[param.first] = geojson::JSONProperty(param.second);
+      for (const auto& param : this->parameters) {
+        // Copy-construct in place: JSONProperty's copy constructor re-points
+        // List/Object data at the copy, but its implicit copy assignment
+        // does not.
+        clone.parameters.emplace(param.first, param.second);
       }
       return clone;
     }

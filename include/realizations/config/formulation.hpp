@@ -61,13 +61,16 @@ namespace realization{
     /**
      * @brief Create a deep copy of the Formulation and all its properties.
      */
-    Formulation clone() {
+    Formulation clone() const {
         geojson::PropertyMap parameters_clone;
-        for (auto& param : this->parameters) {
-            parameters_clone[param.first] = geojson::JSONProperty(param.second);
+        for (const auto& param : this->parameters) {
+            // Copy-construct in place: JSONProperty's copy constructor
+            // re-points List/Object data at the copy, but its implicit copy
+            // assignment does not.
+            parameters_clone.emplace(param.first, param.second);
         }
         Formulation clone(this->type, parameters_clone);
-        for (auto& n : this->nested) {
+        for (const auto& n : this->nested) {
             clone.nested.push_back(n.clone());
         }
         return clone;

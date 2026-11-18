@@ -96,8 +96,9 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
     auto possible_formulation_groups = tree.get_child_optional("formulation_groups");
     if (possible_formulation_groups) {
         for (std::pair<std::string, boost::property_tree::ptree> formulation_config : *possible_formulation_groups) {
-            realization::config::Formulation formulation(formulation_config.second.get_child(".")); // "." for first element in list
-            formulation_groups[formulation_config.first] = formulation;
+            // "." for first element in list
+            formulation_groups.emplace(formulation_config.first,
+                                       realization::config::Formulation(formulation_config.second.get_child(".")));
         }
     }
 
@@ -105,8 +106,8 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
     auto possible_forcing_groups = tree.get_child_optional("forcing_groups");
     if (possible_forcing_groups) {
         for (std::pair<std::string, boost::property_tree::ptree> forcing_config : *possible_forcing_groups) {
-            realization::config::Forcing forcing(forcing_config.second);
-            forcing_groups[forcing_config.first] = forcing;
+            forcing_groups.emplace(forcing_config.first,
+                                   realization::config::Forcing(forcing_config.second));
         }
     }
 
