@@ -79,7 +79,9 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
 
 #if NGEN_WITH_PYTHON // -------------------------------------------------------
     { // START RAII
-        py::scoped_interpreter guard{};
+        // Hold the interpreter through InterpreterUtil rather than a separate
+        // py::scoped_interpreter, since main() may already have started it
+        auto interp = utils::ngenPy::InterpreterUtil::getInstance();
 
         auto sys       = py::module_::import("sys");
         auto sysconfig = py::module_::import("sysconfig");
