@@ -1,6 +1,7 @@
 #include <NGenConfig.h>
 
 #if NGEN_WITH_NETCDF
+#include <algorithm>
 #include <vector>
 #include <netcdf>
 #include "gtest/gtest.h"
@@ -241,6 +242,36 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataRead)
         double val4 = nc_provider.get_value(CatchmentAggrDataSelector(ids[0], "T3D", start_time, duration, "K"), data_access::MEAN);,
         std::runtime_error);
 
+}
+
+/**
+ * A variable the file gives no units for is reported as having none, while one the file or the
+ * framework gives units for is reported with them.
+ *
+ * A variable carries a `units` attribute or it does not; where it does not, a name the
+ * framework knows supplies units in its place, and a name it does not know is left with none.
+ * @ref data_access::DataProvider::units_of reserves nullopt for having nothing to report,
+ * which is not the same as reporting that a value is dimensionless, so a variable in the third
+ * case answers nullopt rather than an empty units string.
+ *
+ * `ids` is such a variable here: held and listed among the available names like any other,
+ * with neither a `units` attribute nor a name the framework knows.
+ */
+TEST_F(NetCDFPerFeatureDataProviderTest, UnitsAreReportedOnlyWhereThereAreUnits)
+{
+    NetCDFPerFeatureDataProvider nc_provider(forcing_file_name, forcing_p->simulation_start_t, forcing_p->simulation_end_t);
+
+    const auto known = nc_provider.units_of(CSDMS_STD_NAME_SURFACE_TEMP);
+    ASSERT_TRUE(known.has_value()) << "a variable with units reported none";
+    EXPECT_EQ(*known, "K");
+
+    const auto names = nc_provider.get_available_variable_names();
+    ASSERT_NE(std::find(names.begin(), names.end(), "ids"), names.end())
+        << "'ids' is not a variable of this file, so it does not pose the question";
+
+    const auto absent = nc_provider.units_of("ids");
+    EXPECT_FALSE(absent.has_value())
+        << "a variable with no units reported units of '" << *absent << "'";
 }
 
 // Regression tests for the paged value cache in get_value().
