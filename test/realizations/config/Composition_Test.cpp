@@ -531,6 +531,25 @@ TEST(Composition_Test, AnOutputOnADirectModuleIsReadAsWritten) {
 }
 
 /**
+ * A published name carrying an identity separator is refused, as a declared one is.
+ *
+ * The parse can see this one without any model, since the name is the configuration's own.
+ * @see Fault::a_variable_name_has_a_separator, which the tree raises for the half a model
+ * declares.
+ */
+TEST(Composition_Test, APublishedNameCarryingASeparatorIsRefused) {
+    PropertyMap offers;
+    offers.emplace("OUT_1", JSONProperty("OUT_1", "RUN/OFF"));
+
+    const auto read =
+            parse(a_composition({a_module("bmi_c++", "a_model").with_outputs(offers)}));
+
+    ASSERT_FALSE(read.has_value());
+    EXPECT_EQ(read.error().first().tokens,
+              (std::vector<std::string>{"/", "RUN/OFF", "OUT_1", "published"}));
+}
+
+/**
  * An `outputs` key naming a path is refused, and the refusal names the key that takes one.
  *
  * A direct module publishes variables of its own and reaches them without a path, so a key
