@@ -115,6 +115,29 @@ enum class Fault {
     /** `initialize` was given to a slot filled with this step's value, which has a value
         on every step including the first. Token: the slot. */
     an_initialize_without_a_lag,
+
+    // --- What a variable's name must not contain -------------------------------------------
+    /** A variable name contains a compound-identity separator, so no path or identity can
+        address it. Tokens: the separator, the name, what it belongs to, then "model" where
+        the model declared it or "published" where the configuration published it as that. */
+    a_variable_name_has_a_separator,
+
+    // --- What a module publishes, against what its model turned out to declare -------------
+    /** A module publishes one of its INPUTS, which holds what was fed it rather than a result.
+        Tokens: the published name, the model's name for it, then the module. */
+    a_name_published_from_an_input,
+    /** A module publishes a name its model declares no variable by, so nothing is renamed.
+        Tokens: the published name, the model's name for it, then the module. */
+    a_name_published_for_nothing,
+    /** A module publishes one of its variables under the name of another of its own.
+        Tokens: the published name, the model's name for it, then the module. */
+    a_name_published_over_another_variable,
+
+    // --- Where a statement belongs, and how far it reaches ---------------------------------
+    /** A level's `inputs` names a slot nothing it can reach has.
+        Tokens: the slot, the name as written, the level that wrote it, then the path part of
+        that name, empty where it contains none. */
+    nothing_beneath_has_the_slot,
 };
 
 
@@ -252,6 +275,48 @@ inline std::string render(const Refusal &error) {
                    "'current_step'. A slot filled with 'current_step' has a value on every "
                    "step including the first. `initialize` has no meaning in this case. "
                    "Remove the `initialize`, or use `with`: 'last_step'.";
+
+        // --- What a variable's name must not contain ---------------------------------------
+        case Fault::a_variable_name_has_a_separator:
+            return (token(3) == "published"
+                            ? "'" + token(2) + "' is published as '" + token(1) + "'"
+                            : "'" + token(2) + "' declares a variable called '" + token(1)
+                                      + "'")
+                 + ", which contains '" + token(0) + "'. An identity is assembled out of "
+                   "'@', '/' and ':', so nothing can address a name containing one. "
+                 + (token(3) == "published" ? "Publish it under a name without one."
+                                            : "Rename it in the model.");
+
+        // --- What a module publishes, against what its model turned out to declare ---------
+        case Fault::a_name_published_from_an_input:
+            return "'" + token(2) + "' cannot publish '" + token(1) + "' as '" + token(0)
+                 + "': '" + token(1) + "' is declared as an INPUT. Publish an output of '"
+                 + token(2) + "', or say where the input READS FROM.";
+        case Fault::a_name_published_for_nothing:
+            return "'" + token(2) + "' cannot publish '" + token(1) + "' as '" + token(0)
+                 + "': its model declares no variable called '" + token(1)
+                 + "'. Publish one it does declare.";
+        case Fault::a_name_published_over_another_variable:
+            return "'" + token(2) + "' cannot publish '" + token(1) + "' as '" + token(0)
+                 + "': '" + token(0) + "' is already a name its model declares. Publish it "
+                   "under one its model does not.";
+
+        // --- Where a statement belongs, and how far it reaches -----------------------------
+        case Fault::nothing_beneath_has_the_slot: {
+            std::string level;
+            if(token(2).empty()) level = "the outermost `bmi_multi`";
+            else level =  "'" + token(2) + "'";
+            // if a level wasn't used in the key the issues is that no model produces the name
+            if (token(3).empty()) {
+                return "'" + token(1) + "' is written in the `inputs` of " + level
+                     + ", and no module beneath it declares an input called '" + token(0)
+                     + "'. Name an input one of them does declare.";
+            }
+            return "'" + token(1) + "' is written in the `inputs` of " + level
+                 + ", and no module beneath '" + token(3) + "' declares an input called '"
+                 + token(0) + "'. Either that path names nothing there, or what it names does "
+                   "not declare '" + token(0) + "'.";
+        }
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
     }

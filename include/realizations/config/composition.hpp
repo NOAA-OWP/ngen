@@ -128,6 +128,14 @@ struct InputSlot {
      * many it names against how many the variable has.
      */
     std::vector<double> initialize;
+
+    /**
+     * The level this entry's paths are read against, which is the one that wrote it.
+     *
+     * A path in @ref from resolves from here, and reaches only within this subtree, so the
+     * same path text can be legal written at one level and not at another. Empty is the root.
+     */
+    std::string relative_to;
 };
 
 /**
@@ -537,6 +545,14 @@ inline std::string create_publication(const std::string &variable,
     std::string name = configured.as_string();
     if (name.empty()) {
         found.add(Fault::a_publication_has_no_name, {variable});
+        return {};
+    }
+    // The name a variable is published under is addressed exactly as the model's own is, so
+    // it is held to the same rule. Caught here because it needs no model to see.
+    const auto carries = name.find_first_of(separators);
+    if (carries != std::string::npos) {
+        found.add(Fault::a_variable_name_has_a_separator,
+                  {std::string(1, name[carries]), name, variable, "published"});
         return {};
     }
     // A composition offers upward with `publishes`, keyed by the child and the name it knows.
