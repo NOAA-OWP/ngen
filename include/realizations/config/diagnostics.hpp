@@ -151,6 +151,26 @@ enum class Fault {
         Tokens: the name written, the module holding the slot, the slot, then what
         publishes it. */
     the_oracle_answers_a_name_a_module_publishes,
+
+    // --- When a value is produced, against when it is taken --------------------------------
+    /** A module takes a value it produces itself, so it has not computed it yet.
+        Tokens: the module, then the identifier. */
+    a_module_reads_its_own_output,
+    /** A slot takes a value from a module configured after it, and nothing stated so.
+        Tokens: the module holding the slot, the identifier, then the module it comes from. */
+    a_read_runs_backwards,
+    /** A start-of-step take of the framework forcing, which has no update to come before.
+        Tokens: the identifier, then the module holding the slot. */
+    a_start_of_step_read_of_the_forcing,
+    /** Modules wait round on each other, and no order satisfies them all.
+        Tokens: the group as a list, then every declaration that would settle it, each
+        written `'<the module>' reading '<the identifier>'` and joined by `, `. Only the
+        ones that settle THIS group, so following any of them works. */
+    reads_cannot_all_be_ordered,
+    /** As above, and no single declaration settles it either: the order needs repairing too.
+        Tokens: the group as a list, then an EMPTY second token -- it is that emptiness
+        which chooses this fault over @ref reads_cannot_all_be_ordered. */
+    reads_cannot_be_ordered_by_one_declaration,
 };
 
 
@@ -350,6 +370,37 @@ inline std::string render(const Refusal &error) {
                    "its own with `outputs` on that module or `publishes` on a level holding "
                    "it, or name that module from '" + token(1) + "' by the path that "
                    "reaches it.";
+
+        // --- When a value is produced, against when it is taken ----------------------------
+        case Fault::a_module_reads_its_own_output:
+            return "'" + token(0) + "' cannot read '" + token(1)
+                 + "' from itself: its inputs are set before it updates. Declare the read a "
+                   "step behind with `\"with\": \"last_step\"`, or fill the slot from "
+                   "another module.";
+        case Fault::a_read_runs_backwards:
+            return "'" + token(0) + "' cannot read '" + token(1) + "' from '" + token(2)
+                 + "': '" + token(2) + "' is configured after it, so it has not run when the "
+                   "slot is filled. Put '" + token(2) + "' before '" + token(0)
+                 + "' in the `modules` of the level holding them, or declare the read a step "
+                   "behind with `\"with\": \"last_step\"`.";
+        case Fault::a_start_of_step_read_of_the_forcing:
+            return "'" + token(1) + "' cannot take the framework forcing variable '"
+                 + token(0) + "' using `\"with\": \"last_step\"`. Remove the `with` to use "
+                   "the default, `\"current_step\"`.";
+        case Fault::reads_cannot_all_be_ordered:
+            return token(0) + " form a circular dependency: each has to run before the others. "
+                   "Break the cycle with a `last_step` read, declared on the slot that reads "
+                   "it as `\"inputs\": { \"<its own name for the slot>\": "
+                   "{ \"from\": \"<what it reads>\", \"with\": \"last_step\" } }`, "
+                   "applied to any one of these: "
+                 + token(1) + ".";
+        case Fault::reads_cannot_be_ordered_by_one_declaration:
+            return token(0) + " form a circular dependency that no single `last_step` read "
+                   "breaks: removing any one of their reads leaves either another cycle "
+                   "through the same modules, or a read of a module configured after it. "
+                   "Declare `last_step` on more than one of their reads, or correct the "
+                   "`modules` order of the level holding them: compare the reads between "
+                   "these modules against the order they are listed in.";
 
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
