@@ -224,6 +224,7 @@ ngen_add_test(
         realizations/config/Composition_Test.cpp
         realizations/config/ModuleTree_Test.cpp
         realizations/config/Resolve_Test.cpp
+        realizations/config/Bind_Test.cpp
         realizations/config/Output_Test.cpp
         realizations/config/CatchmentOutput_Test.cpp
         realizations/config/Serialization_Helper_Test.cpp
