@@ -138,6 +138,19 @@ enum class Fault {
         Tokens: the slot, the name as written, the level that wrote it, then the path part of
         that name, empty where it contains none. */
     nothing_beneath_has_the_slot,
+
+    // --- Which of several providers fills a slot -------------------------------------------
+    /** A slot is filled from a name nothing on its path, and not the oracle, offers.
+        Tokens: the name written, the module holding the slot, then the slot. */
+    nothing_offers_the_name,
+    /** The nearest level offering the name offers it more than once, so it cannot fill the
+        slot. Tokens: the name written, the module holding the slot, the slot, then every
+        producer offering it at that level. */
+    the_nearest_offer_of_the_name_is_contested,
+    /** The forcing fills a name a module publishes somewhere the slot cannot reach.
+        Tokens: the name written, the module holding the slot, the slot, then what
+        publishes it. */
+    the_oracle_answers_a_name_a_module_publishes,
 };
 
 
@@ -317,6 +330,27 @@ inline std::string render(const Refusal &error) {
                  + token(0) + "'. Either that path names nothing there, or what it names does "
                    "not declare '" + token(0) + "'.";
         }
+
+        case Fault::nothing_offers_the_name:
+            return "'" + token(1) + "' cannot fill '" + token(2) + "' from '" + token(0)
+                 + "': nothing it can reach offers that name. Publish it with `outputs` on "
+                   "the module that produces it or `publishes` on a level holding that "
+                   "module, or name that module here by the path that reaches it.";
+        case Fault::the_nearest_offer_of_the_name_is_contested:
+            return "'" + token(1) + "' cannot fill '" + token(2) + "' from '" + token(0)
+                 + "': " + token(3)
+                 + " each offer that name at the same level, and nothing nearer has it. "
+                   "Publish one of them under a name of its own with `outputs` on that "
+                   "module or `publishes` on a level holding it, or name the one meant here "
+                   "by the path that reaches it.";
+        case Fault::the_oracle_answers_a_name_a_module_publishes:
+            return token(3) + " cannot publish '" + token(0)
+                 + "': it conflicts with the forcing variable of the same name, which fills '"
+                 + token(2) + "' of '" + token(1) + "' instead. Publish it under a name of "
+                   "its own with `outputs` on that module or `publishes` on a level holding "
+                   "it, or name that module from '" + token(1) + "' by the path that "
+                   "reaches it.";
+
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
     }
