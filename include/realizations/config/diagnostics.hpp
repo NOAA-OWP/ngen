@@ -171,6 +171,37 @@ enum class Fault {
         Tokens: the group as a list, then an EMPTY second token -- it is that emptiness
         which chooses this fault over @ref reads_cannot_all_be_ordered. */
     reads_cannot_be_ordered_by_one_declaration,
+
+    // --- What a level writes, and what it contributes to a nexus ---------------------------
+    /** A selection names something no module beneath this level offers.
+        Tokens: the name selected, then the level that selected it, empty at the root. */
+    nothing_beneath_offers_the_name,
+    /** A selected name is offered both by a module beneath and by the framework forcing.
+        Tokens: the name selected, the module that also offers it, the level that selected
+        it (empty at the root), then the path that would select the module's, spelled from
+        that level. */
+    a_module_and_the_oracle_both_offer_it,
+    /** `output_header_fields` named some of the fields but not all of them.
+        Tokens: how many headings, how many fields, the headings, the fields, then the level
+        that stated them, empty at the root. */
+    a_label_for_every_field_or_none,
+    /** One module's value would be written in more than one field.
+        Tokens: the name written, then the module producing it. */
+    one_value_would_be_written_more_than_once,
+    /** Two different values would be written under one heading. Token: the heading. */
+    two_values_would_share_a_label,
+    /** `main_output_variable` names something no module beneath this composition offers.
+        Tokens: the name, then the level that stated it, empty at the root. */
+    nothing_beneath_offers_the_main_output,
+    /** `runoff_depth_variables` names something no module beneath that level offers.
+        Tokens: the name, then the level that stated it. */
+    nothing_beneath_offers_the_routed_name,
+    /** A routed name is offered by the framework forcing rather than by a module here.
+        Tokens: the name, then the level that stated it. */
+    a_runoff_routed_from_the_forcing,
+    /** One module's value would be routed more than once, so it would be added to itself.
+        Tokens: the name routed, then the module producing it. */
+    one_runoff_would_be_routed_more_than_once,
 };
 
 
@@ -239,6 +270,14 @@ inline std::string render(const Refusal &error) {
         std::vector<std::string> each;
         for (char c : token(i)) each.push_back(std::string(1, c));
         return quoted_list(each, " or ");
+    };
+    // A level by its path. The outermost has none, so it is named for what it IS.
+    const auto level_named = [&token](std::size_t i) {
+        return token(i).empty() ? std::string("this formulation") : "'" + token(i) + "'";
+    };
+    // A count and what it counts, agreeing.
+    const auto how_many = [&token](std::size_t i, const std::string &thing) {
+        return token(i) + " " + thing + (token(i) == "1" ? "" : "s");
     };
     // Every token from @p i on, for a fault about a set whose size the configuration decides.
     const auto rest_from = [&error](std::size_t i) {
@@ -401,6 +440,46 @@ inline std::string render(const Refusal &error) {
                    "Declare `last_step` on more than one of their reads, or correct the "
                    "`modules` order of the level holding them: compare the reads between "
                    "these modules against the order they are listed in.";
+
+        // --- What a level writes, and what it contributes to a nexus ----------------------
+        case Fault::nothing_beneath_offers_the_name:
+            return level_named(1) + " cannot write '" + token(0)
+                 + "': no module beneath it offers that name. An `output_variables` entry "
+                   "names a value produced below, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::a_module_and_the_oracle_both_offer_it:
+            return level_named(2) + " cannot write '" + token(0) + "': both '" + token(1)
+                 + "' and the framework forcing share the name. In `output_variables`, "
+                   "either select the module's by its path, '" + token(3) + "', or have '"
+                 + token(1) + "' publish it under a different name.";
+        case Fault::a_label_for_every_field_or_none:
+            return "`output_header_fields` on " + level_named(4)
+                 + " must label every output field: it names " + how_many(0, "heading")
+                 + ", " + token(2) + ", for " + how_many(1, "field") + ", " + token(3) + ".";
+        case Fault::one_value_would_be_written_more_than_once:
+            return "'" + token(1) + "' cannot write '" + token(0)
+                 + "' more than once. Remove the extra `output_variables` entries.";
+        case Fault::two_values_would_share_a_label:
+            return "'" + token(0) + "' labels two outputs. Every `output_header_fields` "
+                   "entry must be unique.";
+        case Fault::nothing_beneath_offers_the_main_output:
+            return level_named(1) + " cannot contribute '" + token(0)
+                 + "': no module beneath it offers that name. `main_output_variable` must "
+                   "name a value produced below it, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::nothing_beneath_offers_the_routed_name:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "': no module beneath it offers that name. A `runoff_depth_variables` "
+                   "entry names a depth produced below, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::a_runoff_routed_from_the_forcing:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "': `runoff_depth_variables` names a framework forcing rather than "
+                   "runoff any module here produced. Remove '" + token(0)
+                 + "' from the list.";
+        case Fault::one_runoff_would_be_routed_more_than_once:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "' more than once. Remove the extra `runoff_depth_variables` entries.";
 
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
