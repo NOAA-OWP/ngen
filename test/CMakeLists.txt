@@ -227,6 +227,7 @@ ngen_add_test(
         realizations/config/Bind_Test.cpp
         realizations/config/Order_Test.cpp
         realizations/config/Select_Test.cpp
+        realizations/config/Parameter_Order_Test.cpp
         realizations/config/Output_Test.cpp
         realizations/config/CatchmentOutput_Test.cpp
         realizations/config/Serialization_Helper_Test.cpp

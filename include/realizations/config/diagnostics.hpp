@@ -202,6 +202,36 @@ enum class Fault {
     /** One module's value would be routed more than once, so it would be added to itself.
         Tokens: the name routed, then the module producing it. */
     one_runoff_would_be_routed_more_than_once,
+
+    // --- The order parameters are taken in -----------------------------------------------
+    /** A parameter is taken from an identifier nothing in this composition produces.
+        Tokens: the source named, the module or level that named it (empty at the root),
+        then the parameter it would have been taken into. */
+    a_parameter_source_produces_nothing,
+    /** A parameter is taken from a name more than one module produces.
+        Tokens: the source named, the module or level that named it (empty at the root), the
+        parameter, then the modules that produce the name. */
+    a_parameter_source_is_contested,
+    /** A parameter is taken from the framework forcing, which has no value before the run.
+        Tokens: the source named, the module, then the parameter. */
+    a_parameter_sourced_from_the_forcing,
+    /** A parameter is taken from a value produced by the very module it is set into.
+        Tokens: the parameter, the module, then the source named. */
+    a_parameter_sourced_from_its_own_module,
+    /** A parameter names a BMI input, which is refilled from its provider before every update.
+        Tokens: the input named, then the module. */
+    a_parameter_naming_an_input,
+    /** A composition's fan-out names a parameter no module beneath it has.
+        Tokens: the parameter named, the level that named it (empty at the root), then the
+        source it would have been taken from. */
+    a_fan_out_reaches_no_module,
+    /** One level states where a parameter comes from more than once.
+        Tokens: the parameter, the module it is set into, the level that stated it (empty at
+        the root), then the `model_params` keys it was stated under. */
+    a_parameter_is_given_two_sources,
+    /** Parameters are taken from each other in a loop no order settles.
+        Token: the transfers of the loop, each as the module and the parameter it takes. */
+    parameters_sourced_in_a_loop,
 };
 
 
@@ -480,6 +510,44 @@ inline std::string render(const Refusal &error) {
         case Fault::one_runoff_would_be_routed_more_than_once:
             return "'" + token(1) + "' cannot route '" + token(0)
                  + "' more than once. Remove the extra `runoff_depth_variables` entries.";
+
+        // --- The order parameters are taken in --------------------------------------------
+        case Fault::a_parameter_source_produces_nothing:
+            return level_named(1) + " cannot take '" + token(2) + "' from '" + token(0)
+                 + "': no module beneath it produces that name. In `model_params`, name a "
+                   "value one of them produces, by its own name or by the path that reaches "
+                   "it.";
+        case Fault::a_parameter_source_is_contested:
+            return level_named(1) + " cannot take '" + token(2) + "' from '" + token(0)
+                 + "': " + token(3)
+                 + " each produce that name. In `model_params`, name the one meant by its "
+                   "path: `\"from\": \"<the module>/" + token(0) + "\"`.";
+        case Fault::a_parameter_sourced_from_the_forcing:
+            return "'" + token(1) + "' cannot take '" + token(2) + "' from '" + token(0)
+                 + "' which is a forcing variable. A parameter cannot be set from a "
+                   "forcing. Remove it from `model_params`.";
+        case Fault::a_parameter_sourced_from_its_own_module:
+            return "'" + token(1) + "' cannot take '" + token(0) + "' from '" + token(2)
+                 + "': the same module produces that value. In `model_params`, take it from "
+                   "another module, or give the value in place of the source: `\""
+                 + token(0) + "\": <the value>`.";
+        case Fault::a_parameter_naming_an_input:
+            return "'" + token(1) + "' cannot take a parameter into '" + token(0)
+                 + "' which is one of the module's input variables. A parameter cannot be "
+                   "set into an input. Remove it from `model_params`.";
+        case Fault::a_fan_out_reaches_no_module:
+            return level_named(1) + " cannot set '" + token(0) + "' from '" + token(2)
+                 + "': no module beneath it has a parameter of that name. Name a parameter "
+                   "one of them has, or remove the `model_params` entry.";
+        case Fault::a_parameter_is_given_two_sources:
+            return "'" + token(1) + "' cannot take '" + token(0)
+                 + "': `model_params` on " + level_named(2) + " states it under " + token(3)
+                 + ". Remove all but one.";
+        case Fault::parameters_sourced_in_a_loop:
+            return "these parameters cannot be taken in any order: " + token(0)
+                 + ". Each waits on a module another of them sets. In `model_params`, take "
+                   "one of them from a module outside the loop, or give it a value in place "
+                   "of its source: `\"<the parameter>\": <the value>`.";
 
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
