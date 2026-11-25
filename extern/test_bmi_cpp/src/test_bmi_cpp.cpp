@@ -168,6 +168,21 @@ void* TestBmiCpp::GetValuePtr(std::string name){
   if (use_output_array && name == "OUTPUT_VAR_3") {
     return this->output_var_3.get();
   }
+  if (name == "PARAM_ARRAY") {
+    return this->param_array.get();
+  }
+  if (echo_input_array && name == "ECHO_VAR_3") {
+    return this->echo_var_3.get();
+  }
+
+  if (tagged_output_count > 0 && name == "TAG") {
+    return this->instance_tag.get();
+  }
+  for (int n = 1; n <= tagged_output_count; ++n) {
+    if (name == "OUTPUT_TAG_" + std::to_string(n)) {
+      return &this->output_tags.get()[n - 1];
+    }
+  }
 
   if (use_model_params) {
     if (name == "OUTPUT_VAR_4") {
@@ -382,6 +397,21 @@ void TestBmiCpp::Initialize(std::string file){
   this->output_var_1 = std::make_unique<double>(0);
   this->output_var_2 = std::make_unique<double>(0);
 
+  // A model parameter of several items, always declared. A parameter advertises itself in the
+  // model's own variable table and in neither GetInputVarNames nor GetOutputVarNames -- that
+  // is what makes it a parameter -- so adding one changes nothing about what a configuration
+  // naming no variables reads or writes, and no config has to ask for it.
+  this->param_array = std::make_unique<double[]>(PARAM_ARRAY_ITEMS);
+  for (int n = 0; n < PARAM_ARRAY_ITEMS; ++n) {
+    this->param_array.get()[n] = 0;
+  }
+  this->model_var_names.push_back("PARAM_ARRAY");
+  this->model_var_types.push_back("double");
+  this->model_var_units.push_back("m");
+  this->model_var_locations.push_back("node");
+  this->model_var_item_count.push_back(PARAM_ARRAY_ITEMS);
+  this->model_var_grids.push_back(1);
+
 }
 
 void TestBmiCpp::SetValueAtIndices(std::string name, int* inds, int len, void* src){
@@ -442,6 +472,28 @@ void TestBmiCpp::SetValue(std::string name, void* src){
   void *dest = this->GetValuePtr(name);
   int nbytes = this->GetVarNbytes(name);
   std::memcpy (dest, src, nbytes);
+
+  // This model derives its tagged outputs from TAG, so setting TAG moves them immediately
+  // rather than leaving them stale until the next update.
+  if (name == "TAG") {
+    this->recompute_tags();
+  }
+  // The same for the two model parameters, each of which is echoed by an output.
+  if (name == "MODEL_VAR_1" && this->output_var_4 != nullptr) {
+    *this->output_var_4 = *this->model_var_1;
+  }
+  if (name == "MODEL_VAR_2" && this->output_var_5 != nullptr) {
+    *this->output_var_5 = *this->model_var_2;
+  }
+}
+
+void TestBmiCpp::recompute_tags(){
+  for (int n = 1; n <= this->tagged_output_count; ++n) {
+    // Which instance, and which of its tagged outputs. Constant across steps: a tagged value
+    // answers "who, and which", and OUTPUT_VAR_1 is what shows whether a value is current.
+    this->output_tags.get()[n - 1] =
+        static_cast<int>(*this->instance_tag) * TAG_STRIDE + n;
+  }
 }
 
 void TestBmiCpp::Update(){
@@ -544,6 +596,11 @@ void TestBmiCpp::read_init_config(std::string config_file)
       this->time_step_size = (int)strtol(param_value.c_str(), NULL, 10);
       continue;
     }
+    if (param_key == "echo_input_array") {
+      // Implies the input array, since there is nothing to echo without it.
+      this->use_input_array = true;
+      this->echo_input_array = true;
+    }
     if (param_key == "use_input_array") {
       this->use_input_array = true;
     }
@@ -552,6 +609,9 @@ void TestBmiCpp::read_init_config(std::string config_file)
     }
     if (param_key == "use_model_params") {
       this->use_model_params = true;
+    }
+    if (param_key == "create_tagged_outputs") {
+      this->tagged_output_count = (int)strtol(param_value.c_str(), NULL, 10);
     }
   }
 
@@ -564,7 +624,7 @@ void TestBmiCpp::read_init_config(std::string config_file)
 #endif
 
   //dynamic creation/usage of optional var 3
-  if(use_input_array || use_output_array || use_model_params){
+  if(use_input_array || use_output_array || use_model_params || tagged_output_count > 0){
     set_usage(use_input_array, use_output_array, use_model_params);
   }
 }
@@ -630,11 +690,17 @@ void TestBmiCpp::run(long dt)
       this->output_var_3.get()[1] += 2;
       this->output_var_3.get()[2] += 3;
     }
+    if(echo_input_array){ //echo the input array back, value for value and unchanged
+      for (int n = 0; n < 3; ++n) {
+        this->echo_var_3.get()[n] = this->input_var_3.get()[n];
+      }
+    }
     if (this->use_model_params) {
         *this->output_var_4 = *this->model_var_1;
         *this->output_var_5 = *this->model_var_2 * 1.0;
     }
     this->current_model_time += (double)dt;
+    this->recompute_tags();
     this->mass_stored = *this->output_var_1 - *this->input_var_1;
     this->mass_leaked = 0;
 }

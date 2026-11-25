@@ -1151,6 +1151,13 @@ int read_init_config(const char* config_file, test_bmi_c_model* model)
             model->time_step_size = (int)strtol(param_value, NULL, 10);
             continue;
         }
+        // Read here rather than taken through SetValue, because it decides what a RESTORE
+        // does and the framework applies configured parameters after restoring. A model
+        // that keeps its own clock has to know that before its state is written back.
+        if (strcmp(param_key, "restore_clock") == 0) {
+            model->restore_clock = (int)strtol(param_value, NULL, 10);
+            continue;
+        }
     }
 
     if (is_epoch_start_time_set == FALSE) {
