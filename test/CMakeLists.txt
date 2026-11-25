@@ -75,6 +75,7 @@ set_target_properties(test_all PROPERTIES FOLDER test)
 # — first-party tests need explicit opt-in to compile.
 target_include_directories(test_all PRIVATE
     ${CMAKE_CURRENT_LIST_DIR}/bmi
+    ${CMAKE_CURRENT_LIST_DIR}/realizations
     ${NGEN_ROOT_DIR}/include
     ${PROJECT_SOURCE_DIR}/src/utilities/bmi
 )
@@ -123,6 +124,7 @@ function(ngen_add_test TESTNAME)
         add_executable(${TESTNAME} ${NGEN_TEST_OBJECTS})
         target_include_directories(${TESTNAME} PRIVATE ${NGEN_ROOT_DIR}/include)
         target_include_directories(${TESTNAME} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/bmi)
+        target_include_directories(${TESTNAME} PRIVATE ${CMAKE_CURRENT_LIST_DIR}/realizations)
         target_link_libraries(${TESTNAME} PRIVATE gtest gtest_main ${NGEN_TEST_LIBRARIES})
         set_target_properties(${TESTNAME} PROPERTIES FOLDER test)
 

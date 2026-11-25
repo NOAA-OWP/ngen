@@ -19,6 +19,27 @@
 #define INPUT_VAR_NAME_COUNT 2
 #define OUTPUT_VAR_NAME_COUNT 2
 
+/**
+ * What separates the two halves of a tagged variable's value.
+ *
+ * `create_tagged_outputs=N` declares OUTPUT_TAG_1..N, each carrying `tag * TAG_STRIDE + n`:
+ * the quotient names the instance that produced it, the remainder names which of its tagged
+ * outputs it came out of.
+ *
+ * The remainder lets a case follow a particular value through a wiring; the quotient lets it
+ * tell two instances apart. The instance number arrives through BMI rather than through the
+ * framework's aliasing: `TAG` is a model parameter, set by SetValue from the realization
+ * config's `model_params` block, so every instance goes on declaring the same variable names
+ * and a name addressed across two of them is contested by construction.
+ *
+ * The stride exceeds any tagged-variable count these tests ask for, so the two halves never
+ * run into one another.
+ */
+#define TAG_STRIDE 1000
+
+/** How many items PARAM_ARRAY carries. @see param_array */
+#define PARAM_ARRAY_ITEMS 3
+
 #define BMI_TYPE_NAME_DOUBLE "double"
 #define BMI_TYPE_NAME_FLOAT "float"
 #define BMI_TYPE_NAME_INT "int"
@@ -112,7 +133,8 @@ class TestBmiCpp : public bmi::Bmi {
 
     private:
 
-        inline void set_usage(bool input_array = false, bool output_array = false, bool model_params = false){
+        inline void set_usage(bool input_array = false, bool output_array = false,
+                              bool model_params = false){
             use_input_array = input_array;
             use_output_array = output_array;
             use_model_params = model_params;
@@ -132,6 +154,27 @@ class TestBmiCpp : public bmi::Bmi {
                 input_var_item_count.push_back(3); //an array of 3 values
                 input_var_grids.push_back(1);
             }
+            if( echo_input_array ){
+                // What INPUT_VAR_3 was fed, echoed value for value and unchanged, which is the
+                // only way to see from outside what a model was handed for an ARRAY input.
+                //
+                // Behind a flag of its own rather than following `use_input_array`, since an
+                // extra output changes what a configuration naming none of them writes: the
+                // default is the last module's outputs.
+                //
+                // Declared in the same units INPUT_VAR_3 is, so a read of the echo compares
+                // against what was sent without a conversion in between.
+                this->echo_var_3 = std::make_unique<double[]>(3);
+                this->echo_var_3.get()[0] = 0;
+                this->echo_var_3.get()[1] = 0;
+                this->echo_var_3.get()[2] = 0;
+                output_var_names.push_back("ECHO_VAR_3");
+                output_var_types.push_back("double");
+                output_var_units.push_back("mm");
+                output_var_locations.push_back("node");
+                output_var_item_count.push_back(3);
+                output_var_grids.push_back(1);
+            }
             if( use_output_array ){ //Add output_var_3 array to required outputs
                 this->output_var_3 = std::make_unique<double[]>(3);
                 this->output_var_3.get()[0] = 0;
@@ -144,6 +187,37 @@ class TestBmiCpp : public bmi::Bmi {
                 output_var_locations.push_back("node");
                 output_var_item_count.push_back(3); //an array of 3 values
                 output_var_grids.push_back(1);
+            }
+            if( tagged_output_count > 0 ){
+                // TAG is set through BMI after construction, so it is a model parameter rather
+                // than an input: nothing has to provide it, and the framework passes the name
+                // to SetValue untouched.
+                this->instance_tag = std::make_unique<double>(0);
+                model_var_names.push_back("TAG");
+                model_var_types.push_back("double");
+                model_var_units.push_back("m");  // agrees with OUTPUT_TAG_n; see there
+                model_var_locations.push_back("node");
+                model_var_item_count.push_back(1);
+                model_var_grids.push_back(1);
+
+                // Only the variable half is known here: TAG is set through BMI after this
+                // model is initialized, so a value read before the first update names which
+                // output it came from and reports instance zero. run() fills in the rest.
+                this->output_tags = std::make_unique<double[]>(tagged_output_count);
+                for (int n = 1; n <= tagged_output_count; ++n) {
+                    this->output_tags.get()[n - 1] = n;
+                    output_var_names.push_back("OUTPUT_TAG_" + std::to_string(n));
+                    output_var_types.push_back("double");
+                    // A tagged value is a label -- which instance produced it, and which of
+                    // its outputs -- so its unit is arbitrary, but it must AGREE with the unit
+                    // of every parameter a case transfers one into: the framework converts a
+                    // parameter into the units the taking model declares.
+                    // @see model_var_units, TAG
+                    output_var_units.push_back("m");
+                    output_var_locations.push_back("node");
+                    output_var_item_count.push_back(1);
+                    output_var_grids.push_back(1);
+                }
             }
             if( use_model_params ){
                 this->output_var_4 = std::make_unique<double>(0);
@@ -158,16 +232,20 @@ class TestBmiCpp : public bmi::Bmi {
                 output_var_item_count.push_back(1);
                 output_var_grids.push_back(1);
 
+                // MODEL_VAR_2 and the output echoing it are declared in millimetres where
+                // MODEL_VAR_1 and its echo are in metres, so this model offers one pair of
+                // convertible units for a case about a value moved between two models that
+                // measure the same quantity differently.
                 output_var_names.push_back("OUTPUT_VAR_5");
                 output_var_types.push_back("double");
-                output_var_units.push_back("m");
+                output_var_units.push_back("mm");
                 output_var_locations.push_back("node");
                 output_var_item_count.push_back(1);
                 output_var_grids.push_back(1);
 
                 this->model_var_names = { "MODEL_VAR_1", "MODEL_VAR_2" };
                 this->model_var_types = { "double", "double" };
-                this->model_var_units = { "m", "m" };
+                this->model_var_units = { "m", "mm" };
                 this->model_var_locations = { "node", "node" };
                 this->model_var_item_count = { 1, 1 };
                 this->model_var_grids = { 1, 1 };
@@ -175,6 +253,27 @@ class TestBmiCpp : public bmi::Bmi {
         }
         //flags for conditional use of input/output var 3
         bool use_input_array, use_output_array, use_model_params;
+        /** Whether ECHO_VAR_3 is declared, echoing INPUT_VAR_3 unchanged. */
+        bool echo_input_array = false;
+        /**
+         * Which instance of this model this one is, set through BMI as the `TAG` parameter.
+         *
+         * Names the instance in every tagged value this model produces, so two instances are
+         * told apart without renaming anything. Zero until something sets it. @see TAG_STRIDE
+         */
+        std::unique_ptr<double> instance_tag;
+
+        /**
+         * Recompute the tagged outputs from the current tag.
+         *
+         * Called from run(), and from SetValue when the tag itself is set -- so a derived
+         * value is never left stale behind the thing it derives from.
+         */
+        void recompute_tags();
+        /** How many OUTPUT_TAG_n this instance declares; zero declares none. */
+        int tagged_output_count = 0;
+        /** Indexed by n-1; null unless @ref tagged_output_count is set. */
+        std::unique_ptr<double[]> output_tags;
    
         std::vector<std::string> input_var_names = { "INPUT_VAR_1", "INPUT_VAR_2" };
         std::vector<std::string> output_var_names = { "OUTPUT_VAR_1", "OUTPUT_VAR_2"};
@@ -183,7 +282,9 @@ class TestBmiCpp : public bmi::Bmi {
         std::vector<std::string> output_var_types = { "double", "double" };
         std::vector<std::string> model_var_types = {};
         std::vector<std::string> input_var_units = { "mm/s", "Pa" };
-        std::vector<std::string> output_var_units = { "mm/s", "m/s", "m", "m" };
+        // Two names, two units. GetVarUnits indexes these in step with output_var_names, so
+        // every later push has to add to both.
+        std::vector<std::string> output_var_units = { "mm/s", "m/s" };
         std::vector<std::string> model_var_units = {};
         std::vector<std::string> input_var_locations = { "node", "node" };
         std::vector<std::string> output_var_locations = { "node", "node" };
@@ -242,6 +343,17 @@ class TestBmiCpp : public bmi::Bmi {
 
         //Variables for testing array in/out
         std::unique_ptr<double[]> input_var_3 = nullptr;
+        /**
+         * A model parameter of several items, which every instance of this model declares.
+         *
+         * Set through BMI from a `model_params` entry, as TAG is, and like TAG it is in
+         * neither variable list: a parameter is what a model takes but neither reads from the
+         * framework each step nor publishes. Nothing reads it back out of the model, so it
+         * stays exactly what it was set to, which is what makes it worth asking about.
+         */
+        std::unique_ptr<double[]> param_array;
+        /** What INPUT_VAR_3 was fed, echoed unchanged. @see use_input_array */
+        std::unique_ptr<double[]> echo_var_3 = nullptr;
         std::unique_ptr<double[]> output_var_3 = nullptr;
 
         // Variables for testing model params
