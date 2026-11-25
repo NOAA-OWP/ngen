@@ -266,9 +266,26 @@ void PerFormulationNexusOutputMgr_Test::TearDown()
 
 #if NGEN_MPI_UNIT_TESTS
 
+/**
+ * Skip a test written for exactly two MPI processes, with a message, when run with any other number.
+ *
+ * Every process sees the same number, so every process skips alike, before any collective call.
+ *
+ * TODO: Consider instead running such a test as written on a communicator of two of the job's
+ * processes, split from MPI_COMM_WORLD, with the rest idle, so that it runs under any job of at least
+ * two processes. That needs the fixture and the manager to take that communicator in place of
+ * MPI_COMM_WORLD.
+ */
+#define SKIP_UNLESS_TWO_PROCESSES()                                                                    \
+    if (size != 2) {                                                                                \
+        GTEST_SKIP() << "written for exactly 2 MPI processes, but run with " << size;               \
+    }
+
 /** Test that example 2 gets constructed and one instance creates the NetCDF file. */
 TEST_F(PerFormulationNexusOutputMgr_Test, construct_2_a)
 {
+    SKIP_UNLESS_TWO_PROCESSES();
+
     auto test_form_names = std::make_shared<std::vector<std::string>>(ex_2_form_names->size());
     for (size_t i = 0; i < ex_2_form_names->size(); ++i) {
         (*test_form_names)[i] = ex_2_form_names->at(i) + "_construct_2_a";
@@ -304,6 +321,8 @@ TEST_F(PerFormulationNexusOutputMgr_Test, construct_2_a)
 /** Test example 2 writes flow data correctly (same as would be over serial) with multiple simultaneous writes via MPI. */
 TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_2_a)
 {
+    SKIP_UNLESS_TWO_PROCESSES();
+
     MPI_Barrier(MPI_COMM_WORLD);
 
     // Expect only two ranks
@@ -375,6 +394,8 @@ TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_2_a)
 /** Test example 2 writes feature ids correctly using multiple simultaneous writes via MPI. */
 TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_2_b)
 {
+    SKIP_UNLESS_TWO_PROCESSES();
+
     MPI_Barrier(MPI_COMM_WORLD);
 
     // Expect only two ranks
@@ -442,11 +463,10 @@ TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_2_b)
  */
 TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_6_a)
 {
-    MPI_Barrier(MPI_COMM_WORLD);
-
     // Expect exactly two ranks (the colliding pair is split one id per rank)
-    ASSERT_LE(rank, 1);
-    ASSERT_EQ(size, 2);
+    SKIP_UNLESS_TWO_PROCESSES();
+
+    MPI_Barrier(MPI_COMM_WORLD);
 
     // Pick the right nexus id and data group for this rank
     std::vector<std::string> *nexus_ids;
