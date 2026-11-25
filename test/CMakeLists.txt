@@ -784,6 +784,7 @@ ngen_add_test(
         geojson/FeatureCollection_Test.cpp
         forcing/CsvPerFeatureForcingProvider_Test.cpp
         forcing/OptionalWrappedDataProvider_Test.cpp
+        forcing/LookbackProvider_Test.cpp
         forcing/NetCDFPerFeatureDataProvider_Test.cpp
         forcing/NetCDFPerFeatureDataProvider_Variants_Test.cpp
         forcing/GridDataSelector_Test.cpp
