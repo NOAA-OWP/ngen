@@ -5,6 +5,7 @@
 #include <NGenConfig.h>
 
 #include "attribute_join.hpp"
+#include "features/Features.hpp"
 #include "GeoPackageReader.hpp"
 #include "FileChecker.h"
 #include "aux_fixture_builders.hpp"
@@ -310,6 +311,74 @@ TEST_F(AttributeJoin_Test, join_all_names_the_failing_entry_without_repeating_th
     }
 }
 
+// join_all indexes the collection once for all of its entries, but which features an entry covered
+// is still that entry's own business: a feature one table covers is not thereby covered by the next.
+TEST_F(AttributeJoin_Test, join_all_checks_each_entry_coverage_on_its_own)
+{
+    // aux_params_two covers both features and aux_params_one only "First", so only the latter warns
+    auto collection = this->features();
+    {
+        CapturedStderr capture;
+        ASSERT_NO_THROW(ngen::geopackage::join_all(
+            *collection,
+            { spec("aux_params_one", "divide_id", "one"), spec("aux_params_two", "catchment_id", "two", true) },
+            this->path,
+            true,
+            "auxiliary_hydrofabric_attributes"
+        ));
+        const std::string captured = capture.str();
+
+        #if !NGEN_QUIET
+            EXPECT_NE(captured.find("aux_params_one"), std::string::npos);
+            EXPECT_EQ(captured.find("aux_params_two"), std::string::npos);
+        #else
+            EXPECT_EQ(captured, "");
+        #endif
+    }
+    EXPECT_TRUE(collection->get_feature("First")->has_property("one.text_value"));
+    EXPECT_TRUE(collection->get_feature("First")->has_property("two.text_value"));
+    EXPECT_FALSE(collection->get_feature("Second")->has_property("one.text_value"));
+    EXPECT_TRUE(collection->get_feature("Second")->has_property("two.text_value"));
+
+    // with the fully covering table first, the gap in the one after it must still be found
+    auto reordered = this->features();
+    try {
+        ngen::geopackage::join_all(
+            *reordered,
+            { spec("aux_params_two", "catchment_id", "two", true), spec("aux_params_one", "divide_id", "one", true) },
+            this->path,
+            true,
+            "auxiliary_hydrofabric_attributes"
+        );
+        FAIL() << "a required entry not covering every feature should throw";
+    } catch (const std::runtime_error& error) {
+        const std::string message = error.what();
+        EXPECT_NE(message.find("auxiliary_hydrofabric_attributes[1]"), std::string::npos) << message;
+        EXPECT_NE(message.find("Second"), std::string::npos) << message;
+    }
+}
+
+// Every feature sharing an id gets each entry's columns when join_all applies several entries.
+TEST_F(AttributeJoin_Test, join_all_reaches_every_feature_sharing_an_id)
+{
+    auto collection = this->features({ "First" });
+    collection->add_feature(this->features({ "First" })->get_feature("First"));
+    ASSERT_EQ(collection->get_size(), 2);
+
+    ngen::geopackage::join_all(
+        *collection,
+        { spec("aux_params_one", "divide_id", "one", true), spec("aux_params_two", "catchment_id", "two", true) },
+        this->path,
+        true,
+        "auxiliary_hydrofabric_attributes"
+    );
+
+    for (int i = 0; i < 2; i++) {
+        EXPECT_EQ(collection->get_feature(i)->get_property("one.text_value").as_string(), "alpha") << i;
+        EXPECT_EQ(collection->get_feature(i)->get_property("two.text_value").as_string(), "beta") << i;
+    }
+}
+
 // The joiner takes its own GeoPackage path, so an attribute table can live in a different file
 // than the fabric was read from, e.g. a base hydrofabric beside a regionalization overlay.
 TEST_F(AttributeJoin_Test, join_reads_the_table_from_a_separate_geopackage)
@@ -433,6 +502,28 @@ TEST_F(AttributeJoin_Test, join_reports_a_missing_row_once_for_a_shared_id)
         ngen::geopackage::join_attributes(*collection, this->path, spec("aux_params_one", "divide_id", "one", true)),
         std::runtime_error
     );
+}
+
+// A coverage report names unmatched features in the order the collection holds them, each id once,
+// so the same collection always yields the same message.
+TEST_F(AttributeJoin_Test, join_reports_missing_rows_in_collection_order)
+{
+    auto collection = this->features({ "Second" });
+    for (const std::string id : { "Zulu", "Alpha", "Zulu" }) {
+        collection->add_feature(std::make_shared<geojson::PointFeature>(
+            geojson::PointFeature(geojson::coordinate_t(1.0, 2.0), id)
+        ));
+    }
+    ASSERT_EQ(collection->get_size(), 4);
+
+    try {
+        ngen::geopackage::join_attributes(*collection, this->path, spec("aux_params_one", "divide_id", "one", true));
+        FAIL() << "a required table covering none of the features should throw";
+    } catch (const std::runtime_error& error) {
+        const std::string message = error.what();
+        EXPECT_NE(message.find("3 features have no row"), std::string::npos) << message;
+        EXPECT_NE(message.find(": Second, Zulu, Alpha"), std::string::npos) << message;
+    }
 }
 
 // The read path has always refused SQLite's internal tables; the join path shares that check.
