@@ -535,6 +535,47 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
+  # Run hydrofabric reader and partitioning tests in macOS environment
+  test_hydrofabric_partitioning_macos:
+    name: Hydrofabric and Partitioning (macOS)
+    strategy:
+      matrix:
+        os: [macos-15, macos-26]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Tests
+        id: build
+        uses: ./.github/actions/ngen-build
+        with:
+          targets: "test_hydrofabric test_hydrofabric_geopackage test_partition_by_nexus"
+          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
+
+      - name: Run Hydrofabric Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_hydrofabric
+        timeout-minutes: 15
+
+      - name: Run GeoPackage Hydrofabric Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_hydrofabric_geopackage
+        timeout-minutes: 15
+
+      - name: Run Partition by Nexus Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_partition_by_nexus
+        timeout-minutes: 15
+
+      - name: Clean Up
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/clean-build
+
   # TODO: fails due to compilation error, at least in large part due to use of POSIX functions not supported on Windows.
   # TODO: Need to determine whether Windows support (in particular, development environment support) is necessary.
 #  test_unit_windows_latest:
