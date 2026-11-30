@@ -501,10 +501,14 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
-  # All macOS testing in one job: a single build with the union of the features
-  # the Linux test jobs enable (except MPI), then each test binary in its own step.
-  # Every test step runs as long as the build succeeded, so one failure doesn't
-  # hide the results of the others.
+  # macOS testing for the Linux test jobs above, other than the group jobs: a single
+  # build with the union of the features those jobs enable (except MPI), then each
+  # test binary in its own step. Every test step runs as long as the build
+  # succeeded, so one failure doesn't hide the results of the others.
+  # The group jobs (Hydrofabric and Partitioning, Serialization, Core and Output,
+  # Concurrency) have their own macOS jobs below instead, mirroring their Linux
+  # jobs: each builds only its own targets with the default features and reports
+  # its own check, rather than adding to this job's build.
   test_macos:
     strategy:
       matrix:
