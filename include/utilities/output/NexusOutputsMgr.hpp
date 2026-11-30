@@ -20,6 +20,7 @@ limitations under the License.
 #ifndef NGEN_NEXUSOUTPUTSMGR_HPP
 #define NGEN_NEXUSOUTPUTSMGR_HPP
 
+#include <optional>
 #include <string>
 #include <memory>
 
@@ -51,6 +52,13 @@ namespace utils
 
     public:
         /**
+         * What a formulation with no name of its own is written under.
+         *
+         * The same value, and the same spelling, as @ref CatchmentOutputsMgr::default_formulation_id.
+         */
+        static std::string default_formulation_id() { return "default"; }
+
+        /**
          * Close down this manager, closing any and all open files.
          *
          * Once a manager is closed, it should not be able to receive new data. Subsequent calls to
@@ -80,13 +88,18 @@ namespace utils
          *
          * Do all metadata updates and error checking here, independent of specific nexuses
          *
-         * @param formulation_id The ID of the formulation involved in producing the data to come
+         * @param formulation_id The formulation whose data is to come, or nullopt where no
+         *        formulation produced it. Given an id, the step is prepared for that
+         *        formulation. Given nullopt there is nothing to select by, and where the
+         *        step is prepared is up to the particular manager.
          * @param data_time_marker A marker for the current simulation time for the data.
          */
-        virtual std::unique_ptr<FormulationStepOutput> prepare_for_step(const std::string &formulation_id, const time_marker &data_time_marker) = 0;
+        virtual std::unique_ptr<FormulationStepOutput> prepare_for_step(
+                const std::optional<std::string> &formulation_id,
+                const time_marker &data_time_marker) = 0;
         /** Pass through to prepare_for_step with the default formulation ID */
         virtual std::unique_ptr<FormulationStepOutput> prepare_for_step(const time_marker &data_time_marker) {
-            return prepare_for_step(get_default_formulation_id(), data_time_marker);
+            return prepare_for_step(default_formulation_id(), data_time_marker);
         }
 
         /**
@@ -111,20 +124,11 @@ namespace utils
          * @see get_default_formulation_id
          */
         virtual void receive_data_entry(const std::string &nexus_id, const time_marker &data_time_marker, const double flow_data_at_t) {
-            receive_data_entry(get_default_formulation_id(), nexus_id, data_time_marker, flow_data_at_t);
+            receive_data_entry(default_formulation_id(), nexus_id, data_time_marker, flow_data_at_t);
         }
 
     protected:
         virtual ~NexusOutputsMgr() = default;
-
-        /**
-         * Get some a formulation id value.
-         *
-         * @return The value for the default formulation id.
-         */
-        const std::string get_default_formulation_id() {
-            return "default";
-        }
 
     };
 } // utils

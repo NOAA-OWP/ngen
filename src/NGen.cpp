@@ -60,8 +60,12 @@
 #include <Layer.hpp>
 #include <SurfaceLayer.hpp>
 #include <DomainLayer.hpp>
+#include <set>
+
+#include "utilities/logging_utils.h"
 #include "utilities/output/NexusOutputsMgr.hpp"
 #include "utilities/output/PerNexusCsvOutputMgr.hpp"
+#include "utilities/output/PerRunoffNexusOutputMgr.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"
 #include "realizations/config/catchment_output.hpp"
 #include "realizations/config/auxiliary_attributes.hpp"
@@ -181,6 +185,49 @@ void ngen::exec_info::runtime_summary(std::ostream& out, int mpi_num_procs, int 
 
     out << stream.str() << std::endl;
 } // ngen::exec_info::runtime_summary
+
+#if NGEN_WITH_MPI
+/**
+ * Collect every rank's formulation names into @p names, so all of them hold the same set.
+ *
+ * Each rank registers only what the catchments it holds produce, and a partition need not
+ * hold one of every formulation, so the sets differ until this.
+ *
+ * Gathered as text, because this is what makes the ids agree: until it has run, the same name
+ * holds a different id on every rank, so there is nothing smaller to send. Once the registry
+ * is synced from the union, anything else crossing ranks can go by id.
+ *
+ * The union goes back into the ordered set, so every rank also holds them in the same order.
+ */
+static void collect_formulation_names(std::set<std::string> &names, int mpi_num_procs)
+{
+    std::string local;
+    for (const std::string &name : names) local += name + '\n';
+    int local_bytes = static_cast<int>(local.size());
+    std::vector<int> global_bytes(static_cast<std::size_t>(mpi_num_procs), 0);
+    // gather each rank's byte count
+    MPI_Allgather(&local_bytes, 1, MPI_INT, global_bytes.data(), 1, MPI_INT, MPI_COMM_WORLD);
+
+    std::vector<int> offsets(static_cast<std::size_t>(mpi_num_procs), 0);
+    int total = 0;
+    for (int rank = 0; rank < mpi_num_procs; ++rank) {
+        offsets[static_cast<std::size_t>(rank)] = total;
+        total += global_bytes[static_cast<std::size_t>(rank)];
+    }
+    // now gather all the bytes
+    std::vector<char> all_names(static_cast<std::size_t>(total));
+    MPI_Allgatherv(local.data(), local_bytes, MPI_CHAR, all_names.data(), global_bytes.data(),
+                   offsets.data(), MPI_CHAR, MPI_COMM_WORLD);
+    //convert to string, split on the added \n, then add each to the set
+    const std::string joined(all_names.begin(), all_names.end());
+    std::vector<std::string> fields;
+    boost::split(fields, joined, boost::is_any_of("\n"));
+    for (std::string &name : fields) {
+        // Every name was written with a trailing separator, so the last field is empty.
+        if (!name.empty()) names.insert(std::move(name));
+    }
+}
+#endif // NGEN_WITH_MPI
 
 /**
  * Print usage, build and environment information, for when ngen is run without arguments.
@@ -405,6 +452,24 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         std::make_shared<realization::Formulation_Manager>(realization_config);
     manager->read(simulation_time_config, catchment_collection);
 
+
+    std::set<std::string> all_names;
+    #if NGEN_WITH_MPI
+    {
+        // Each rank built only its own partition's formulations, so each registered only the
+        // names it happened to see -- and the same name holds a different id on every rank.
+        // The union is what makes an id mean the same thing on all of them.
+        for (std::string &name : ngen::FormulationNameRegistry::registered()) {
+            all_names.insert(std::move(name));
+        }
+        collect_formulation_names(all_names, mpi_num_procs);
+    }
+    #endif // NGEN_WITH_MPI
+    // Ensure the registry contains all formualtion names
+    ngen::FormulationNameRegistry::sync(all_names);
+    // freeze the name -> id mapping
+    ngen::FormulationNameRegistry::seal();
+
     //TODO refactor manager->read so certain configs can be queried before the entire
     //realization collection is created
     #if NGEN_WITH_ROUTING
@@ -496,6 +561,69 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     }
     std::vector<std::string> nexus_ids(features.nexuses().begin(), features.nexuses().end());
 
+    // the formulations which contribute to a nexus, and will need output managed
+    // the registry is reconciled and seal()'ed at this point so contributed is 
+    // simply a flag over all features` response_ids()
+    std::vector<std::uint8_t> contributed(ngen::FormulationNameRegistry::count(), 0);
+    // `unnamed` is flagged here like any other, so that whether anything answers under no
+    // name is carried by the same reduce rather than needing a second one of its own.
+    for (const auto& catchment_id : features.catchments()) {
+        for (const auto runoff_id : manager->get_formulation(catchment_id)->response_ids()) {
+            contributed[runoff_id] = 1;
+        }
+    }
+    #if NGEN_WITH_MPI
+    // Ensure all ranks agree on which formulations are tied to a nexus
+    MPI_Allreduce(MPI_IN_PLACE, contributed.data(), static_cast<int>(contributed.size()),
+                  MPI_UINT8_T, MPI_LOR, MPI_COMM_WORLD);
+    #endif // NGEN_WITH_MPI
+
+    // Named in id order, which is the same order on every rank. `unnamed` is not among
+    // them: it names no directory, and whether it is written is asked separately below.
+    std::vector<std::string> routable_runoffs;
+    for (std::size_t id = 0; id < contributed.size(); ++id) {
+        if (contributed[id] != 0 && id != ngen::FormulationNameRegistry::unnamed) {
+            routable_runoffs.push_back(ngen::FormulationNameRegistry::name(
+                    static_cast<ngen::FormulationNameRegistry::Id>(id)));
+        }
+    }
+    const bool fan_out_by_runoff = !routable_runoffs.empty();
+    // Whether a catchment answers under no name, so the fan-out needs a writer at the root
+    // as well as one per runoff. Agreed across ranks by the reduce above, which matters: a
+    // backing manager may be collective, and one built on some ranks only is a deadlock.
+    const bool writes_unnamed = contributed[ngen::FormulationNameRegistry::unnamed] != 0;
+
+#if NGEN_WITH_ROUTING
+    // Punting on complete handling of t-route with mutliple routeded runoff variables for now
+    if (manager->get_using_routing() && !routable_runoffs.empty()) {
+        std::string listed;
+        for (const auto &name : routable_runoffs)
+            listed += (listed.empty() ? "'" : ", '") + name + "'";
+#if NGEN_WITH_ROUTING_TROUTE_BMI
+        // Only what a formulation contributes under no name of its own reaches t-route over
+        // BMI. A named runoff would have to be picked out of the several a nexus may hold,
+        // and nothing in the configuration says which, so this is refused rather than chosen.
+        throw std::runtime_error(
+                "Cannot hand a named runoff to t-route over BMI: only what a formulation "
+                "contributes under no name of its own is routed there. Remove " + listed
+                + " from `runoff_depth_variables` and name the one to route as the "
+                  "`main_output_variable` of the level that produces it. Or remove the routing "
+                  "configuration and run t-route over the nexus output files as a "
+                  "post-processing step.");
+#else
+        // Since t-route config can point to the directory to route, this may be reasonable to allow
+        // but warn them just in case...
+        if (routable_runoffs.size() > 1) {
+            logging::warning(("This run routes " + std::to_string(routable_runoffs.size())
+                              + " runoffs (" + listed + "), each written to its own directory under '"
+                              + manager->get_output_config().root
+                              + "'. t-route reads the one directory its own configuration names, so "
+                                "only the runoff written there is routed and the rest are not.\n").c_str());
+        }
+#endif // NGEN_WITH_ROUTING_TROUTE_BMI
+    }
+#endif // NGEN_WITH_ROUTING
+
     if (nexus_output.enable && nexus_output.format == realization::config::OutputFormat::netcdf) {
         // TODO: (later) use nullptr for now, until full support for multiple formulations per catchment is available
         std::shared_ptr<std::vector<std::string>> formulation_ids = nullptr;
@@ -517,7 +645,23 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         MPI_Bcast(&total_nexus_count, 1, MPI_INT, mpi_num_procs - 1, MPI_COMM_WORLD);
 
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
+        {
+            // Each writer gathers to rank 0 on every step, so every rank has to take part in
+            // every one of those gathers. Both halves of that hold here: the names were agreed
+            // across ranks above, so every rank builds the same writers in the same order, and a
+            // writer commits a step whether or not this rank fed it -- including a runoff no
+            // catchment of this rank realizes, which it commits as fill.
+            // @see utils::PerFormulationNexusOutputMgr::commit_writes
+            auto netcdf_in = [&](const std::string &root) -> std::shared_ptr<utils::NexusOutputsMgr> {
+                return std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
+            };
+            nexus_outputs_mgr = fan_out_by_runoff
+                ? std::static_pointer_cast<utils::NexusOutputsMgr>(
+                      std::make_shared<utils::PerRunoffNexusOutputMgr>(
+                          routable_runoffs, manager->get_output_config().root, netcdf_in,
+                          writes_unnamed))
+                : netcdf_in(manager->get_output_config().root);
+        }
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
         #endif
@@ -526,7 +670,17 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         MPI_Barrier(MPI_COMM_WORLD);
         #else
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps);
+        {
+            auto netcdf_in = [&](const std::string &root) -> std::shared_ptr<utils::NexusOutputsMgr> {
+                return std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, root, timesteps);
+            };
+            nexus_outputs_mgr = fan_out_by_runoff
+                ? std::static_pointer_cast<utils::NexusOutputsMgr>(
+                      std::make_shared<utils::PerRunoffNexusOutputMgr>(
+                          routable_runoffs, manager->get_output_config().root, netcdf_in,
+                          writes_unnamed))
+                : netcdf_in(manager->get_output_config().root);
+        }
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
         #endif
@@ -539,7 +693,14 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         // sharing a directory. Resolved once into the root here (same helper as catchment output).
         const std::string nexus_root = realization::config::rank_output_root(
             manager->get_output_config().root, nexus_output, mpi_rank, mpi_num_procs);
-        nexus_outputs_mgr = std::make_shared<utils::PerNexusCsvOutputMgr>(nexus_ids, nexus_root);
+        auto csv_in = [&](const std::string &root) -> std::shared_ptr<utils::NexusOutputsMgr> {
+            return std::make_shared<utils::PerNexusCsvOutputMgr>(nexus_ids, root);
+        };
+        nexus_outputs_mgr = fan_out_by_runoff
+            ? std::static_pointer_cast<utils::NexusOutputsMgr>(
+                  std::make_shared<utils::PerRunoffNexusOutputMgr>(
+                      routable_runoffs, nexus_root, csv_in, writes_unnamed))
+            : csv_in(nexus_root);
     }
     // else: nexus output disabled -- nexus_outputs_mgr stays null.
 
