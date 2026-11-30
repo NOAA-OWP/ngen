@@ -7,6 +7,8 @@
 #include <vector>
 #include <memory>
 #include <span>
+#include "realizations/config/global_config.hpp"
+#include <mediator/UnitsHelper.hpp>
 #include "Formulation.hpp"
 #include "GenericDataProvider.hpp"
 #include "utilities/serialization/id_predicates.hpp"
@@ -214,6 +216,22 @@ namespace realization {
             // then name a different formulation. The path is what does not move.
             return ngen::FormulationNameRegistry::id_of(registered_path_);
         }
+
+        /**
+         * Consult the unit conversion policy this formulation was configured with, and either
+         * return @p unconverted or throw, where the conversion failed.
+         *
+         * @p unconverted is passed rather than read off @p uce because only some providers put
+         * the raw values on the exception: one converting a whole buffer in a single call does
+         * not, so the caller is the one that knows what it was holding.
+         *
+         * @return @p unconverted, where the configuration allows this conversion.
+         * @throws realization::ConfigurationException Where it does not.
+         */
+        std::vector<double> unconverted_or_refuse(const UnitsHelper::unit_conversion_exception &uce,
+                                     const std::string &requester,
+                                     const std::string &variable,
+                                     std::vector<double> unconverted) const;
 
         /**
          * Separates the feature from the formulation identity that runs on it.
@@ -430,6 +448,14 @@ namespace realization {
         void update(time_step_t t_index, time_step_t t_delta) override = 0;
 
     protected:
+
+        /**
+         * What this formulation does with a value whose units are not convertible.
+         *
+         * Protected because the subtype that reads the configuration is the one that sets it:
+         * a module in `inner_create_formulation`, a composition in `create_multi_formulation`.
+         */
+        realization::config::UnitConversionPolicy unit_conversions_;
 
         void set_bmi_main_output_var(const std::string &main_output_var) {
             bmi_main_output_var = main_output_var;

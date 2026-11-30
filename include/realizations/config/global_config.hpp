@@ -4,8 +4,10 @@
 #include <array>
 #include <cstddef>
 #include <optional>
+#include <set>
 #include <stdexcept>
 #include <string>
+#include <utility>
 
 #include "JSONProperty.hpp"
 
@@ -49,6 +51,15 @@ enum class GlobalConfigKey {
      */
     PARAMETER_POLICY,
     /**
+     * The `unit_conversion` key: what to do with a value whose units the
+     * framework cannot convert.
+     *
+     * `"strict"` or `"relaxed"`, or a
+     * block naming the conversions that may carry on while the rest stop
+     * the run. @see realization::config::UnitConversionPolicy
+     */
+    UNIT_CONVERSION,
+    /**
      * Not a key: how many there are, which is what keeps the list below honest.
      *
      * Every entry above must appear in `every_global_config_key`, and nothing in the
@@ -62,6 +73,7 @@ inline const char* to_key_string(GlobalConfigKey which) {
     switch (which) {
         case GlobalConfigKey::SERIALIZATION: return "serialization";
         case GlobalConfigKey::PARAMETER_POLICY: return "parameter_policy";
+        case GlobalConfigKey::UNIT_CONVERSION: return "unit_conversion";
         case GlobalConfigKey::HOW_MANY: break;  // not a key; @see GlobalConfigKey::HOW_MANY
     }
     // Enum is exhaustively handled above; any future addition must
@@ -82,6 +94,7 @@ inline const char* to_key_string(GlobalConfigKey which) {
 inline constexpr std::array every_global_config_key = {
         GlobalConfigKey::SERIALIZATION,
         GlobalConfigKey::PARAMETER_POLICY,
+        GlobalConfigKey::UNIT_CONVERSION,
 };
 static_assert(every_global_config_key.size()
                       == static_cast<std::size_t>(GlobalConfigKey::HOW_MANY),
@@ -154,6 +167,107 @@ inline std::optional<ParameterPolicy> parameter_policy_in(
         throw std::runtime_error(
                 "parameter_policy is '" + spelled + "'. It is 'strict', which refuses a "
                 "parameter that cannot be set, or 'relaxed', which says so and carries on.");
+    return policy;
+}
+
+/**
+ * What a run does with a value whose units it cannot convert.
+ *
+ * A conversion fails when the two ends report units udunits cannot relate, which means the
+ * framework does not know what the number means: passing it on feeds a model, or contributes
+ * to a nexus, in units nobody established.
+ *
+ * Relaxation is configurable per unit pair.
+ *
+ *     "unit_conversion": "strict"                                  every failure stops the run
+ *     "unit_conversion": "relaxed"                                 every failure carries on
+ *     "unit_conversion": { "relax": [ { "from": "mm h-1", "to": "m" } ] }
+ *                                                                  only these carry on
+ *
+ * The pair is what the framework could not do and what the warning prints, so what to write is
+ * read off the message. A policy saying nothing is relaxed.
+ */
+struct UnitConversionPolicy {
+    /**
+     * Whether every failure carries on, which is `"relaxed"`.
+     *
+     * Default policy.  A conversion warning is printed, but the run
+     * continues with values unconverted.
+     */
+    bool anything = true;
+
+    /** The pairs that carry on, as (what the provider reports, what the reader asked for). */
+    std::set<std::pair<std::string, std::string>> named;
+
+    /**
+     * Whether a value the framework could not convert @p from into @p to may be used.
+     *
+     * @param from What the provider reports its value in.
+     * @param to What the reader asked for.
+     */
+    bool allow_unconverted(const std::string &from, const std::string &to) const {
+        return anything || named.count({from, to}) != 0;
+    }
+
+    /** What to say about this policy where a refusal has to explain why it is refusing. */
+    std::string stated() const {
+        if (anything) return "relaxed";
+        if (named.empty()) return "strict";
+        return "strict apart from " + std::to_string(named.size()) + " named conversion(s)";
+    }
+};
+
+/**
+ * The policy @p properties asks for; relaxed by default.
+ *
+ * @throws std::runtime_error Where the key is neither spelling and names no conversions, which
+ *         is a configuration asking for something this does not mean.
+ */
+inline UnitConversionPolicy unit_conversion_in(const geojson::PropertyMap &properties) {
+    UnitConversionPolicy policy;
+    const auto stated = properties.find(to_key_string(GlobalConfigKey::UNIT_CONVERSION));
+    if (stated == properties.end()) return policy;
+
+    if (stated->second.get_type() != geojson::PropertyType::Object) {
+        const std::string spelled = stated->second.as_string();
+        if (spelled == "relaxed") return policy;
+        if (spelled == "strict") {
+            policy.anything = false;
+            return policy;
+        }
+        throw std::runtime_error(
+                "Unknown unit_conversion: '" + spelled
+                + "'. Known values are 'strict' to error on any unconvertable unit; "
+                  "'relaxed' to print a warning and pass values unconverted; "
+                  "or a `relax` list naming the allowed passthrough conversions, all"
+                  "others will be an error.");
+    }
+
+    // A non-permissive policy was requested
+    policy.anything = false;
+
+    const geojson::PropertyMap block = stated->second.get_values();
+    const auto relax = block.find("relax");
+    if (relax == block.end()) {
+        throw std::runtime_error(
+                "unit_conversion was given a block with no `relax` in it. A block says which "
+                "conversions may carry on unconverted; "
+                "write `\"relax\": [ { \"from\": <what the provider reports>, \"to\": "
+                "<what the reader asked for> } ]`, or use 'strict' or 'relaxed', with no block.");
+    }
+
+    for (const geojson::JSONProperty &allowed : relax->second.as_list()) {
+        const geojson::PropertyMap pair = allowed.get_values();
+        const auto from = pair.find("from");
+        const auto to = pair.find("to");
+        if (from == pair.end() || to == pair.end()) {
+            throw std::runtime_error(
+                    "an entry of unit_conversion.relax names only one end of a conversion. Both "
+                    "are needed: `from` is what the provider reports its value in and `to` is "
+                    "what the reader asked for.");
+        }
+        policy.named.emplace(from->second.as_string(), to->second.as_string());
+    }
     return policy;
 }
 
