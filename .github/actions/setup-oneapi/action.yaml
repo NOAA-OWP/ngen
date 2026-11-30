@@ -19,7 +19,7 @@ inputs:
       default: 'false'
     mpi:
       required: false
-      description: 'Also install Intel MPI (development package, with the mpiicx/mpiicpx/mpiifx wrappers): true or false'
+      description: 'Also install Intel MPI (development package, with mpiicx/mpiicpx/mpiifx wrappers): true or false'
       default: 'false'
 outputs:
   cache-hit:
