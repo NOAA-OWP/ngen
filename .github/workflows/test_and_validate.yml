@@ -463,6 +463,44 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
+  # These targets build with ThreadSanitizer only when no other sanitizer is on.
+  # The shared build always enables ASan, so here they run under ASan instead;
+  # a TSan build is a follow-up.
+  test_concurrency_linux:
+    name: Concurrency (Linux)
+    strategy:
+      matrix:
+        os: [ubuntu-22.04]
+        compiler: [gcc, clang]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Tests
+        id: build
+        uses: ./.github/actions/ngen-build
+        with:
+          targets: "test_multithreading test_netcdf_forcing_cache"
+          build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+
+      - name: Run Multithreading Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_multithreading
+        timeout-minutes: 15
+
+      - name: Run NetCDF Forcing Cache Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_netcdf_forcing_cache
+        timeout-minutes: 15
+
+      - name: Clean Up
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/clean-build
+
   # All macOS testing in one job: a single build with the union of the features
   # the Linux test jobs enable (except MPI), then each test binary in its own step.
   # Every test step runs as long as the build succeeded, so one failure doesn't
