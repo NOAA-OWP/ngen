@@ -1919,7 +1919,7 @@ TEST_F(Formulation_Manager_Test, basic_run_1) {
         double calculation;
 
         for (long t = 0; t < 4; t++) {
-            calculation = formulation.second->get_response(t, dt);
+            calculation = formulation.second->get_response(t, dt).primary();
 
             calculated_results.at(formulation.first).emplace(t, calculation);
         }
@@ -1947,7 +1947,7 @@ TEST_F(Formulation_Manager_Test, basic_run_3) {
     std::vector<double> actual_results(expected_results.size());
 
     for (int i = 0; i < expected_results.size(); i++) {
-        actual_results[i] = manager.get_formulation("cat-67")->get_response(i, 3600);
+        actual_results[i] = manager.get_formulation("cat-67")->get_response(i, 3600).primary();
     }
 
     for (int i = 0; i < actual_results.size(); i++) {
@@ -1993,7 +1993,7 @@ TEST_F(Formulation_Manager_Test, basic_run_9) {
         double calculation;
 
         for (long t = 0; t < 4; t++) {
-            calculation = formulation.second->get_response(t, dt);
+            calculation = formulation.second->get_response(t, dt).primary();
 
             calculated_results.at(formulation.first).emplace(t, calculation);
         }
@@ -2025,7 +2025,7 @@ TEST_F(Formulation_Manager_Test, basic_run_10) {
     std::vector<double> actual_results(expected_results.size());
 
     for (int i = 0; i < expected_results.size(); i++) {
-        actual_results[i] = manager.get_formulation("cat-67")->get_response(i, 3600);
+        actual_results[i] = manager.get_formulation("cat-67")->get_response(i, 3600).primary();
     }
 
     for (int i = 0; i < actual_results.size(); i++) {
@@ -2247,7 +2247,7 @@ TEST_F(Formulation_Manager_Test, forcing_provider_specification) {
     std::vector<double> actual_results(expected_results.size());
 
     for (std::pair<std::string, std::shared_ptr<realization::Formulation>> formulation : manager) {
-        formulation.second->get_response(0, 3600);
+        formulation.second->get_response(0, 3600).primary();
     }
 
     for (int i = 0; i < actual_results.size(); i++) {
@@ -2294,7 +2294,7 @@ TEST_F(Formulation_Manager_Test, read_external_attributes) {
     auto check_formulation_values = [&](auto fm, const std::string& id, std::initializer_list<double> expected) {
         ASSERT_TRUE(fm.contains(id));
         auto formulation = fm.get_formulation(id);
-        formulation->get_response(ts, 3600);
+        formulation->get_response(ts, 3600).primary();
         std::vector<double> values = formulation->get_output_values_for_timestep(ts);
 
         for (auto& expect : expected) {

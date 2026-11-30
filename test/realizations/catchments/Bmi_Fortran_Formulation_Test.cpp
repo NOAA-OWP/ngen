@@ -260,7 +260,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_a) {
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 0.0);
 }
 
@@ -273,7 +273,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -290,8 +290,8 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_1_a) {
     double response_1, response_2;
     ASSERT_NE(&response_1, &response_2);
     for (size_t i = 0; i < 720; ++i) {
-        response_1 = form_1.get_response(0, 3600);
-        response_2 = form_2.get_response(0, 3600);
+        response_1 = form_1.get_response(0, 3600).primary();
+        response_2 = form_2.get_response(0, 3600).primary();
         ASSERT_EQ(response_1, response_2);
     }
 }
@@ -308,7 +308,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_0_a) {
     model_adapter->SetValue("grid_1_shape", shape.data());
     shape = {2,2,3};
     model_adapter->SetValue("grid_2_shape", shape.data());
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     //NOTE these answers are dependent on the INPUT vars selected and the data in the forcing file
     //Also, for grid vars, just gets the first value in the returned flattened array...
@@ -343,7 +343,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_a) {
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     //NOTE these answers are dependent on the INPUT vars selected and the data in the forcing file
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.018600000068545341, 0.0, 0.0}));
@@ -358,8 +358,8 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_b) {
 
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    double response = formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    double response = formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     //NOTE these answers are dependent on the INPUT vars selected and the data in the forcing file
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.025399999693036079, 1.1124674593096233e-06, 0.0}));

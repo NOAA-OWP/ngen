@@ -284,7 +284,7 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetResponse_0_a) {
     Bmi_Cpp_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -297,7 +297,7 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetResponse_0_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -314,8 +314,8 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetResponse_1_a) {
     double response_1, response_2;
     ASSERT_NE(&response_1, &response_2);
     for (size_t i = 0; i < 720; ++i) {
-        response_1 = form_1.get_response(0, 3600);
-        response_2 = form_2.get_response(0, 3600);
+        response_1 = form_1.get_response(0, 3600).primary();
+        response_2 = form_2.get_response(0, 3600).primary();
         ASSERT_EQ(response_1, response_2);
     }
 }
@@ -327,7 +327,7 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetOutputLineForTimestep_0_a) {
     Bmi_Cpp_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.0, 571.60003662109375}));
 }
@@ -342,7 +342,7 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetOutputLineForTimestep_1_a) {
     // ex_index=1 configures output_variables as [OUTPUT_VAR_2, OUTPUT_VAR_1], so the values come out in
     // that order (OUTPUT_VAR_2's value first) — the same order asserted for header_2 in Initialize_1_a.
 
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{571.60003662109375, 0.0}));
 }
@@ -356,8 +356,8 @@ TEST_F(Bmi_Cpp_Formulation_Test, GetOutputLineForTimestep_1_b) {
 
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{580.79998779296875, 1.1124674593096233e-06}));
 }

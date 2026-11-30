@@ -336,7 +336,7 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, GetResponse_0_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -351,7 +351,7 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, GetResponse_0_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -364,7 +364,7 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, Pass_Bmi_Array_0) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     
     std::vector<double> expected = {1000, 2000, 3000};
     auto data = get_friend_nested_var_values<models::bmi::Bmi_Cpp_Adapter, Bmi_Cpp_Formulation>(formulation, 1, "INPUT_VAR_3");
@@ -380,7 +380,7 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, GetOutputLineForTimestep_0_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.0, 200620.0}));
 }
@@ -396,8 +396,8 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, GetOutputLineForTimestep_0_b) {
 
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{1.1124674593096233e-06, 199280.0}));
 }

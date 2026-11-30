@@ -6,6 +6,8 @@
 #include "routing/Routing_Py_Adapter.hpp"
 #endif // NGEN_WITH_ROUTING
 
+#include "HY_Features_Ids.hpp"
+
 #include "parallel_utils.h"
 
 NgenSimulation::NgenSimulation(
