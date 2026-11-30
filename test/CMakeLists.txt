@@ -450,6 +450,15 @@ ngen_add_test(
         NGen::output
 )
 
+########################## Per-Runoff Nexus Output Manager Tests
+ngen_add_test(
+    test_per_runoff_nexus_output
+    OBJECTS
+        utilities/output/PerRunoffNexusOutputMgr_Test.cpp
+    LIBRARIES
+        NGen::output
+)
+
 ########################## Catchment CSV Output Manager Tests
 ngen_add_test(
     test_catchment_output_mgr
