@@ -13,12 +13,23 @@ set_target_properties(testbmifortranmodel
         Fortran_MODULE_DIRECTORY "${_TESTBMIFORTRAN_BINARY_DIR}/mod")
 
 target_sources(testbmifortranmodel PRIVATE ${_TESTBMIFORTRAN_OBJECTS})
-target_compile_options(testbmifortranmodel PRIVATE -cpp -ffree-line-length-none)
+# Fortran flags are chosen by compiler ID. gfortran: preprocess the sources (-cpp) and lift the 132-character
+# free-form line limit. Intel (ifx, or classic ifort): -fpp preprocesses, longer free-form lines are already
+# accepted, and -traceback gives the runtime error backtraces that gfortran prints by default.
+if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel(LLVM)?$")
+    target_compile_options(testbmifortranmodel PRIVATE -fpp -traceback)
+else()
+    target_compile_options(testbmifortranmodel PRIVATE -cpp -ffree-line-length-none)
+endif()
 target_compile_definitions(testbmifortranmodel PRIVATE NGEN_ACTIVE)
 target_include_directories(testbmifortranmodel INTERFACE "${_TESTBMIFORTRAN_BINARY_DIR}/mod")
 
 if(NGEN_WITH_OPENMP)
-    target_compile_options(testbmifortranmodel PRIVATE -fopenmp -frecursive)
+    if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel(LLVM)?$")
+        target_compile_options(testbmifortranmodel PRIVATE -qopenmp "SHELL:-assume recursion")
+    else()
+        target_compile_options(testbmifortranmodel PRIVATE -fopenmp -frecursive)
+    endif()
 endif()
 
 if(NGEN_IS_MAIN_PROJECT)

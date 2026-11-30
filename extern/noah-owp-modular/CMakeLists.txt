@@ -23,12 +23,23 @@ set_target_properties(surfacebmi
         Fortran_MODULE_DIRECTORY "${_SURFACEBMI_BINARY_DIR}/mod")
 
 target_sources(surfacebmi PRIVATE ${_SURFACEBMI_OBJECTS})
-target_compile_options(surfacebmi PRIVATE -cpp -ffree-line-length-none)
+# Fortran flags are chosen by compiler ID. gfortran: preprocess the sources (-cpp) and lift the 132-character
+# free-form line limit. Intel (ifx, or classic ifort): -fpp preprocesses, longer free-form lines are already
+# accepted, and -traceback gives the runtime error backtraces that gfortran prints by default.
+if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel(LLVM)?$")
+    target_compile_options(surfacebmi PRIVATE -fpp -traceback)
+else()
+    target_compile_options(surfacebmi PRIVATE -cpp -ffree-line-length-none)
+endif()
 target_include_directories(surfacebmi INTERFACE "${_SURFACEBMI_BINARY_DIR}/mod")
 target_compile_definitions(surfacebmi PRIVATE BMI_ACTIVE)
 
 if(NGEN_WITH_OPENMP)
-    target_compile_options(surfacebmi PRIVATE -std=gnu -fopenmp -frecursive)
+    if(CMAKE_Fortran_COMPILER_ID MATCHES "^Intel(LLVM)?$")
+        target_compile_options(surfacebmi PRIVATE -qopenmp "SHELL:-assume recursion")
+    else()
+        target_compile_options(surfacebmi PRIVATE -std=gnu -fopenmp -frecursive)
+    endif()
 endif()
 
 if(NGEN_IS_MAIN_PROJECT)
