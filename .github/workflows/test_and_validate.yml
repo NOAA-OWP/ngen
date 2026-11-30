@@ -776,6 +776,43 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
+  # These targets build with ThreadSanitizer only when no other sanitizer is on.
+  # The shared build always enables ASan, so here they run under ASan instead;
+  # a TSan build is a follow-up.
+  test_concurrency_macos:
+    name: Concurrency (macOS)
+    strategy:
+      matrix:
+        os: [macos-15, macos-26]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Tests
+        id: build
+        uses: ./.github/actions/ngen-build
+        with:
+          targets: "test_multithreading test_netcdf_forcing_cache"
+          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
+
+      - name: Run Multithreading Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_multithreading
+        timeout-minutes: 15
+
+      - name: Run NetCDF Forcing Cache Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_netcdf_forcing_cache
+        timeout-minutes: 15
+
+      - name: Clean Up
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/clean-build
+
   # TODO: fails due to compilation error, at least in large part due to use of POSIX functions not supported on Windows.
   # TODO: Need to determine whether Windows support (in particular, development environment support) is necessary.
 #  test_unit_windows_latest:
