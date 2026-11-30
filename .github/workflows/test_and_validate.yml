@@ -692,6 +692,52 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
+  test_core_output_macos:
+    name: Core and Output (macOS)
+    strategy:
+      matrix:
+        os: [macos-15, macos-26]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Tests
+        id: build
+        uses: ./.github/actions/ngen-build
+        with:
+          targets: "test_nexus test_ngen_simulation test_nexus_output test_catchment_output_mgr"
+          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
+
+      - name: Run Nexus Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_nexus
+        timeout-minutes: 15
+
+      - name: Run NgenSimulation Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_ngen_simulation
+        timeout-minutes: 15
+
+      - name: Run Nexus Output Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_nexus_output
+        timeout-minutes: 15
+
+      - name: Run Catchment Output Manager Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_catchment_output_mgr
+        timeout-minutes: 15
+
+      - name: Clean Up
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/clean-build
+
   # TODO: fails due to compilation error, at least in large part due to use of POSIX functions not supported on Windows.
   # TODO: Need to determine whether Windows support (in particular, development environment support) is necessary.
 #  test_unit_windows_latest:
