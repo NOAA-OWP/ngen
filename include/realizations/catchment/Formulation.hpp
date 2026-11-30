@@ -8,13 +8,23 @@
 #include <vector>
 
 #include "JSONProperty.hpp"
+#include "Contributions.hpp"
 #include "GenericDataProvider.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"   // utils::OutputField
+#include <FormulationNameRegistry.hpp>
 
 #include <boost/property_tree/ptree.hpp>
 #include <boost/algorithm/string.hpp>
 
 namespace realization {
+
+    /**
+     * What a formulation answers a step with: one @ref ngen::Response per formulation
+     * beneath it.
+     *
+     * Each is filed under the @ref ngen::Quantity the formulation read it as.
+     */
+    using Responses = ngen::Contributions<ngen::Response>;
 
     /**
      * A model attached to a feature: what is run for that feature, and what it emits.
@@ -125,27 +135,36 @@ namespace realization {
             virtual void update(time_step_t t_index, time_step_t t_delta) = 0;
 
             /**
-             * Execute the backing model formulation for the given time step, where it is of the specified size, and
-             * return the response output.
+             * Advance the backing model through the given time step and return what it
+             * produced: one value for each @ref response_ids the formulation provides.
              *
-             * Advances the model as @ref update does, and additionally reduces its state to one value.
-             * Callers that only need the model stepped should use @ref update instead.  This function
-             * should be implemented and used when a single-value representation of the model's state is required.
+             * An implementation files each value under the @ref ngen::Quantity it read that
+             * value as.
              *
              * Any inputs and additional parameters must be made available as instance members.
              *
-             * The response is a depth, in meters. Implementations are responsible for converting
-             * it: the BMI ones ask their model for "m" and convert from whatever it declares in
-             * GetVarUnits. HY_CatchmentRealization takes that for granted when it records the
-             * response as a depth, and HY_CatchmentArea multiplies it by an area in m^2.
-             *
-             * Types should clearly document anything further about their particular response.
+             * Types should clearly document anything further about their particular answers.
              *
              * @param t_index The index of the time step for which to run model calculations.
              * @param t_delta The duration, in seconds, of the time step for which to run model calculations.
-             * @return The response output of the model for this time step, as a depth in meters.
+             * @return One value per formulation, each under the
+             *         @ref ngen::FormulationNameRegistry id of the formulation producing it.
              */
-            virtual double get_response(time_step_t t_index, time_step_t t_delta) = 0;
+            virtual Responses get_response(time_step_t t_index, time_step_t t_delta) = 0;
+
+            /**
+             * The runoff names this formulation will contribute, one per entry of the
+             * @ref Responses it returns.
+             *
+             * Determined when the formulation is built, and fixed for the run.
+             *
+             * @return The ids, as @ref ngen::FormulationNameRegistry registers them. Never
+             *         empty: a formulation that routes nothing of its own contributes the
+             *         unnamed one.
+             */
+            virtual std::vector<ngen::FormulationNameRegistry::Id> response_ids() const {
+                return {ngen::FormulationNameRegistry::unnamed};
+            }
 
             /**
              * Get this formulation's output fields -- name plus metadata (units, ...) -- in the same

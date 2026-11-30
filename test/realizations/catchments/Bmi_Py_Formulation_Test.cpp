@@ -359,7 +359,7 @@ TEST_F(Bmi_Py_Formulation_Test, Initialize_0_a) {
 TEST_F(Bmi_Py_Formulation_Test, get_response_0_a) {
     int ex_index = 0;
 
-    double response = examples[ex_index].formulation->get_response(0, 3600);
+    double response = examples[ex_index].formulation->get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -371,7 +371,7 @@ TEST_F(Bmi_Py_Formulation_Test, get_response_0_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = examples[ex_index].formulation->get_response(i, 3600);
+        response = examples[ex_index].formulation->get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -391,7 +391,7 @@ TEST_F(Bmi_Py_Formulation_Test, DISABLED_GetResponse_1_a) {
 TEST_F(Bmi_Py_Formulation_Test, GetOutputLineForTimestep_0_a) {
     int ex_index = 0;
 
-    double response = examples[ex_index].formulation->get_response(0, 3600);
+    double response = examples[ex_index].formulation->get_response(0, 3600).primary();
     std::vector<double> output = examples[ex_index].formulation->get_output_values_for_timestep(0);
     //NOTE the last two values are simply the FIRST element of the grid vars
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.0, 571.60003662109375, 1.0, 2.0, 3.0}));
@@ -405,9 +405,9 @@ TEST_F(Bmi_Py_Formulation_Test, GetOutputLineForTimestep_0_b) {
 
     int i = 0;
     while (i < 542)
-        examples[ex_index].formulation->get_response(i++, 3600);
+        examples[ex_index].formulation->get_response(i++, 3600).primary();
 
-    double response = examples[ex_index].formulation->get_response(543, 3600);
+    double response = examples[ex_index].formulation->get_response(543, 3600).primary();
     std::vector<double> output = examples[ex_index].formulation->get_output_values_for_timestep(543);
     //NOTE the last two values are simply the FIRST element of the grid vars
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15),

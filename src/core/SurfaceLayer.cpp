@@ -1,5 +1,7 @@
 #include "SurfaceLayer.hpp"
 
+#include <map>
+
 #include "HY_Features.hpp"
 
 void ngen::SurfaceLayer::update_models(std::span<double> catchment_outflows,
@@ -32,12 +34,24 @@ void ngen::SurfaceLayer::update_models(std::span<double> catchment_outflows,
         }
     }
 
-    std::unique_ptr<utils::FormulationStepOutput> step_output;
-    if (nexus_outputs_mgr) {
-        // TODO: (later) eventually may want to use this form, if we support multiple formulations per catchment
-        //step_output = nexus_outputs_mgr->prepare_for_step(form_id, current_time_marker);
-        step_output = nexus_outputs_mgr->prepare_for_step(current_time_marker);
-    }
+    // One step output per formulation, so an ensemble's members each get their own rather than
+    // overwriting one another. What is routed decides both this and which manager was built for
+    // it, so the two agree by construction.
+    std::map<ngen::FormulationNameRegistry::Id, std::unique_ptr<utils::FormulationStepOutput>> step_outputs;
+    auto output_for = [&](ngen::FormulationNameRegistry::Id formulation) -> utils::FormulationStepOutput * {
+        if (!nexus_outputs_mgr) return nullptr;
+        auto held = step_outputs.find(formulation);
+        if (held == step_outputs.end()) {
+            held = step_outputs.emplace(
+                    formulation,
+                    formulation == ngen::FormulationNameRegistry::unnamed
+                        ? nexus_outputs_mgr->prepare_for_step(current_time_marker)
+                        : nexus_outputs_mgr->prepare_for_step(
+                              ngen::FormulationNameRegistry::name(formulation),
+                              current_time_marker)).first;
+        }
+        return held->second.get();
+    };
 
     // Once contributing catchments are updated for this timestep, dump the nexus output
     for(const auto& nexus : nexuses)
@@ -61,16 +75,34 @@ void ngen::SurfaceLayer::update_models(std::span<double> catchment_outflows,
             cat_id = "terminal";
         }
 
-        //std::cerr << "Requesting water from nexus, id = " << id << " at time = " <<current_time_index << ",  percent = 100, destination = " << cat_id << std::endl;
-        double contribution_at_t = features.nexus_at(id)->get_downstream_flow(cat_id, current_time_index, 100.0);
+        // Each formulation is released on its own: they are alternative answers for the same
+        // water, so adding them would make an ensemble's mean look like its total. A nexus fed
+        // only by catchments realized as a single formulation holds just the unnamed one.
+        std::vector<ngen::FormulationNameRegistry::Id> formulations =
+            nexus->get_formulations(current_time_index);
+        if (formulations.empty()) {
+            // Nothing was contributed for this step at all. The unnamed formulation is asked
+            // for anyway: a nexus with no contributing catchments answers 0 and still gets its
+            // row, and one that should have been fed and was not raises rather than going
+            // quiet.
+            formulations.push_back(ngen::FormulationNameRegistry::unnamed);
+        }
+        for (const ngen::FormulationNameRegistry::Id f : formulations) {
+            //std::cerr << "Requesting water from nexus, id = " << id << " at time = " <<current_time_index << ",  percent = 100, destination = " << cat_id << std::endl;
+            double contribution_at_t =
+                nexus->get_downstream_flow(cat_id, current_time_index, 100.0, f);
 
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        int nexus_index = nexus_indexes.at(id);
-        nexus_downstream_flows[nexus_index] += contribution_at_t;
+            // For now, can only route one runoff variable via BMI
+            if (f == formulations.back()) {
+                int nexus_index = nexus_indexes.at(id);
+                nexus_downstream_flows[nexus_index] += contribution_at_t;
+            }
 #endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
-        if (step_output) {
-            step_output->receive_data_entry(id, contribution_at_t);
+            if (auto *step_output = output_for(f)) {
+                step_output->receive_data_entry(id, contribution_at_t);
+            }
         }
 
         // Release this nexus's accumulated per-timestep state to bound memory on
