@@ -381,6 +381,41 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
+  test_serialization_linux:
+    name: Serialization (Linux)
+    strategy:
+      matrix:
+        os: [ubuntu-22.04]
+        compiler: [gcc, clang]
+      fail-fast: false
+    runs-on: ${{ matrix.os }}
+
+    steps:
+      - uses: actions/checkout@v7
+
+      - name: Build Tests
+        id: build
+        uses: ./.github/actions/ngen-build
+        with:
+          targets: "test_serialization test_file_backend_no_fsync"
+          build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+
+      - name: Run Serialization Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_serialization
+        timeout-minutes: 15
+
+      - name: Run File Backend No-fsync Tests
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        working-directory: ./cmake_build
+        run: ./test/test_file_backend_no_fsync
+        timeout-minutes: 15
+
+      - name: Clean Up
+        if: ${{ !cancelled() }}
+        uses: ./.github/actions/clean-build
+
   # All macOS testing in one job: a single build with the union of the features
   # the Linux test jobs enable (except MPI), then each test binary in its own step.
   # Every test step runs as long as the build succeeded, so one failure doesn't
