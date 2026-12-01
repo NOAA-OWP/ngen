@@ -4,9 +4,9 @@
 #include <stdexcept>
 #include <string>
 
-#include <gtest/gtest.h>
 #include <sqlite3.h>
 
+#include "test_temp_paths.hpp"
 #include "utilities/FileChecker.h"
 
 namespace ngen {
@@ -124,22 +124,11 @@ class fixture_db
     sqlite3* db_ = nullptr;
 };
 
-/**
- * Path to write a named fixture to.
- *
- * @param[in] name File name within the test temp directory
- * @return Absolute path to write
- */
-std::string fixture_path(const std::string& name)
-{
-    return std::string(::testing::TempDir()) + "/" + name;
-}
-
 } // namespace
 
 std::string write_example_aux()
 {
-    const std::string path = fixture_path("example_aux.gpkg");
+    const std::string path = ngen::test::temp_path("example_aux.gpkg").string();
     fixture_db db{find_example_gpkg(), path};
 
     // Default key column, one column of each supported type, a NULL cell for "First", no row at
