@@ -168,7 +168,7 @@ int main(int argc, char* argv[]) {
         MPI_Finalize();
         #endif
 
-        exit(1);
+        return 1;
     } 
 
     auto time_start = std::chrono::steady_clock::now();
@@ -245,7 +245,7 @@ int main(int argc, char* argv[]) {
         }
         #endif
         std::cout<<std::endl;
-        exit(0); // Unsure if this path should have a non-zero exit code?
+        return 0; // Unsure if this path should have a non-zero exit code?
     } else if( argc < 6) {
         std::cout << "Missing required args:" << std::endl;
         std::cout << argv[0] << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
@@ -256,7 +256,7 @@ int main(int argc, char* argv[]) {
                       << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
         }
 
-        exit(-1);
+        return -1;
     }
     else {
         catchmentDataFile = argv[1];
@@ -286,7 +286,7 @@ int main(int argc, char* argv[]) {
             }
             else if (mpi_num_procs > 1) {
                 std::cout << "Unexpected arg '" << argv[7] << "'" << std::endl;
-                exit(-1);
+                return -1;
             }
         }
         #endif // NGEN_WITH_MPI
@@ -317,7 +317,7 @@ int main(int argc, char* argv[]) {
         }
         #endif // NGEN_WITH_MPI
 
-        if(error) exit(-1);
+        if(error) return -1;
 
         //split the subset strings into vectors
         boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
@@ -344,7 +344,7 @@ int main(int argc, char* argv[]) {
         std::optional<PartitionData> automatic = ngen::partitioning::partition_automatically(
             catchmentDataFile, nexusDataFile, catchment_subset_ids, 0, MPI_COMM_WORLD);
         if (!automatic) {
-            exit(-1);
+            return -1;
         }
         local_data = std::move(*automatic);
         nexus_subset_ids = std::vector<std::string>(local_data.nexus_ids.begin(), local_data.nexus_ids.end());
@@ -375,7 +375,7 @@ int main(int argc, char* argv[]) {
             if (mpi_rank == 0 && parsed) {
                 std::cerr << "Unable to use partition config " << PARTITION_PATH << " on every process" << std::endl;
             }
-            exit(-1);
+            return -1;
         }
         if (!nexus_subset_ids.empty()) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when using partition config";
