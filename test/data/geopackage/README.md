@@ -31,10 +31,11 @@ as a value.
 ## Generated at test time
 
 `test/hydrofabric/fixture_builders.hpp` declares one builder per fixture.
-Each writes its GeoPackage into `testing::TempDir()`, replacing whatever was
-there, and returns the path; a test suite calls the builders it needs from
-`SetUpTestSuite`. The writes are deterministic — including a constant
-`gpkg_contents.last_change` — so repeated runs produce identical files.
+Each writes its GeoPackage into the test process's own directory (see
+`ngen::test::temp_path()` in `test/include/test_temp_paths.hpp`), replacing
+whatever was there, and returns the path; a test suite calls the builders it
+needs from `SetUpTestSuite`. The writes are deterministic — including a
+constant `gpkg_contents.last_change` — so repeated runs produce identical files.
 
 Nothing about these fixtures can drift from the tests that read them: change a
 builder and the next test run uses the change. There is no regeneration step,

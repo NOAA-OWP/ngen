@@ -9,7 +9,7 @@ namespace geopackage {
 /**
  * Synthetic GeoPackage fixtures for the auxiliary attribute table tests, built at test time.
  *
- * The builder writes into the test temp directory, replacing anything already there, and returns
+ * The builder writes into this process's test directory, replacing anything already there, and returns
  * the path it wrote. Nothing is written into the source tree and no fixture is committed, so a
  * fixture can never drift from the tests that depend on it.
  *
