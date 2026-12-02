@@ -39,6 +39,7 @@ jobs:
       with:
         targets: "test_unit test_geopackage"
         build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+        compiler: ${{ matrix.compiler }}
 
     - name: Run Tests
       working-directory: ./cmake_build
@@ -103,6 +104,7 @@ jobs:
         with:
           targets: "all"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
           use_mpi: 'ON'
           use_python: 'ON'
           bmi_c: 'ON'
@@ -358,6 +360,7 @@ jobs:
         with:
           targets: "test_hydrofabric test_hydrofabric_geopackage test_partition_by_nexus"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Hydrofabric Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -399,6 +402,7 @@ jobs:
         with:
           targets: "test_serialization test_file_backend_no_fsync"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Serialization Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -434,6 +438,7 @@ jobs:
         with:
           targets: "test_nexus test_ngen_simulation test_nexus_output test_catchment_output_mgr"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Nexus Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
@@ -484,6 +489,7 @@ jobs:
         with:
           targets: "test_multithreading test_netcdf_forcing_cache"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Multithreading Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
