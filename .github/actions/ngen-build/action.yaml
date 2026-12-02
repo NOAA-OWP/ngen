@@ -59,8 +59,8 @@ inputs:
     compiler:
       required: false
       description: >-
-        C and C++ compiler: gcc or clang on Linux (default gcc);
-        clang on macOS, meaning Apple's clang (the default)
+        C and C++ compiler: gcc, clang or intel on Linux (default gcc), where intel means
+        Intel oneAPI icx and icpx, with ifx for Fortran; clang on macOS, meaning Apple's clang (the default)
       default: ''
 outputs:
   build-dir:
@@ -82,9 +82,9 @@ runs:
               macOS) resolved="${REQUESTED_COMPILER:-clang}" ;;
               *) resolved="${REQUESTED_COMPILER}" ;;
             esac
-            # gcc or clang on Linux; on macOS, only Apple's clang
+            # gcc, clang or intel on Linux; on macOS, only Apple's clang
             case "${RUNNER_OS_NAME}/${resolved}" in
-              Linux/gcc|Linux/clang|macOS/clang) ;;
+              Linux/gcc|Linux/clang|Linux/intel|macOS/clang) ;;
               *)
                 echo "::error::Compiler '${REQUESTED_COMPILER}' is not supported on runner OS '${RUNNER_OS_NAME}'"
                 exit 1
@@ -221,6 +221,13 @@ runs:
             echo "CPLUS_INCLUDE_PATH=$(brew --prefix)/include" >> $GITHUB_ENV
           shell: bash
 
+        - name: Setup Intel oneAPI Compilers
+          # Exports the oneAPI environment to the rest of the job (Linux only; the action fails elsewhere).
+          if: steps.compiler.outputs.name == 'intel'
+          uses: ./.github/actions/setup-oneapi
+          with:
+            fortran: ${{ inputs.bmi_fortran == 'ON' }}
+
         - name: Cmake Initialization
           id: cmake_init
           # NOTE: -DCMAKE_POLICY_VERSION_MINIMUM=3.5 is required to use cmake version 4
@@ -230,11 +237,16 @@ runs:
             export BOOST_ROOT="$(pwd)/boost_1_86_0"
             export CFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -Werror -O1"
             export CXXFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -pedantic-errors -Werror -Wpessimizing-move -Wparentheses -Wrange-loop-construct -Wsuggest-override -O1"
-            # Linux gcc and macOS (Apple) clang are the platform defaults, so only Linux clang needs CC and CXX.
+            # Linux gcc and macOS (Apple) clang are the platform defaults; Linux clang and intel need CC and CXX.
             if [ "${{ runner.os }}" == 'Linux' ] && [ "${{ steps.compiler.outputs.name }}" == 'clang' ]
             then
               export CC=clang
               export CXX=clang++
+            elif [ "${{ steps.compiler.outputs.name }}" == 'intel' ]
+            then
+              export CC=icx
+              export CXX=icpx
+              export FC=ifx
             fi
             # NOTE: this is not defined if inputs.use_python != 'ON'
             $ACTIVATE_VENV_IF_USE_PYTHON
@@ -263,10 +275,12 @@ runs:
             BUILD_DIR: ${{ inputs.build-dir }}
             RESOLVED_COMPILER: ${{ steps.compiler.outputs.name }}
             RUNNER_OS_NAME: ${{ runner.os }}
+            WITH_FORTRAN: ${{ inputs.bmi_fortran == 'ON' }}
           run: |
             case "${RUNNER_OS_NAME}/${RESOLVED_COMPILER}" in
               Linux/gcc) expected_id=GNU ;;
               Linux/clang) expected_id=Clang ;;
+              Linux/intel) expected_id=IntelLLVM ;;
               macOS/clang) expected_id=AppleClang ;;
               *)
                 echo "::error::No expected compiler ID for '${RESOLVED_COMPILER}' on runner OS '${RUNNER_OS_NAME}'"
@@ -279,7 +293,12 @@ runs:
             }
             request="${RESOLVED_COMPILER} on ${RUNNER_OS_NAME}"
             status=0
-            for lang in C CXX; do
+            langs=(C CXX)
+            # An intel run must also compile any Fortran with ifx; the other runs keep their usual gfortran.
+            if [ "${RESOLVED_COMPILER}" == 'intel' ] && [ "${WITH_FORTRAN}" == 'true' ]; then
+              langs+=(Fortran)
+            fi
+            for lang in "${langs[@]}"; do
               files=("${BUILD_DIR}"/CMakeFiles/*/"CMake${lang}Compiler.cmake")
               if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ]; then
                 echo "::error::Expected one CMakeFiles/<version>/CMake${lang}Compiler.cmake in '${BUILD_DIR}'"
