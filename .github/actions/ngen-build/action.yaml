@@ -108,9 +108,11 @@ runs:
 
         - name: Install MPI
           #Only use this step if Linux/ubuntu is being used
+          # Intel runs get Intel MPI from the Setup Intel oneAPI Compilers step instead.
           if: |
             inputs.use_mpi != 'OFF' &&
-            runner.os == 'Linux'
+            runner.os == 'Linux' &&
+            steps.compiler.outputs.name != 'intel'
           id: install-mpi
           run: |
             sudo apt-get install -y --fix-missing libopenmpi-dev openmpi-bin openmpi-common
@@ -227,6 +229,7 @@ runs:
           uses: ./.github/actions/setup-oneapi
           with:
             fortran: ${{ inputs.bmi_fortran == 'ON' }}
+            mpi: ${{ inputs.use_mpi != 'OFF' }}
 
         - name: Cmake Initialization
           id: cmake_init
@@ -237,6 +240,7 @@ runs:
             export BOOST_ROOT="$(pwd)/boost_1_86_0"
             export CFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -Werror -O1"
             export CXXFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -pedantic-errors -Werror -Wpessimizing-move -Wparentheses -Wrange-loop-construct -Wsuggest-override -O1"
+            compiler_cmake_args=()
             # Linux gcc and macOS (Apple) clang are the platform defaults; Linux clang and intel need CC and CXX.
             if [ "${{ runner.os }}" == 'Linux' ] && [ "${{ steps.compiler.outputs.name }}" == 'clang' ]
             then
@@ -247,6 +251,12 @@ runs:
               export CC=icx
               export CXX=icpx
               export FC=ifx
+              if [ "${{ inputs.use_mpi }}" != 'OFF' ]
+              then
+                # Intel MPI's wrapper for icpx. FindMPI only reads its flags; ngen still compiles with $CXX.
+                mpi_cxx="$(command -v mpiicpx)"
+                compiler_cmake_args+=("-DMPI_CXX_COMPILER=$mpi_cxx")
+              fi
             fi
             # NOTE: this is not defined if inputs.use_python != 'ON'
             $ACTIVATE_VENV_IF_USE_PYTHON
@@ -264,6 +274,7 @@ runs:
               -DNGEN_WITH_NETCDF:BOOL=${{ inputs.use_netcdf }} \
               -DNGEN_WITH_SQLITE:BOOL=${{ inputs.use_sqlite }} \
               -DNGEN_WITH_MPI:BOOL=${{ inputs.use_mpi }} \
+              "${compiler_cmake_args[@]}" \
               -DCMAKE_POLICY_VERSION_MINIMUM=3.5 -S .
               
             echo "build-dir=$(echo ${{ inputs.build-dir }})" >> $GITHUB_OUTPUT
@@ -314,6 +325,55 @@ runs:
               fi
             done
             exit "${status}"
+          shell: bash
+
+        - name: Check Intel MPI
+          if: steps.compiler.outputs.name == 'intel' && inputs.use_mpi != 'OFF'
+          env:
+            BUILD_DIR: ${{ inputs.build-dir }}
+          # CMake's MPI wrapper, header and library must come from Intel MPI, and the wrapper must wrap the same
+          # (IntelLLVM) C++ compiler that CMake uses. The Check Compiler step has already checked that compiler.
+          run: |
+            shopt -s nullglob
+            status=0
+            if [ -z "${I_MPI_ROOT:-}" ]; then
+              echo "::error::I_MPI_ROOT is not set, so Intel MPI is not set up"
+              exit 1
+            fi
+            mpi_root="$(realpath -m "$I_MPI_ROOT")"
+            cache_var() {
+              sed -n "s/^$1:[A-Z]*=//p" "$BUILD_DIR/CMakeCache.txt"
+            }
+            for var in MPI_CXX_COMPILER MPI_CXX_HEADER_DIR MPI_mpi_LIBRARY; do
+              value="$(cache_var "$var")"
+              echo "$var: ${value:-<none>}"
+              if [ -z "$value" ] || [[ "$(realpath -m "$value")" != "$mpi_root"/* ]]; then
+                echo "::error::$var is '${value:-<none>}', not from Intel MPI in $I_MPI_ROOT"
+                status=1
+              fi
+            done
+            cxx_files=("$BUILD_DIR"/CMakeFiles/*/CMakeCXXCompiler.cmake)
+            cxx_compiler=''
+            if [ "${#cxx_files[@]}" -eq 1 ]; then
+              cxx_compiler="$(sed -n 's/^set(CMAKE_CXX_COMPILER "\(.*\)")$/\1/p' "${cxx_files[0]}")"
+            fi
+            mpi_cxx="$(cache_var MPI_CXX_COMPILER)"
+            if [ -n "$mpi_cxx" ] && [ -n "$cxx_compiler" ]; then
+              show="$("$mpi_cxx" -show || true)"
+              echo "$mpi_cxx -show: $show"
+              wrapped=''
+              read -r wrapped _ <<< "$show" || true
+              wrapped_path=''
+              if [ -n "$wrapped" ]; then
+                wrapped_path="$(command -v "$wrapped" || true)"
+              fi
+              echo "MPI C++ wrapper compiler: ${wrapped:-<none>} (${wrapped_path:-not found})"
+              if [ -z "$wrapped_path" ] || [ "$(realpath "$wrapped_path")" != "$(realpath "$cxx_compiler")" ]; then
+                echo "::error::$mpi_cxx wraps '${wrapped:-<none>}', not CMake's C++ compiler $cxx_compiler"
+                status=1
+              fi
+            fi
+            exit "$status"
           shell: bash
 
         - name: Build Targets
