@@ -141,6 +141,7 @@ runs:
             WITH_MPI: ${{ inputs.mpi }}
           # Sources setvars.sh and writes every variable it added or changed to $GITHUB_ENV, so later steps see the
           # compilers, their libraries and the oneAPI root variables (ONEAPI_ROOT, CMPLR_ROOT, I_MPI_ROOT, ...).
+          # With MPI, also the I_MPI_<LANG> variables that select the compilers Intel MPI's wrappers use.
           run: |
             declare -A before=()
             while IFS= read -r -d '' entry; do
@@ -157,6 +158,14 @@ runs:
             set -e
             if [ "$status" -ne 0 ]; then
               echo "::warning::setup-oneapi: setvars.sh returned $status"
+            fi
+            if [ "$WITH_MPI" == 'true' ]; then
+              # Intel MPI's generic wrappers (mpicc, mpicxx, mpif90, ...) default to the GNU compilers; point them,
+              # like the mpiicx/mpiicpx/mpiifx wrappers, at the Intel compilers.
+              export I_MPI_CC=icx I_MPI_CXX=icpx
+              if [ "$WITH_FORTRAN" == 'true' ]; then
+                export I_MPI_FC=ifx I_MPI_F90=ifx I_MPI_F77=ifx
+              fi
             fi
 
             delimiter="ONEAPI_ENV_$(od -An -N8 -tx1 /dev/urandom | tr -d ' \n')"
@@ -225,6 +234,7 @@ runs:
               mpirun --version
               mpiicx -show
               mpiicpx -show
+              mpicxx -show
               if [ "$WITH_FORTRAN" == 'true' ]; then
                 mpiifx -show
               fi
