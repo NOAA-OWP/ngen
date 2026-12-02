@@ -1,0 +1,27 @@
+<map id="anonymous_namespace{attribute_join.cpp}::FeatureIndex" name="anonymous_namespace{attribute_join.cpp}::FeatureIndex">
+<area shape="rect" id="Node000001" title="The features of a collection, grouped by ID." alt="" coords="189,583,340,679"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="270,423,445,520"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="332,521,303,570,299,567,328,518"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="28,286,95,353"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="96,335,256,416,254,421,93,340"/>
+<area shape="rect" id="Node000011" title=" " alt="" coords="98,438,247,505"/>
+<area shape="poly" id="edge13_Node000011_Node000003" title=" " alt="" coords="38,354,28,377,28,388,32,398,55,423,84,442,81,447,51,427,27,401,23,388,23,376,33,352"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="5,135,118,216"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="64,231,64,287,59,287,59,231"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="294,279,421,360"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="360,360,360,406,355,406,355,360"/>
+<area shape="rect" id="Node000006" title=" " alt="" coords="290,142,415,208"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="356,208,358,262,353,262,351,209"/>
+<area shape="rect" id="Node000007" title=" " alt="" coords="342,5,360,72"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="354,72,355,125,349,125,349,72"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="165,142,265,208"/>
+<area shape="poly" id="edge8_Node000008_Node000007" title=" " alt="" coords="344,48,283,98,253,131,249,127,280,94,340,44"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="440,135,564,216"/>
+<area shape="poly" id="edge11_Node000009_Node000007" title=" " alt="" coords="362,46,447,121,443,125,358,50"/>
+<area shape="poly" id="edge7_Node000005_Node000008" title=" " alt="" coords="219,223,224,239,232,253,254,267,296,288,293,292,251,272,228,257,219,241,214,224"/>
+<area shape="poly" id="edge14_Node000011_Node000008" title=" " alt="" coords="211,223,180,439,174,438,206,223"/>
+<area shape="poly" id="edge9_Node000002_Node000009" title=" " alt="" coords="493,231,469,313,452,358,429,401,411,425,407,422,425,398,447,356,464,312,488,230"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="493,5,513,72"/>
+<area shape="poly" id="edge10_Node000009_Node000010" title=" " alt="" coords="505,72,505,118,500,118,500,72"/>
+<area shape="poly" id="edge12_Node000001_Node000011" title=" " alt="" coords="193,503,231,567,226,570,189,506"/>
+</map>

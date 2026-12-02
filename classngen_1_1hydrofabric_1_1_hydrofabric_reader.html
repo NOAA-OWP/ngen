@@ -119,13 +119,16 @@ $(function(){initNavTree('classngen_1_1hydrofabric_1_1_hydrofabric_reader.html',
 <div id="dynsection-1-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-1-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" frameborder="0" src="classngen_1_1hydrofabric_1_1_hydrofabric_reader__coll__graph.svg" width="158" height="134"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" frameborder="0" src="classngen_1_1hydrofabric_1_1_hydrofabric_reader__coll__graph.svg" width="158" height="154"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
 <tr class="memitem:ab1bf01c640bab93247be07bd758eb33c" id="r_ab1bf01c640bab93247be07bd758eb33c"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab1bf01c640bab93247be07bd758eb33c">~HydrofabricReader</a> ()=default</td></tr>
 <tr class="separator:ab1bf01c640bab93247be07bd758eb33c"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a8689d0e183164e28db52ce1352a1c930" id="r_a8689d0e183164e28db52ce1352a1c930"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="namespacengen_1_1hydrofabric.html#ac5779e40f0864dceb73ca6623b0f239c">HydrofabricVersion</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8689d0e183164e28db52ce1352a1c930">version</a> () const noexcept=0</td></tr>
+<tr class="memdesc:a8689d0e183164e28db52ce1352a1c930"><td class="mdescLeft">&#160;</td><td class="mdescRight">The release this hydrofabric was identified as.  <br /></td></tr>
+<tr class="separator:a8689d0e183164e28db52ce1352a1c930"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ab2e313f10f924a085fce7a2a106ed75f" id="r_ab2e313f10f924a085fce7a2a106ed75f"><td class="memItemLeft" align="right" valign="top">virtual <a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab2e313f10f924a085fce7a2a106ed75f">read_divides</a> (const std::vector&lt; std::string &gt; &amp;ids={})=0</td></tr>
 <tr class="memdesc:ab2e313f10f924a085fce7a2a106ed75f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the hydrofabric's divides.  <br /></td></tr>
 <tr class="separator:ab2e313f10f924a085fce7a2a106ed75f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -248,6 +251,37 @@ Public Member Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a8689d0e183164e28db52ce1352a1c930" name="a8689d0e183164e28db52ce1352a1c930"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a8689d0e183164e28db52ce1352a1c930">&#9670;&#160;</a></span>version()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">virtual <a class="el" href="namespacengen_1_1hydrofabric.html#ac5779e40f0864dceb73ca6623b0f239c">HydrofabricVersion</a> ngen::hydrofabric::HydrofabricReader::version </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">pure virtual</span><span class="mlabel">noexcept</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The release this hydrofabric was identified as. </p>
+<p>A caller that needs to know what kind of file it was handed asks here rather than inspecting the paths again, since identifying them is what produced this reader in the first place.</p>
+<dl class="section return"><dt>Returns</dt><dd>HydrofabricVersion this reader was opened for </dd></dl>
+
+<p>Implemented in <a class="el" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a4e0d9d04e68827f777ad1921cfcb0fa8">ngen::hydrofabric::GeoJSONHydrofabricReader</a>, and <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader</a>.</p>
+
+</div>
+</div>
 <hr/>The documentation for this class was generated from the following file:<ul>
 <li>include/hydrofabric/<a class="el" href="_hydrofabric_reader_8hpp_source.html">HydrofabricReader.hpp</a></li>
 </ul>
@@ -257,7 +291,7 @@ Public Member Functions</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacengen.html">ngen</a></li><li class="navelem"><a class="el" href="namespacengen_1_1hydrofabric.html">hydrofabric</a></li><li class="navelem"><a class="el" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html">HydrofabricReader</a></li>
-    <li class="footer">Generated on Wed Nov 25 2026 20:31:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 2 2026 16:33:26 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

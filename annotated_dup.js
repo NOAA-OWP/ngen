@@ -1,5 +1,8 @@
 var annotated_dup =
 [
+    [ "anonymous_namespace{attribute_join.cpp}", "namespaceanonymous__namespace_02attribute__join_8cpp_03.html", [
+      [ "FeatureIndex", "structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html", "structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index" ]
+    ] ],
     [ "anonymous_namespace{Formulation_Manager.cpp}", "namespaceanonymous__namespace_02_formulation___manager_8cpp_03.html", [
       [ "DirectoryCloser", "structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer.html", "structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer" ]
     ] ],
@@ -89,6 +92,7 @@ var annotated_dup =
     ] ],
     [ "ngen", "namespacengen.html", [
       [ "geopackage", "namespacengen_1_1geopackage.html", [
+        [ "AttributeJoinSpec", "structngen_1_1geopackage_1_1_attribute_join_spec.html", "structngen_1_1geopackage_1_1_attribute_join_spec" ],
         [ "GeoPackageReader", "classngen_1_1geopackage_1_1_geo_package_reader.html", "classngen_1_1geopackage_1_1_geo_package_reader" ],
         [ "wkb", "structngen_1_1geopackage_1_1wkb.html", "structngen_1_1geopackage_1_1wkb" ]
       ] ],

@@ -106,6 +106,9 @@ $(function(){initNavTree('namespacengen_1_1geopackage.html',''); initResizable(t
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="nested-classes" name="nested-classes"></a>
 Classes</h2></td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">AttributeJoinSpec</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">One table to join: its rows are keyed to feature identifiers, and its columns are published onto the features they match under a namespacing prefix.  <a href="structngen_1_1geopackage_1_1_attribute_join_spec.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html">GeoPackageReader</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reads feature collections out of the layers of a single GeoPackage.  <a href="classngen_1_1geopackage_1_1_geo_package_reader.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -137,21 +140,30 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:af384abf33591b6ef5be268e2e2b3acf3" id="r_af384abf33591b6ef5be268e2e2b3acf3"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#af384abf33591b6ef5be268e2e2b3acf3">join_attributes</a> (<a class="el" href="classgeojson_1_1_feature_collection.html">geojson::FeatureCollection</a> &amp;collection, const std::string &amp;gpkg_path, const <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">AttributeJoinSpec</a> &amp;spec)</td></tr>
+<tr class="memdesc:af384abf33591b6ef5be268e2e2b3acf3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join the columns of one GeoPackage table onto the features of a collection.  <br /></td></tr>
+<tr class="separator:af384abf33591b6ef5be268e2e2b3acf3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a53e66b6bed4dd0e68f452552a5dcfa57" id="r_a53e66b6bed4dd0e68f452552a5dcfa57"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a53e66b6bed4dd0e68f452552a5dcfa57">join_all</a> (<a class="el" href="classgeojson_1_1_feature_collection.html">geojson::FeatureCollection</a> &amp;collection, const std::vector&lt; <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">AttributeJoinSpec</a> &gt; &amp;specs, const std::string &amp;default_source, bool default_source_is_gpkg, const std::string &amp;context)</td></tr>
+<tr class="memdesc:a53e66b6bed4dd0e68f452552a5dcfa57"><td class="mdescLeft">&#160;</td><td class="mdescRight">Join every declared table onto a collection, in the order declared.  <br /></td></tr>
+<tr class="separator:a53e66b6bed4dd0e68f452552a5dcfa57"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a9ca52c9f74af2e31a0418f52eaa0d572" id="r_a9ca52c9f74af2e31a0418f52eaa0d572"><td class="memItemLeft" align="right" valign="top">std::string&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a9ca52c9f74af2e31a0418f52eaa0d572">quote_table_name</a> (const std::string &amp;table)</td></tr>
+<tr class="memdesc:a9ca52c9f74af2e31a0418f52eaa0d572"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validate a GeoPackage table name and return it as a quoted SQL identifier.  <br /></td></tr>
+<tr class="separator:a9ca52c9f74af2e31a0418f52eaa0d572"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8d202ec339efee024c4ebe82cd46c1bd" id="r_a8d202ec339efee024c4ebe82cd46c1bd"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacegeojson.html#a7ce671d085665611ba7c46214248a6f0">geojson::geometry</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8d202ec339efee024c4ebe82cd46c1bd">build_geometry</a> (const <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html">ngen::sqlite::database::iterator</a> &amp;row, const std::string &amp;geom_col, std::vector&lt; double &gt; &amp;bounding_box)</td></tr>
 <tr class="memdesc:a8d202ec339efee024c4ebe82cd46c1bd"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build a geometry object from GeoPackage WKB.  <br /></td></tr>
 <tr class="separator:a8d202ec339efee024c4ebe82cd46c1bd"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a67b01588a1bf9eb4b1d44b839f487dc8" id="r_a67b01588a1bf9eb4b1d44b839f487dc8"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacegeojson.html#a6eabe3c674d580523aa920438fb82d34">geojson::PropertyMap</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a67b01588a1bf9eb4b1d44b839f487dc8">build_properties</a> (const <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html">ngen::sqlite::database::iterator</a> &amp;row, const std::string &amp;geom_col)</td></tr>
 <tr class="memdesc:a67b01588a1bf9eb4b1d44b839f487dc8"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build properties from GeoPackage table columns.  <br /></td></tr>
 <tr class="separator:a67b01588a1bf9eb4b1d44b839f487dc8"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ada9e086665f124d573948b484dbee0f1" id="r_ada9e086665f124d573948b484dbee0f1"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classgeojson_1_1_j_s_o_n_property.html">geojson::JSONProperty</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ada9e086665f124d573948b484dbee0f1">get_property</a> (const <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html">ngen::sqlite::database::iterator</a> &amp;row, const std::string &amp;name, int type)</td></tr>
+<tr class="memdesc:ada9e086665f124d573948b484dbee0f1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Convert one column of a GeoPackage table row into a JSON property.  <br /></td></tr>
+<tr class="separator:ada9e086665f124d573948b484dbee0f1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a230d729bb95c95e75dadffd2144d4b18" id="r_a230d729bb95c95e75dadffd2144d4b18"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacegeojson.html#ab724970a20dff6100b94e25491292748">geojson::Feature</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a230d729bb95c95e75dadffd2144d4b18">build_feature</a> (const <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html">ngen::sqlite::database::iterator</a> &amp;row, const std::string &amp;id, const std::string &amp;geom_col, <a class="el" href="namespacegeojson.html#a6eabe3c674d580523aa920438fb82d34">geojson::PropertyMap</a> properties)</td></tr>
 <tr class="memdesc:a230d729bb95c95e75dadffd2144d4b18"><td class="mdescLeft">&#160;</td><td class="mdescRight">Build a feature from a GPKG table row.  <br /></td></tr>
 <tr class="separator:a230d729bb95c95e75dadffd2144d4b18"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a4339bccfe0e13ecc82b29365989fcf78" id="r_a4339bccfe0e13ecc82b29365989fcf78"><td class="memItemLeft" align="right" valign="top"><a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html">GeoPackageReader</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a4339bccfe0e13ecc82b29365989fcf78">make_reader</a> (const std::string &amp;gpkg_path)</td></tr>
 <tr class="memdesc:a4339bccfe0e13ecc82b29365989fcf78"><td class="mdescLeft">&#160;</td><td class="mdescRight">Open <code>gpkg_path</code> for generic reading.  <br /></td></tr>
 <tr class="separator:a4339bccfe0e13ecc82b29365989fcf78"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aad20f17d8c54ffc01c90ce597b8b3a1c" id="r_aad20f17d8c54ffc01c90ce597b8b3a1c"><td class="memItemLeft" align="right" valign="top">static void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aad20f17d8c54ffc01c90ce597b8b3a1c">check_table_name</a> (const std::string &amp;table)</td></tr>
-<tr class="memdesc:aad20f17d8c54ffc01c90ce597b8b3a1c"><td class="mdescLeft">&#160;</td><td class="mdescRight">Reject table names that are unsafe to interpolate into a query.  <br /></td></tr>
-<tr class="separator:aad20f17d8c54ffc01c90ce597b8b3a1c"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ac6ff506ab9f5211854c9bc68bfaa2135" id="r_ac6ff506ab9f5211854c9bc68bfaa2135"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac6ff506ab9f5211854c9bc68bfaa2135">throw_if_not_type</a> (uint32_t given, <a class="el" href="#afd11eef2894e7e6e837c5f7ff4d3286a">wkb_geom_t</a> expected)</td></tr>
 <tr class="separator:ac6ff506ab9f5211854c9bc68bfaa2135"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table>
@@ -299,51 +311,152 @@ Functions</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd><a class="el" href="namespacegeojson.html#a6eabe3c674d580523aa920438fb82d34" title="Shorthand for a mapping between strings and properties.">geojson::PropertyMap</a> PropertyMap of properties from the given row </dd></dl>
 
-<p class="reference">References <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html#a3bc5442326ea46d3d6a0f4f156c7c21c">ngen::sqlite::database::iterator::columns()</a>, and <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html#a0346a3c803f1288c2eb75374d5d8299d">ngen::sqlite::database::iterator::types()</a>.</p>
+<p class="reference">References <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html#a3bc5442326ea46d3d6a0f4f156c7c21c">ngen::sqlite::database::iterator::columns()</a>, <a class="el" href="#ada9e086665f124d573948b484dbee0f1">get_property()</a>, and <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html#a0346a3c803f1288c2eb75374d5d8299d">ngen::sqlite::database::iterator::types()</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a902fd38093b5aba6437d146999453f74">ngen::geopackage::GeoPackageReader::read()</a>.</p>
 
 </div>
 </div>
-<a id="aad20f17d8c54ffc01c90ce597b8b3a1c" name="aad20f17d8c54ffc01c90ce597b8b3a1c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aad20f17d8c54ffc01c90ce597b8b3a1c">&#9670;&#160;</a></span>check_table_name()</h2>
+<a id="ada9e086665f124d573948b484dbee0f1" name="ada9e086665f124d573948b484dbee0f1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ada9e086665f124d573948b484dbee0f1">&#9670;&#160;</a></span>get_property()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">static void ngen::geopackage::check_table_name </td>
+          <td class="memname"><a class="el" href="classgeojson_1_1_j_s_o_n_property.html">geojson::JSONProperty</a> ngen::geopackage::get_property </td>
           <td>(</td>
-          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>table</em></span></td><td>)</td>
+          <td class="paramtype">const <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html">ngen::sqlite::database::iterator</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>row</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>name</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">int</td>          <td class="paramname"><span class="paramname"><em>type</em></span>&#160;)</td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">static</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Reject table names that are unsafe to interpolate into a query. </p>
-<p><a class="el" href="classngen_1_1_layer.html">Layer</a> names reach the query text directly (SQLite cannot bind an identifier), so anything but a plain table name is refused up front.</p>
+<p>Convert one column of a GeoPackage table row into a JSON property. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramdir">[in]</td><td class="paramname">table</td><td>Table name to validate </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">row</td><td>SQLite iterator at the row containing the column </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">name</td><td>Name of the column to read, which is also the key of the returned property </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">type</td><td>SQLite type of this row's value in that column </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd><a class="el" href="classgeojson_1_1_j_s_o_n_property.html" title="@TODO: Convert JSONProperty into a variant of the supported types">geojson::JSONProperty</a> Property holding the column's value </dd></dl>
+
+<p class="reference">References <a class="el" href="structngen_1_1sqlite_1_1database_1_1iterator.html#a90879e8863f92c590b3de551f5fd6b87">ngen::sqlite::database::iterator::get()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="#a67b01588a1bf9eb4b1d44b839f487dc8">build_properties()</a>, and <a class="el" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a7cc4bb9d7054b527d35eaadfb29afd84">anonymous_namespace{attribute_join.cpp}::join_indexed()</a>.</p>
+
+</div>
+</div>
+<a id="a53e66b6bed4dd0e68f452552a5dcfa57" name="a53e66b6bed4dd0e68f452552a5dcfa57"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a53e66b6bed4dd0e68f452552a5dcfa57">&#9670;&#160;</a></span>join_all()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ngen::geopackage::join_all </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classgeojson_1_1_feature_collection.html">geojson::FeatureCollection</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>collection</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::vector&lt; <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">AttributeJoinSpec</a> &gt; &amp;</td>          <td class="paramname"><span class="paramname"><em>specs</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>default_source</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">bool</td>          <td class="paramname"><span class="paramname"><em>default_source_is_gpkg</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>context</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join every declared table onto a collection, in the order declared. </p>
+<p>A spec naming no file is read from <code>default_source</code>, which is why <code>default_source_is_gpkg</code> exists: the caller knows whether that default is a GeoPackage, and a spec relying on a default that is not one is refused here rather than surfacing as an unreadable database further down. A spec that does name a file is unaffected, so attributes can be pulled from a GeoPackage alongside a source in some other format.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">collection</td><td>Features to join onto, mutated in place </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">specs</td><td>Tables to join, in the order they were declared </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">default_source</td><td>Path a spec naming no file is read from </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">default_source_is_gpkg</td><td>Whether <code>default_source</code> is a GeoPackage </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">context</td><td>Name of the setting these specs came from; an error names the failing entry as <code>&lt;context&gt;[&lt;position&gt;]</code>, the way the parser reporting on the same list does </td></tr>
   </table>
   </dd>
 </dl>
 <dl class="exception"><dt>Exceptions</dt><dd>
   <table class="exception">
-    <tr><td class="paramname">std::runtime_error</td><td>if the name is a SQLite internal table or contains characters outside the allowed set </td></tr>
+    <tr><td class="paramname">std::runtime_error</td><td>if a spec relies on a <code>default_source</code> that is not a GeoPackage, or for any reason <a class="el" href="#af384abf33591b6ef5be268e2e2b3acf3" title="Join the columns of one GeoPackage table onto the features of a collection.">join_attributes()</a> throws, with the failing entry named </td></tr>
   </table>
   </dd>
 </dl>
 
-<p class="reference">Referenced by <a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a902fd38093b5aba6437d146999453f74">ngen::geopackage::GeoPackageReader::read()</a>.</p>
+<p class="reference">References <a class="el" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#a3ba14c401d588bdadd798d5797e4f224">anonymous_namespace{attribute_join.cpp}::FeatureIndex::FeatureIndex()</a>, <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a49207d1f554b3cf05a4185be11a393e7">ngen::geopackage::AttributeJoinSpec::file</a>, <a class="el" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a7cc4bb9d7054b527d35eaadfb29afd84">anonymous_namespace{attribute_join.cpp}::join_indexed()</a>, and <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a098b0e361eadae9e8be0ff0fad5cf2b7">ngen::geopackage::AttributeJoinSpec::table</a>.</p>
+
+</div>
+</div>
+<a id="af384abf33591b6ef5be268e2e2b3acf3" name="af384abf33591b6ef5be268e2e2b3acf3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af384abf33591b6ef5be268e2e2b3acf3">&#9670;&#160;</a></span>join_attributes()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">void ngen::geopackage::join_attributes </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classgeojson_1_1_feature_collection.html">geojson::FeatureCollection</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>collection</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>gpkg_path</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">AttributeJoinSpec</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>spec</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Join the columns of one GeoPackage table onto the features of a collection. </p>
+<p>Rows are matched to features by comparing the spec's key column against feature IDs, and each matched feature gains a property <code>&lt;prefix&gt;.&lt;column&gt;</code> per non-key column holding an integer, real or text value. Cells of any other type, SQL NULL among them, yield no property. Rows keyed to a feature the collection does not hold are ignored, since under partitioning most of a table's rows belong to other ranks.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in,out]</td><td class="paramname">collection</td><td>Features to join onto, mutated in place </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">gpkg_path</td><td>Path to the GeoPackage holding the table, already resolved from the spec </td></tr>
+    <tr><td class="paramdir">[in]</td><td class="paramname">spec</td><td>The table to join, the column keying it, and how strictly to require coverage </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if the table or its key column does not exist, if two of its rows are keyed to the same feature, if a composed property name is already held by a feature, or if a feature has no matching row while the spec requires one </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="reference">References <a class="el" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#a3ba14c401d588bdadd798d5797e4f224">anonymous_namespace{attribute_join.cpp}::FeatureIndex::FeatureIndex()</a>, and <a class="el" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a7cc4bb9d7054b527d35eaadfb29afd84">anonymous_namespace{attribute_join.cpp}::join_indexed()</a>.</p>
 
 </div>
 </div>
@@ -381,6 +494,41 @@ Functions</h2></td></tr>
 
 </div>
 </div>
+<a id="a9ca52c9f74af2e31a0418f52eaa0d572" name="a9ca52c9f74af2e31a0418f52eaa0d572"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a9ca52c9f74af2e31a0418f52eaa0d572">&#9670;&#160;</a></span>quote_table_name()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string ngen::geopackage::quote_table_name </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>table</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Validate a GeoPackage table name and return it as a quoted SQL identifier. </p>
+<p>Table names cannot be bound as statement parameters, so every path that interpolates one into a statement funnels through here. SQLite's own internal tables are refused outright, as are names made up entirely of characters outside the GeoPackage conventions; quoting then keeps the statement well-formed, and the name inert, for everything that remains.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramdir">[in]</td><td class="paramname">table</td><td>Table name taken from a configuration file or the command line </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>std::string <code>table</code> wrapped in double quotes, ready to interpolate into a statement </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if <code>table</code> names a SQLite internal table or holds no usable characters </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="reference">Referenced by <a class="el" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a7cc4bb9d7054b527d35eaadfb29afd84">anonymous_namespace{attribute_join.cpp}::join_indexed()</a>, and <a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a902fd38093b5aba6437d146999453f74">ngen::geopackage::GeoPackageReader::read()</a>.</p>
+
+</div>
+</div>
 <a id="ac6ff506ab9f5211854c9bc68bfaa2135" name="ac6ff506ab9f5211854c9bc68bfaa2135"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac6ff506ab9f5211854c9bc68bfaa2135">&#9670;&#160;</a></span>throw_if_not_type()</h2>
 
@@ -410,7 +558,7 @@ Functions</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacengen.html">ngen</a></li><li class="navelem"><a class="el" href="namespacengen_1_1geopackage.html">geopackage</a></li>
-    <li class="footer">Generated on Wed Nov 25 2026 20:31:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 2 2026 16:33:26 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

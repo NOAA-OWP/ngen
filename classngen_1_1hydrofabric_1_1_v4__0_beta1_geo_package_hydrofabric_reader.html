@@ -131,6 +131,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:aca07810b68ecafc328b53c860d400198" id="r_aca07810b68ecafc328b53c860d400198"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca07810b68ecafc328b53c860d400198">read_divides</a> (const std::vector&lt; std::string &gt; &amp;ids={}) override</td></tr>
 <tr class="memdesc:aca07810b68ecafc328b53c860d400198"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the hydrofabric's divides.  <br /></td></tr>
 <tr class="separator:aca07810b68ecafc328b53c860d400198"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a63bcfbfdac934031a082d8482ce6624f" id="r_a63bcfbfdac934031a082d8482ce6624f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacengen_1_1hydrofabric.html#ac5779e40f0864dceb73ca6623b0f239c">HydrofabricVersion</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">version</a> () const noexcept override</td></tr>
+<tr class="memdesc:a63bcfbfdac934031a082d8482ce6624f"><td class="mdescLeft">&#160;</td><td class="mdescRight">The release this hydrofabric was identified as.  <br /></td></tr>
+<tr class="separator:a63bcfbfdac934031a082d8482ce6624f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a353a999187ff41107e6edc3e31fea0f5" id="r_a353a999187ff41107e6edc3e31fea0f5"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5">read_nexus</a> (const std::vector&lt; std::string &gt; &amp;ids={}) override</td></tr>
 <tr class="memdesc:a353a999187ff41107e6edc3e31fea0f5"><td class="mdescLeft">&#160;</td><td class="mdescRight">Read the hydrofabric's nexuses.  <br /></td></tr>
 <tr class="separator:a353a999187ff41107e6edc3e31fea0f5"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -152,9 +155,6 @@ Protected Member Functions</h2></td></tr>
 <tr class="memitem:a6c47b030262c7ba8e3a0b3c9e3e516e7" id="r_a6c47b030262c7ba8e3a0b3c9e3e516e7"><td class="memItemLeft" align="right" valign="top">const <a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html">geopackage::GeoPackageReader</a> &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7">reader_for</a> (const std::string &amp;layer) const</td></tr>
 <tr class="memdesc:a6c47b030262c7ba8e3a0b3c9e3e516e7"><td class="mdescLeft">&#160;</td><td class="mdescRight">The reader for the file holding <code>layer</code>.  <br /></td></tr>
 <tr class="separator:a6c47b030262c7ba8e3a0b3c9e3e516e7"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a7e05e59825052213179dbec8cf6c14b0" id="r_a7e05e59825052213179dbec8cf6c14b0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="namespacengen_1_1hydrofabric.html#ac5779e40f0864dceb73ca6623b0f239c">HydrofabricVersion</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">version</a> () const noexcept</td></tr>
-<tr class="memdesc:a7e05e59825052213179dbec8cf6c14b0"><td class="mdescLeft">&#160;</td><td class="mdescRight">The detected schema version, for the version-keyed schema utilities.  <br /></td></tr>
-<tr class="separator:a7e05e59825052213179dbec8cf6c14b0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pri-attribs" name="pri-attribs"></a>
 Private Attributes</h2></td></tr>
@@ -291,7 +291,7 @@ Private Attributes</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a798761f4836b7e7cdc7a7221b6f2e1d4">ngen::hydrofabric::AbstractV4GeoPackageHydrofabricReader</a>.</p>
 
-<p class="reference">References <a class="el" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a798761f4836b7e7cdc7a7221b6f2e1d4">ngen::hydrofabric::AbstractV4GeoPackageHydrofabricReader::check_required_columns()</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#abb90e15ed67a783f4febb032e9931729">ngen::hydrofabric::DIVIDES_LAYER</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a210bf15a5eb4484a6303e6c5fc71cda8">ngen::hydrofabric::FLOWPATH_ID_COLUMN</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7">ngen::hydrofabric::GeoPackageHydrofabricReader::reader_for()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
+<p class="reference">References <a class="el" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a798761f4836b7e7cdc7a7221b6f2e1d4">ngen::hydrofabric::AbstractV4GeoPackageHydrofabricReader::check_required_columns()</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#abb90e15ed67a783f4febb032e9931729">ngen::hydrofabric::DIVIDES_LAYER</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a210bf15a5eb4484a6303e6c5fc71cda8">ngen::hydrofabric::FLOWPATH_ID_COLUMN</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7">ngen::hydrofabric::GeoPackageHydrofabricReader::reader_for()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
 
 </div>
 </div>
@@ -334,7 +334,7 @@ Private Attributes</h2></td></tr>
 
 <p>Implements <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a38915e8d5b498173c03da1ea3dd526a9">ngen::hydrofabric::GeoPackageHydrofabricReader</a>.</p>
 
-<p class="reference">References <a class="el" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a8b3dff50650d31ddcfd91d35ce26f501">ngen::hydrofabric::AbstractV4GeoPackageHydrofabricReader::attribute_divide_toid()</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a36f1c3aa1e0427863e2cdba0216fecf6">ngen::hydrofabric::DIVIDE_ID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ad09d1ca50af38215220f3a638bc24604">ngen::hydrofabric::TOID_KEY</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
+<p class="reference">References <a class="el" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a8b3dff50650d31ddcfd91d35ce26f501">ngen::hydrofabric::AbstractV4GeoPackageHydrofabricReader::attribute_divide_toid()</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a36f1c3aa1e0427863e2cdba0216fecf6">ngen::hydrofabric::DIVIDE_ID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ad09d1ca50af38215220f3a638bc24604">ngen::hydrofabric::TOID_KEY</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
 
 </div>
 </div>
@@ -378,7 +378,7 @@ Private Attributes</h2></td></tr>
 
 <p>Implements <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a8d8cf500a08357284104cf24f3d53266">ngen::hydrofabric::GeoPackageHydrofabricReader</a>.</p>
 
-<p class="reference">References <a class="el" href="namespacengen_1_1hydrofabric.html#a8538f263ebb6d21207a6eeb99f8a457b">ngen::hydrofabric::ID_KEY</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a25e99cb4aa9cc64e9f0b3e4d2af016ee">ngen::hydrofabric::NEXUS_ID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ac54ab2dee199b413915a3b219ef03ae4">ngen::hydrofabric::NEXUS_TOID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ad09d1ca50af38215220f3a638bc24604">ngen::hydrofabric::TOID_KEY</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
+<p class="reference">References <a class="el" href="namespacengen_1_1hydrofabric.html#a8538f263ebb6d21207a6eeb99f8a457b">ngen::hydrofabric::ID_KEY</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#a25e99cb4aa9cc64e9f0b3e4d2af016ee">ngen::hydrofabric::NEXUS_ID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ac54ab2dee199b413915a3b219ef03ae4">ngen::hydrofabric::NEXUS_TOID_COLUMN</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#ad09d1ca50af38215220f3a638bc24604">ngen::hydrofabric::TOID_KEY</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>, and <a class="el" href="namespacengen_1_1hydrofabric.html#a49becb6215165cfdeddc0a64382b2dc4">ngen::hydrofabric::version_label()</a>.</p>
 
 </div>
 </div>
@@ -422,7 +422,7 @@ Private Attributes</h2></td></tr>
 
 <p>Reimplemented from <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3">ngen::hydrofabric::GeoPackageHydrofabricReader</a>.</p>
 
-<p class="reference">References <a class="el" href="namespacengen_1_1hydrofabric.html#aa66b683bafe61eca03e43808d460e99f">ngen::hydrofabric::build_divide_toid_lookup()</a>, <a class="el" href="#a63c2a9b7e2f74ea80f1036980c4637f6">divide_toid_lookup_</a>, <a class="el" href="#a26859db2f291611c45e1f5fd17e89e57">divide_toid_lookup_built_</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#abb90e15ed67a783f4febb032e9931729">ngen::hydrofabric::DIVIDES_LAYER</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3">ngen::hydrofabric::GeoPackageHydrofabricReader::read_divides()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7">ngen::hydrofabric::GeoPackageHydrofabricReader::reader_for()</a>, and <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>.</p>
+<p class="reference">References <a class="el" href="namespacengen_1_1hydrofabric.html#aa66b683bafe61eca03e43808d460e99f">ngen::hydrofabric::build_divide_toid_lookup()</a>, <a class="el" href="#a63c2a9b7e2f74ea80f1036980c4637f6">divide_toid_lookup_</a>, <a class="el" href="#a26859db2f291611c45e1f5fd17e89e57">divide_toid_lookup_built_</a>, <a class="el" href="namespacengen_1_1hydrofabric.html#abb90e15ed67a783f4febb032e9931729">ngen::hydrofabric::DIVIDES_LAYER</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3">ngen::hydrofabric::GeoPackageHydrofabricReader::read_divides()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7">ngen::hydrofabric::GeoPackageHydrofabricReader::reader_for()</a>, and <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>.</p>
 
 </div>
 </div>
@@ -515,8 +515,8 @@ Private Attributes</h2></td></tr>
 
 </div>
 </div>
-<a id="a7e05e59825052213179dbec8cf6c14b0" name="a7e05e59825052213179dbec8cf6c14b0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a7e05e59825052213179dbec8cf6c14b0">&#9670;&#160;</a></span>version()</h2>
+<a id="a63bcfbfdac934031a082d8482ce6624f" name="a63bcfbfdac934031a082d8482ce6624f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a63bcfbfdac934031a082d8482ce6624f">&#9670;&#160;</a></span>version()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -533,13 +533,16 @@ Private Attributes</h2></td></tr>
       </table>
   </td>
   <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">protected</span><span class="mlabel">noexcept</span><span class="mlabel">inherited</span></span>  </td>
+<span class="mlabels"><span class="mlabel">override</span><span class="mlabel">virtual</span><span class="mlabel">noexcept</span><span class="mlabel">inherited</span></span>  </td>
   </tr>
 </table>
 </div><div class="memdoc">
 
-<p>The detected schema version, for the version-keyed schema utilities. </p>
-<dl class="section return"><dt>Returns</dt><dd>Hydrofabric version this reader was constructed for </dd></dl>
+<p>The release this hydrofabric was identified as. </p>
+<p>A caller that needs to know what kind of file it was handed asks here rather than inspecting the paths again, since identifying them is what produced this reader in the first place.</p>
+<dl class="section return"><dt>Returns</dt><dd>HydrofabricVersion this reader was opened for </dd></dl>
+
+<p>Implements <a class="el" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#a8689d0e183164e28db52ce1352a1c930">ngen::hydrofabric::HydrofabricReader</a>.</p>
 
 <p class="reference">References <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d">ngen::hydrofabric::GeoPackageHydrofabricReader::version_</a>.</p>
 
@@ -664,7 +667,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3">ngen::hydrofabric::GeoPackageHydrofabricReader::read_divides()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5">ngen::hydrofabric::GeoPackageHydrofabricReader::read_nexus()</a>, and <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3">ngen::hydrofabric::GeoPackageHydrofabricReader::read_divides()</a>, <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5">ngen::hydrofabric::GeoPackageHydrofabricReader::read_nexus()</a>, and <a class="el" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f">ngen::hydrofabric::GeoPackageHydrofabricReader::version()</a>.</p>
 
 </div>
 </div>
@@ -678,7 +681,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacengen.html">ngen</a></li><li class="navelem"><a class="el" href="namespacengen_1_1hydrofabric.html">hydrofabric</a></li><li class="navelem"><a class="el" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html">V4_0Beta1GeoPackageHydrofabricReader</a></li>
-    <li class="footer">Generated on Wed Nov 25 2026 20:31:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 2 2026 16:33:26 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

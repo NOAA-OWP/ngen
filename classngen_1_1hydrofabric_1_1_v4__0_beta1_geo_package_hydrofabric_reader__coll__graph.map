@@ -4,8 +4,8 @@
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="294,1587,305,1622,300,1624,289,1589"/>
 <area shape="rect" id="Node000003" href="$classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html" title="Reads a hydrofabric stored as one or two GeoPackages." alt="" coords="150,1088,364,1332"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="259,1347,259,1381,254,1381,254,1347"/>
-<area shape="rect" id="Node000004" href="$classngen_1_1hydrofabric_1_1_hydrofabric_reader.html" title="Reads the catchment and nexus features of a hydrofabric, whatever format it is stored in." alt="" coords="225,862,371,984"/>
-<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="290,999,277,1088,271,1088,284,999"/>
+<area shape="rect" id="Node000004" href="$classngen_1_1hydrofabric_1_1_hydrofabric_reader.html" title="Reads the catchment and nexus features of a hydrofabric, whatever format it is stored in." alt="" coords="225,852,371,994"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="288,1009,277,1088,271,1088,283,1009"/>
 <area shape="rect" id="Node000005" href="$classngen_1_1geopackage_1_1_geo_package_reader.html" title="Reads feature collections out of the layers of a single GeoPackage." alt="" coords="5,821,201,1025"/>
 <area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="156,1023,177,1062,182,1071,177,1074,172,1065,151,1026"/>
 <area shape="rect" id="Node000006" href="$classngen_1_1sqlite_1_1database.html" title=" " alt="" coords="50,468,185,758"/>

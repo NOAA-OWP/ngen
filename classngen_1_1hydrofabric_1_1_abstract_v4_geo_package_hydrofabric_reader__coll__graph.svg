@@ -93,15 +93,15 @@ var sectionId = 'dynsection-1';
 <text text-anchor="start" x="24" y="-309.25" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
 <text text-anchor="start" x="32.5" y="-309.25" font-family="Helvetica,sans-Serif" font-size="10.00">version_</text>
 <text text-anchor="start" x="22.5" y="-294" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="32.5" y="-294" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="32.5" y="-294" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
 <text text-anchor="start" x="22.5" y="-278.75" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="32.5" y="-278.75" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
-<text text-anchor="start" x="22.88" y="-263.5" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-263.5" font-family="Helvetica,sans-Serif" font-size="10.00">GeoPackageHydrofabricReader()</text>
+<text text-anchor="start" x="32.5" y="-278.75" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="22.5" y="-263.5" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="32.5" y="-263.5" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
 <text text-anchor="start" x="22.88" y="-248.25" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-248.25" font-family="Helvetica,sans-Serif" font-size="10.00">reader_for()</text>
+<text text-anchor="start" x="32.5" y="-248.25" font-family="Helvetica,sans-Serif" font-size="10.00">GeoPackageHydrofabricReader()</text>
 <text text-anchor="start" x="22.88" y="-233" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-233" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
+<text text-anchor="start" x="32.5" y="-233" font-family="Helvetica,sans-Serif" font-size="10.00">reader_for()</text>
 <text text-anchor="start" x="22.88" y="-217.75" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
 <text text-anchor="start" x="32.5" y="-217.75" font-family="Helvetica,sans-Serif" font-size="10.00">check_required_columns()</text>
 <text text-anchor="start" x="22.88" y="-202.5" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
@@ -128,19 +128,21 @@ var sectionId = 'dynsection-1';
 <g id="Node000003" class="node">
 <title>Node3</title>
 <g id="a_Node000003"><a xlink:href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html" target="_top" xlink:title="Reads the catchment and nexus features of a hydrofabric, whatever format it is stored in.">
-<polygon fill="white" stroke="none" points="109.5,-533.75 0,-533.75 0,-442.25 109.5,-442.25 109.5,-533.75"/>
-<text text-anchor="start" x="14.62" y="-520.25" font-family="Helvetica,sans-Serif" font-size="10.00">ngen::hydrofabric::</text>
-<text text-anchor="start" x="14.62" y="-509" font-family="Helvetica,sans-Serif" font-size="10.00">HydrofabricReader</text>
-<text text-anchor="start" x="53.25" y="-493.75" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="4" y="-478.5" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-478.5" font-family="Helvetica,sans-Serif" font-size="10.00">~HydrofabricReader()</text>
-<text text-anchor="start" x="4" y="-463.25" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-463.25" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
-<text text-anchor="start" x="4" y="-448" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-448" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
-<polygon fill="#666666" stroke="#666666" points="0,-505.25 0,-505.25 109.5,-505.25 109.5,-505.25 0,-505.25"/>
-<polygon fill="#666666" stroke="#666666" points="0,-490 0,-490 109.5,-490 109.5,-490 0,-490"/>
-<polygon fill="none" stroke="#666666" points="0,-442.25 0,-533.75 109.5,-533.75 109.5,-442.25 0,-442.25"/>
+<polygon fill="white" stroke="none" points="109.5,-541.38 0,-541.38 0,-434.62 109.5,-434.62 109.5,-541.38"/>
+<text text-anchor="start" x="14.62" y="-527.88" font-family="Helvetica,sans-Serif" font-size="10.00">ngen::hydrofabric::</text>
+<text text-anchor="start" x="14.62" y="-516.62" font-family="Helvetica,sans-Serif" font-size="10.00">HydrofabricReader</text>
+<text text-anchor="start" x="53.25" y="-501.38" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="4" y="-486.12" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-486.12" font-family="Helvetica,sans-Serif" font-size="10.00">~HydrofabricReader()</text>
+<text text-anchor="start" x="4" y="-470.88" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-470.88" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
+<text text-anchor="start" x="4" y="-455.62" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-455.62" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="4" y="-440.38" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-440.38" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
+<polygon fill="#666666" stroke="#666666" points="0,-512.88 0,-512.88 109.5,-512.88 109.5,-512.88 0,-512.88"/>
+<polygon fill="#666666" stroke="#666666" points="0,-497.62 0,-497.62 109.5,-497.62 109.5,-497.62 0,-497.62"/>
+<polygon fill="none" stroke="#666666" points="0,-434.62 0,-541.38 109.5,-541.38 109.5,-434.62 0,-434.62"/>
 </a>
 </g>
 </g>
@@ -148,8 +150,8 @@ var sectionId = 'dynsection-1';
 <g id="edge2_Node000002_Node000003" class="edge">
 <title>Node3&#45;&gt;Node2</title>
 <g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M66.25,-431.32C70.49,-410.81 75.4,-387.02 80.11,-364.24"/>
-<polygon fill="none" stroke="#63b8ff" points="62.88,-430.36 64.28,-440.87 69.73,-431.78 62.88,-430.36"/>
+<path fill="none" stroke="#63b8ff" d="M67.8,-423.85C71.66,-405.13 75.97,-384.26 80.12,-364.18"/>
+<polygon fill="none" stroke="#63b8ff" points="64.42,-422.91 65.82,-433.41 71.27,-424.33 64.42,-422.91"/>
 </a>
 </g>
 </g>

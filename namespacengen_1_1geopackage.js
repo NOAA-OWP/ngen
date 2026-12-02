@@ -1,5 +1,6 @@
 var namespacengen_1_1geopackage =
 [
+    [ "AttributeJoinSpec", "structngen_1_1geopackage_1_1_attribute_join_spec.html", "structngen_1_1geopackage_1_1_attribute_join_spec" ],
     [ "GeoPackageReader", "classngen_1_1geopackage_1_1_geo_package_reader.html", "classngen_1_1geopackage_1_1_geo_package_reader" ],
     [ "wkb", "structngen_1_1geopackage_1_1wkb.html", "structngen_1_1geopackage_1_1wkb" ],
     [ "wkb_geom_t", "namespacengen_1_1geopackage.html#afd11eef2894e7e6e837c5f7ff4d3286a", [
@@ -15,7 +16,10 @@ var namespacengen_1_1geopackage =
     [ "build_feature", "namespacengen_1_1geopackage.html#a230d729bb95c95e75dadffd2144d4b18", null ],
     [ "build_geometry", "namespacengen_1_1geopackage.html#a8d202ec339efee024c4ebe82cd46c1bd", null ],
     [ "build_properties", "namespacengen_1_1geopackage.html#a67b01588a1bf9eb4b1d44b839f487dc8", null ],
-    [ "check_table_name", "namespacengen_1_1geopackage.html#aad20f17d8c54ffc01c90ce597b8b3a1c", null ],
+    [ "get_property", "namespacengen_1_1geopackage.html#ada9e086665f124d573948b484dbee0f1", null ],
+    [ "join_all", "namespacengen_1_1geopackage.html#a53e66b6bed4dd0e68f452552a5dcfa57", null ],
+    [ "join_attributes", "namespacengen_1_1geopackage.html#af384abf33591b6ef5be268e2e2b3acf3", null ],
     [ "make_reader", "namespacengen_1_1geopackage.html#a4339bccfe0e13ecc82b29365989fcf78", null ],
+    [ "quote_table_name", "namespacengen_1_1geopackage.html#a9ca52c9f74af2e31a0418f52eaa0d572", null ],
     [ "throw_if_not_type", "namespacengen_1_1geopackage.html#ac6ff506ab9f5211854c9bc68bfaa2135", null ]
 ];

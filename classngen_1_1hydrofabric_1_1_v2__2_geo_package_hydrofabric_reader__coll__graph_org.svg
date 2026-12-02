@@ -41,15 +41,15 @@
 <text text-anchor="start" x="24" y="-267.5" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
 <text text-anchor="start" x="32.5" y="-267.5" font-family="Helvetica,sans-Serif" font-size="10.00">version_</text>
 <text text-anchor="start" x="22.5" y="-252.25" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="32.5" y="-252.25" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="32.5" y="-252.25" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
 <text text-anchor="start" x="22.5" y="-237" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="32.5" y="-237" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
-<text text-anchor="start" x="22.88" y="-221.75" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-221.75" font-family="Helvetica,sans-Serif" font-size="10.00">GeoPackageHydrofabricReader()</text>
+<text text-anchor="start" x="32.5" y="-237" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="22.5" y="-221.75" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="32.5" y="-221.75" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
 <text text-anchor="start" x="22.88" y="-206.5" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-206.5" font-family="Helvetica,sans-Serif" font-size="10.00">reader_for()</text>
+<text text-anchor="start" x="32.5" y="-206.5" font-family="Helvetica,sans-Serif" font-size="10.00">GeoPackageHydrofabricReader()</text>
 <text text-anchor="start" x="22.88" y="-191.25" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
-<text text-anchor="start" x="32.5" y="-191.25" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
+<text text-anchor="start" x="32.5" y="-191.25" font-family="Helvetica,sans-Serif" font-size="10.00">reader_for()</text>
 <text text-anchor="start" x="22.88" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
 <text text-anchor="start" x="32.5" y="-176" font-family="Helvetica,sans-Serif" font-size="10.00">check_required_columns()</text>
 <text text-anchor="start" x="22.88" y="-160.75" font-family="Helvetica,sans-Serif" font-size="10.00">#</text>
@@ -76,19 +76,21 @@
 <g id="Node000003" class="node">
 <title>Node3</title>
 <g id="a_Node000003"><a xlink:href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html" target="_top" xlink:title="Reads the catchment and nexus features of a hydrofabric, whatever format it is stored in.">
-<polygon fill="white" stroke="none" points="109.5,-492 0,-492 0,-400.5 109.5,-400.5 109.5,-492"/>
-<text text-anchor="start" x="14.62" y="-478.5" font-family="Helvetica,sans-Serif" font-size="10.00">ngen::hydrofabric::</text>
-<text text-anchor="start" x="14.62" y="-467.25" font-family="Helvetica,sans-Serif" font-size="10.00">HydrofabricReader</text>
-<text text-anchor="start" x="53.25" y="-452" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
-<text text-anchor="start" x="4" y="-436.75" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-436.75" font-family="Helvetica,sans-Serif" font-size="10.00">~HydrofabricReader()</text>
-<text text-anchor="start" x="4" y="-421.5" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-421.5" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
-<text text-anchor="start" x="4" y="-406.25" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-406.25" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
-<polygon fill="#666666" stroke="#666666" points="0,-463.5 0,-463.5 109.5,-463.5 109.5,-463.5 0,-463.5"/>
-<polygon fill="#666666" stroke="#666666" points="0,-448.25 0,-448.25 109.5,-448.25 109.5,-448.25 0,-448.25"/>
-<polygon fill="none" stroke="#666666" points="0,-400.5 0,-492 109.5,-492 109.5,-400.5 0,-400.5"/>
+<polygon fill="white" stroke="none" points="109.5,-499.62 0,-499.62 0,-392.88 109.5,-392.88 109.5,-499.62"/>
+<text text-anchor="start" x="14.62" y="-486.12" font-family="Helvetica,sans-Serif" font-size="10.00">ngen::hydrofabric::</text>
+<text text-anchor="start" x="14.62" y="-474.88" font-family="Helvetica,sans-Serif" font-size="10.00">HydrofabricReader</text>
+<text text-anchor="start" x="53.25" y="-459.62" font-family="Helvetica,sans-Serif" font-size="10.00"> </text>
+<text text-anchor="start" x="4" y="-444.38" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-444.38" font-family="Helvetica,sans-Serif" font-size="10.00">~HydrofabricReader()</text>
+<text text-anchor="start" x="4" y="-429.12" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-429.12" font-family="Helvetica,sans-Serif" font-size="10.00">version()</text>
+<text text-anchor="start" x="4" y="-413.88" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-413.88" font-family="Helvetica,sans-Serif" font-size="10.00">read_divides()</text>
+<text text-anchor="start" x="4" y="-398.62" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-398.62" font-family="Helvetica,sans-Serif" font-size="10.00">read_nexus()</text>
+<polygon fill="#666666" stroke="#666666" points="0,-471.12 0,-471.12 109.5,-471.12 109.5,-471.12 0,-471.12"/>
+<polygon fill="#666666" stroke="#666666" points="0,-455.88 0,-455.88 109.5,-455.88 109.5,-455.88 0,-455.88"/>
+<polygon fill="none" stroke="#666666" points="0,-392.88 0,-499.62 109.5,-499.62 109.5,-392.88 0,-392.88"/>
 </a>
 </g>
 </g>
@@ -96,8 +98,8 @@
 <g id="edge2_Node000002_Node000003" class="edge">
 <title>Node3&#45;&gt;Node2</title>
 <g id="a_edge2_Node000002_Node000003"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M66.25,-389.57C70.49,-369.06 75.4,-345.27 80.11,-322.49"/>
-<polygon fill="none" stroke="#63b8ff" points="62.88,-388.61 64.28,-399.12 69.73,-390.03 62.88,-388.61"/>
+<path fill="none" stroke="#63b8ff" d="M67.8,-382.1C71.66,-363.38 75.97,-342.51 80.12,-322.43"/>
+<polygon fill="none" stroke="#63b8ff" points="64.42,-381.16 65.82,-391.66 71.27,-382.58 64.42,-381.16"/>
 </a>
 </g>
 </g>

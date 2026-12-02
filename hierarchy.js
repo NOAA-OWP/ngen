@@ -1,5 +1,6 @@
 var hierarchy =
 [
+    [ "anonymous_namespace{attribute_join.cpp}::FeatureIndex", "structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html", null ],
     [ "anonymous_namespace{Formulation_Manager.cpp}::DirectoryCloser", "structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer.html", null ],
     [ "AORC_data", "struct_a_o_r_c__data.html", null ],
     [ "Bmi", "struct_bmi.html", null ],
@@ -98,6 +99,7 @@ var hierarchy =
       [ "Network_Test1", "class_network___test1.html", null ],
       [ "Network_Test2", "class_network___test2.html", null ]
     ] ],
+    [ "ngen::geopackage::AttributeJoinSpec", "structngen_1_1geopackage_1_1_attribute_join_spec.html", null ],
     [ "ngen::geopackage::GeoPackageReader", "classngen_1_1geopackage_1_1_geo_package_reader.html", null ],
     [ "ngen::geopackage::wkb", "structngen_1_1geopackage_1_1wkb.html", null ],
     [ "ngen::geopackage::wkb::wgs84", "structngen_1_1geopackage_1_1wkb_1_1wgs84.html", null ],

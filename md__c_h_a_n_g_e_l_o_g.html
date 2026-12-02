@@ -111,6 +111,7 @@ Added</h3>
 <li>Initial hydrofabric v4.0 support, alongside the existing v2.2 and v4.0beta1 schemas.</li>
 <li>A <code>HydrofabricReader</code> abstraction covering both supported hydrofabric formats, with GeoJSON and GeoPackage implementations selected by <code>make_hydrofabric_reader()</code>. Both drivers now obtain their catchment and nexus features through it instead of dispatching on the file extension themselves.</li>
 <li>Automatic partitioning under MPI. Given no partition config path, or <code>--auto-partition</code> in its place, <code>ngen</code> partitions the hydrofabric itself during initialization: rank 0 reads which nexus each divide drains to, assigns each nexus and every catchment that drains to it to one rank, balancing the ranks' loads, and sends each rank its part. No partition file or separate partitioning step is needed. See <a href="doc/DISTRIBUTED_PROCESSING.md#automatic-partitioning">Distributed Processing</a>.</li>
+<li>An optional <code>auxiliary_hydrofabric_attributes</code> realization config key, declaring GeoPackage attribute tables whose columns are joined onto the catchments at startup so <code>model_params</code> can read them like divides-layer properties. See <a href="doc/REALIZATION_CONFIGURATION.md#auxiliary_hydrofabric_attributes">Realization Configuration</a>.</li>
 </ul>
 <h3><a class="anchor" id="autotoc_md50"></a>
 Changed</h3>
@@ -150,7 +151,7 @@ Fixed</h3>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Wed Nov 25 2026 20:31:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 2 2026 16:33:25 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

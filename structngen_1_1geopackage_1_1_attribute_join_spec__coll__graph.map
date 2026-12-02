@@ -1,0 +1,7 @@
+<map id="ngen::geopackage::AttributeJoinSpec" name="ngen::geopackage::AttributeJoinSpec">
+<area shape="rect" id="Node000001" title="One table to join: its rows are keyed to feature identifiers, and its columns are published onto the ..." alt="" coords="5,310,175,392"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="57,136,124,202"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="93,202,93,293,88,293,88,202"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="34,5,146,87"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="93,101,93,136,88,136,88,101"/>
+</map>

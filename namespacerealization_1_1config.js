@@ -28,6 +28,7 @@ var namespacerealization_1_1config =
     [ "pattern_substitution", "namespacerealization_1_1config.html#a1b516d511ddcadf17b8dfed83654a941", null ],
     [ "rank_output_root", "namespacerealization_1_1config.html#aab9f0b64835b2616f72d5eb4117543d2", null ],
     [ "to_key_string", "namespacerealization_1_1config.html#af59178b2a7d2cc3ee2f2bbbac7b2c07a", null ],
+    [ "AUX_ATTRIBUTES_CONFIG_KEY", "namespacerealization_1_1config.html#adedffa392b2904650fb7c4ed72083763", null ],
     [ "DEFAULT_AGGREGATED_FILENAME", "namespacerealization_1_1config.html#ad2b7486f4da23f8b6c7e7c140b882853", null ],
     [ "LEGACY_DISABLE_CATCHMENT_KEY", "namespacerealization_1_1config.html#a77d11909bf8a870e68199dd700c29b67", null ],
     [ "LEGACY_OUTPUT_ROOT_KEY", "namespacerealization_1_1config.html#aa62ced51c5055676f21301e815749911", null ],

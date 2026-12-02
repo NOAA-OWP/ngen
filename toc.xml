@@ -384,98 +384,110 @@
         <topic label="per_formulation_nexus_files" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md323"/>
         <topic label="catchments" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md324"/>
         <topic label="routing" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md325"/>
+        <topic label="auxiliary_hydrofabric_attributes" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md326"/>
       </topic>
-      <topic label="Examples of Top-Level Structure" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md326"/>
+      <topic label="Examples of Top-Level Structure" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md327"/>
     </topic>
-    <topic label="The Global Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md327"/>
-    <topic label="The Time Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md328"/>
-    <topic label="Individual Catchments" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md329"/>
-    <topic label="The Routing Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md330"/>
-    <topic label="A Full Example" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md331"/>
-    <topic label="A Note on BMI Models" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md332"/>
+    <topic label="The Global Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md328"/>
+    <topic label="The Time Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md329"/>
+    <topic label="Individual Catchments" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md330"/>
+    <topic label="The Routing Section" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md331"/>
+    <topic label="A Full Example" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md332"/>
+    <topic label="A Note on BMI Models" href="md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md333"/>
   </topic>
   <topic label="&lt;a href=&quot;https://docs.opengeospatial.org/is/14-111r6/14-111r6.html&quot; &gt;HY_Features&lt;/a&gt;" href="md_doc_2references.html">
-    <topic label="BMI" href="md_doc_2references.html#autotoc_md334"/>
-    <topic label="Formulations" href="md_doc_2references.html#autotoc_md335"/>
-    <topic label="HYMOD" href="md_doc_2references.html#autotoc_md336"/>
-    <topic label="T-shirt" href="md_doc_2references.html#autotoc_md337"/>
-    <topic label="GIUH" href="md_doc_2references.html#autotoc_md338">
-      <topic label="Modeling References" href="md_doc_2references.html#autotoc_md339"/>
+    <topic label="BMI" href="md_doc_2references.html#autotoc_md335"/>
+    <topic label="Formulations" href="md_doc_2references.html#autotoc_md336"/>
+    <topic label="HYMOD" href="md_doc_2references.html#autotoc_md337"/>
+    <topic label="T-shirt" href="md_doc_2references.html#autotoc_md338"/>
+    <topic label="GIUH" href="md_doc_2references.html#autotoc_md339">
+      <topic label="Modeling References" href="md_doc_2references.html#autotoc_md340"/>
     </topic>
   </topic>
   <topic label="Release Management" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html">
-    <topic label="The Release Process" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md341">
-      <topic label="TL;DR" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md342"/>
-      <topic label="Process Steps" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md343"/>
+    <topic label="The Release Process" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md342">
+      <topic label="TL;DR" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md343"/>
+      <topic label="Process Steps" href="md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md344"/>
     </topic>
   </topic>
   <topic label="Output Variable Units from Running Model Engine" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html">
-    <topic label="Summary" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md345"/>
-    <topic label="CFE Model" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md346"/>
-    <topic label="PET Model" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md347"/>
-    <topic label="Noah OWP Modular" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md348"/>
-    <topic label="Topmodel" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md349"/>
+    <topic label="Summary" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md346"/>
+    <topic label="CFE Model" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md347"/>
+    <topic label="PET Model" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md348"/>
+    <topic label="Noah OWP Modular" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md349"/>
+    <topic label="Topmodel" href="md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md350"/>
   </topic>
   <topic label="Installation instructions" href="md__i_n_s_t_a_l_l.html">
-    <topic label="Building and running with docker:" href="md__i_n_s_t_a_l_l.html#autotoc_md352"/>
-    <topic label="Building manually:" href="md__i_n_s_t_a_l_l.html#autotoc_md353"/>
+    <topic label="Building and running with docker:" href="md__i_n_s_t_a_l_l.html#autotoc_md353"/>
+    <topic label="Building manually:" href="md__i_n_s_t_a_l_l.html#autotoc_md354"/>
   </topic>
   <topic label="Guidance on How to Contribute" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html">
-    <topic label="Using the Issue Tracker" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md356"/>
-    <topic label="Changing the Code-Base" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md357">
-      <topic label="Summary" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md358"/>
-      <topic label="Getting Started" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md359">
-        <topic label="Optional: Git Hooks" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md360"/>
+    <topic label="Using the Issue Tracker" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md357"/>
+    <topic label="Changing the Code-Base" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md358">
+      <topic label="Summary" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md359"/>
+      <topic label="Getting Started" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md360">
+        <topic label="Optional: Git Hooks" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md361"/>
       </topic>
-      <topic label="Developing Changes" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md361">
-        <topic label="Work in a Dedicated Branch" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md362"/>
-        <topic label="Pushing Incremental Commits" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md363"/>
-        <topic label="Submitting Pull Requests" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md364">
-          <topic label="Guidelines for Pull Requests" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md365"/>
-          <topic label="PR Review and Requested Revisions" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md366"/>
+      <topic label="Developing Changes" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md362">
+        <topic label="Work in a Dedicated Branch" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md363"/>
+        <topic label="Pushing Incremental Commits" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md364"/>
+        <topic label="Submitting Pull Requests" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md365">
+          <topic label="Guidelines for Pull Requests" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md366"/>
+          <topic label="PR Review and Requested Revisions" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md367"/>
         </topic>
       </topic>
-      <topic label="Keeping Forks Up to Date" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md367">
-        <topic label="A Rebase Strategy" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md368"/>
-        <topic label="Getting Remote Changes" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md369">
-          <topic label="For production Too" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md370"/>
+      <topic label="Keeping Forks Up to Date" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md368">
+        <topic label="A Rebase Strategy" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md369"/>
+        <topic label="Getting Remote Changes" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md370">
+          <topic label="For production Too" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md371"/>
         </topic>
-        <topic label="Rebasing Development Branches" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md371">
-          <topic label="Interactive Rebasing" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md372"/>
+        <topic label="Rebasing Development Branches" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md372">
+          <topic label="Interactive Rebasing" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md373"/>
         </topic>
-        <topic label="Fixing Diverging Development Branches" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md373"/>
+        <topic label="Fixing Diverging Development Branches" href="md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md374"/>
       </topic>
     </topic>
   </topic>
   <topic label="Disclaimer" href="md__t_e_r_m_s.html">
-      <topic label="Other Information" href="md__t_e_r_m_s.html#autotoc_md375"/>
-    <topic label="Exceptions" href="md__t_e_r_m_s.html#autotoc_md376"/>
+      <topic label="Other Information" href="md__t_e_r_m_s.html#autotoc_md376"/>
+    <topic label="Exceptions" href="md__t_e_r_m_s.html#autotoc_md377"/>
   </topic>
   <topic label="Testing" href="md_test_2_r_e_a_d_m_e.html">
-    <topic label="Testing Frameworks" href="md_test_2_r_e_a_d_m_e.html#autotoc_md378">
-      <topic label="Google Test" href="md_test_2_r_e_a_d_m_e.html#autotoc_md379">
-        <topic label="(Re)generating CMake Project Buildsystem" href="md_test_2_r_e_a_d_m_e.html#autotoc_md380"/>
+    <topic label="Testing Frameworks" href="md_test_2_r_e_a_d_m_e.html#autotoc_md379">
+      <topic label="Google Test" href="md_test_2_r_e_a_d_m_e.html#autotoc_md380">
+        <topic label="(Re)generating CMake Project Buildsystem" href="md_test_2_r_e_a_d_m_e.html#autotoc_md381"/>
       </topic>
     </topic>
-    <topic label="Executing Automated Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md381">
-      <topic label="C++ Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md382">
-        <topic label="Test Targets and Executables" href="md_test_2_r_e_a_d_m_e.html#autotoc_md383"/>
+    <topic label="Executing Automated Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md382">
+      <topic label="C++ Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md383">
+        <topic label="Test Targets and Executables" href="md_test_2_r_e_a_d_m_e.html#autotoc_md384"/>
       </topic>
     </topic>
-    <topic label="Creating New Automated Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md384">
-      <topic label="Adding Tests to CMake Builds" href="md_test_2_r_e_a_d_m_e.html#autotoc_md385"/>
-      <topic label="Test Creation Rules of Thumb" href="md_test_2_r_e_a_d_m_e.html#autotoc_md386">
-          <topic label="Test Work Before Push or PR" href="md_test_2_r_e_a_d_m_e.html#autotoc_md387"/>
-          <topic label="Separate Test Types in Separate Files" href="md_test_2_r_e_a_d_m_e.html#autotoc_md388"/>
-          <topic label="Use Analogous Names" href="md_test_2_r_e_a_d_m_e.html#autotoc_md389"/>
-          <topic label="Use Analogous Paths" href="md_test_2_r_e_a_d_m_e.html#autotoc_md390"/>
-          <topic label="Keep Unit Test Assertions to a Minimum" href="md_test_2_r_e_a_d_m_e.html#autotoc_md391"/>
+    <topic label="Creating New Automated Tests" href="md_test_2_r_e_a_d_m_e.html#autotoc_md385">
+      <topic label="Adding Tests to CMake Builds" href="md_test_2_r_e_a_d_m_e.html#autotoc_md386"/>
+      <topic label="Test Creation Rules of Thumb" href="md_test_2_r_e_a_d_m_e.html#autotoc_md387">
+          <topic label="Test Work Before Push or PR" href="md_test_2_r_e_a_d_m_e.html#autotoc_md388"/>
+          <topic label="Separate Test Types in Separate Files" href="md_test_2_r_e_a_d_m_e.html#autotoc_md389"/>
+          <topic label="Use Analogous Names" href="md_test_2_r_e_a_d_m_e.html#autotoc_md390"/>
+          <topic label="Use Analogous Paths" href="md_test_2_r_e_a_d_m_e.html#autotoc_md391"/>
+          <topic label="Keep Unit Test Assertions to a Minimum" href="md_test_2_r_e_a_d_m_e.html#autotoc_md392"/>
       </topic>
     </topic>
   </topic>
   <topic label="Todo List" href="todo.html"/>
   <topic label="Namespaces" href="namespaces.html">
     <topic label="Namespace List" href="namespaces.html">
+      <topic label="anonymous_namespace{attribute_join.cpp}" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html">
+        <topic label="FeatureIndex" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html">
+          <topic label="FeatureIndex" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#a3ba14c401d588bdadd798d5797e4f224"/>
+          <topic label="features_by_id" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#ad6452ecb747ce2e124ce7838c67418f1"/>
+          <topic label="ids" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#ae410edf9b3b66b93f24ab5d0360c5a12"/>
+        </topic>
+        <topic label="is_convertible_type" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a6013bc8c16a60bd0baf387854cb7dae3"/>
+        <topic label="join_indexed" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a7cc4bb9d7054b527d35eaadfb29afd84"/>
+        <topic label="open_for_table" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a8bd8c68bdcaeebd6a362861584201b98"/>
+        <topic label="MAX_UNMATCHED_NAMED" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html#a4e7aecd7232e3d9320d29f8de97b962b"/>
+      </topic>
       <topic label="anonymous_namespace{CatchmentCsvOutputMgr.cpp}" href="namespaceanonymous__namespace_02_catchment_csv_output_mgr_8cpp_03.html">
         <topic label="catchment_output_header_line" href="namespaceanonymous__namespace_02_catchment_csv_output_mgr_8cpp_03.html#abf2bbb4a9c210d4d01ab561bfae4095d"/>
         <topic label="join_columns" href="namespaceanonymous__namespace_02_catchment_csv_output_mgr_8cpp_03.html#a1a3199fb29befeec9dc01bd22785dd8e"/>
@@ -490,6 +502,9 @@
         <topic label="create_file_pattern_matcher" href="namespaceanonymous__namespace_02_formulation___manager_8cpp_03.html#a5012c68a8c6f5498e2085bffc2bf739d"/>
         <topic label="is_regular_file_or_symlink_target" href="namespaceanonymous__namespace_02_formulation___manager_8cpp_03.html#a67212e600b60e38ecf3245b6dc3e529f"/>
         <topic label="open_directory" href="namespaceanonymous__namespace_02_formulation___manager_8cpp_03.html#abdaf7efa11f059a9a6e7aa3cd6105773"/>
+      </topic>
+      <topic label="anonymous_namespace{GeoPackageReader.cpp}" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html">
+        <topic label="quote_identifier" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html#a1919d768129bf8da4670aa5c81e7a94b"/>
       </topic>
       <topic label="bmi" href="namespacebmi.html">
         <topic label="Bmi" href="classbmi_1_1_bmi.html">
@@ -2154,6 +2169,14 @@
       </topic>
       <topic label="ngen" href="namespacengen.html">
         <topic label="geopackage" href="namespacengen_1_1geopackage.html">
+          <topic label="AttributeJoinSpec" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">
+            <topic label="prefix" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a62e896634e73bdd198281ae4f29bb95e"/>
+            <topic label="alias" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a7cb9bbed215b47d6e864654d4118f5f4"/>
+            <topic label="file" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a49207d1f554b3cf05a4185be11a393e7"/>
+            <topic label="key_column" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a03c91457f81af85bb74539c59b17d37e"/>
+            <topic label="required" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#aa75b69466c1504f36f89620a234ece73"/>
+            <topic label="table" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a098b0e361eadae9e8be0ff0fad5cf2b7"/>
+          </topic>
           <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html">
             <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a7a52adbb77bf40128d5cd43f68b8c7c2"/>
             <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a059c80a3a0d83fc6531af2540e93fae4"/>
@@ -2207,8 +2230,11 @@
           <topic label="build_feature" href="namespacengen_1_1geopackage.html#a230d729bb95c95e75dadffd2144d4b18"/>
           <topic label="build_geometry" href="namespacengen_1_1geopackage.html#a8d202ec339efee024c4ebe82cd46c1bd"/>
           <topic label="build_properties" href="namespacengen_1_1geopackage.html#a67b01588a1bf9eb4b1d44b839f487dc8"/>
-          <topic label="check_table_name" href="namespacengen_1_1geopackage.html#aad20f17d8c54ffc01c90ce597b8b3a1c"/>
+          <topic label="get_property" href="namespacengen_1_1geopackage.html#ada9e086665f124d573948b484dbee0f1"/>
+          <topic label="join_all" href="namespacengen_1_1geopackage.html#a53e66b6bed4dd0e68f452552a5dcfa57"/>
+          <topic label="join_attributes" href="namespacengen_1_1geopackage.html#af384abf33591b6ef5be268e2e2b3acf3"/>
           <topic label="make_reader" href="namespacengen_1_1geopackage.html#a4339bccfe0e13ecc82b29365989fcf78"/>
+          <topic label="quote_table_name" href="namespacengen_1_1geopackage.html#a9ca52c9f74af2e31a0418f52eaa0d572"/>
           <topic label="throw_if_not_type" href="namespacengen_1_1geopackage.html#ac6ff506ab9f5211854c9bc68bfaa2135"/>
         </topic>
         <topic label="hydrofabric" href="namespacengen_1_1hydrofabric.html">
@@ -2236,7 +2262,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -2245,6 +2271,7 @@
             <topic label="GeoJSONHydrofabricReader" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a31fb49e4ec17f2d5641b370bbc966db2"/>
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a3ab33714f8c2d7abaab73b5647daaf31"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a58c30460edc720aabc697a6d72aead61"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a4e0d9d04e68827f777ad1921cfcb0fa8"/>
             <topic label="divides_path_" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#ac28f045aa951fa6af98d4c7aa4d2ea04"/>
             <topic label="nexus_path_" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#aae74f976b37dfc52ef902424064a2c21"/>
           </topic>
@@ -2256,7 +2283,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -2265,6 +2292,7 @@
             <topic label="~HydrofabricReader" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ab1bf01c640bab93247be07bd758eb33c"/>
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ab2e313f10f924a085fce7a2a106ed75f"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ad00abdb697f022c9ff7ac8c39654cd4e"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#a8689d0e183164e28db52ce1352a1c930"/>
           </topic>
           <topic label="V2_2GeoPackageHydrofabricReader" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html">
             <topic label="V2_2GeoPackageHydrofabricReader" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a68e94b2cffa4d531f52c5ec41fb714da"/>
@@ -2274,7 +2302,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -2288,7 +2316,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#aca07810b68ecafc328b53c860d400198"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divide_toid_lookup_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a63c2a9b7e2f74ea80f1036980c4637f6"/>
             <topic label="divide_toid_lookup_built_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a26859db2f291611c45e1f5fd17e89e57"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
@@ -2304,7 +2332,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -2755,6 +2783,7 @@
           <topic label="pattern_substitution" href="namespacerealization_1_1config.html#a1b516d511ddcadf17b8dfed83654a941"/>
           <topic label="rank_output_root" href="namespacerealization_1_1config.html#aab9f0b64835b2616f72d5eb4117543d2"/>
           <topic label="to_key_string" href="namespacerealization_1_1config.html#af59178b2a7d2cc3ee2f2bbbac7b2c07a"/>
+          <topic label="AUX_ATTRIBUTES_CONFIG_KEY" href="namespacerealization_1_1config.html#adedffa392b2904650fb7c4ed72083763"/>
           <topic label="DEFAULT_AGGREGATED_FILENAME" href="namespacerealization_1_1config.html#ad2b7486f4da23f8b6c7e7c140b882853"/>
           <topic label="LEGACY_DISABLE_CATCHMENT_KEY" href="namespacerealization_1_1config.html#a77d11909bf8a870e68199dd700c29b67"/>
           <topic label="LEGACY_OUTPUT_ROOT_KEY" href="namespacerealization_1_1config.html#aa62ced51c5055676f21301e815749911"/>
@@ -3474,6 +3503,7 @@
         <topic label="n" href="namespacemembers_n.html"/>
         <topic label="o" href="namespacemembers_o.html"/>
         <topic label="p" href="namespacemembers_p.html"/>
+        <topic label="q" href="namespacemembers_q.html"/>
         <topic label="r" href="namespacemembers_r.html"/>
         <topic label="s" href="namespacemembers_s.html"/>
         <topic label="t" href="namespacemembers_t.html"/>
@@ -3490,6 +3520,13 @@
   </topic>
   <topic label="Classes" href="annotated.html">
     <topic label="Class List" href="annotated.html">
+      <topic label="anonymous_namespace{attribute_join.cpp}" href="namespaceanonymous__namespace_02attribute__join_8cpp_03.html">
+        <topic label="FeatureIndex" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html">
+          <topic label="FeatureIndex" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#a3ba14c401d588bdadd798d5797e4f224"/>
+          <topic label="features_by_id" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#ad6452ecb747ce2e124ce7838c67418f1"/>
+          <topic label="ids" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html#ae410edf9b3b66b93f24ab5d0360c5a12"/>
+        </topic>
+      </topic>
       <topic label="anonymous_namespace{Formulation_Manager.cpp}" href="namespaceanonymous__namespace_02_formulation___manager_8cpp_03.html">
         <topic label="DirectoryCloser" href="structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer.html">
           <topic label="operator()" href="structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer.html#a200dc5765c870a7b4cbde49654564e07"/>
@@ -4884,6 +4921,14 @@
       </topic>
       <topic label="ngen" href="namespacengen.html">
         <topic label="geopackage" href="namespacengen_1_1geopackage.html">
+          <topic label="AttributeJoinSpec" href="structngen_1_1geopackage_1_1_attribute_join_spec.html">
+            <topic label="prefix" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a62e896634e73bdd198281ae4f29bb95e"/>
+            <topic label="alias" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a7cb9bbed215b47d6e864654d4118f5f4"/>
+            <topic label="file" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a49207d1f554b3cf05a4185be11a393e7"/>
+            <topic label="key_column" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a03c91457f81af85bb74539c59b17d37e"/>
+            <topic label="required" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#aa75b69466c1504f36f89620a234ece73"/>
+            <topic label="table" href="structngen_1_1geopackage_1_1_attribute_join_spec.html#a098b0e361eadae9e8be0ff0fad5cf2b7"/>
+          </topic>
           <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html">
             <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a7a52adbb77bf40128d5cd43f68b8c7c2"/>
             <topic label="GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html#a059c80a3a0d83fc6531af2540e93fae4"/>
@@ -4940,7 +4985,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -4949,6 +4994,7 @@
             <topic label="GeoJSONHydrofabricReader" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a31fb49e4ec17f2d5641b370bbc966db2"/>
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a3ab33714f8c2d7abaab73b5647daaf31"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a58c30460edc720aabc697a6d72aead61"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#a4e0d9d04e68827f777ad1921cfcb0fa8"/>
             <topic label="divides_path_" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#ac28f045aa951fa6af98d4c7aa4d2ea04"/>
             <topic label="nexus_path_" href="classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#aae74f976b37dfc52ef902424064a2c21"/>
           </topic>
@@ -4960,7 +5006,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -4969,6 +5015,7 @@
             <topic label="~HydrofabricReader" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ab1bf01c640bab93247be07bd758eb33c"/>
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ab2e313f10f924a085fce7a2a106ed75f"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#ad00abdb697f022c9ff7ac8c39654cd4e"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_hydrofabric_reader.html#a8689d0e183164e28db52ce1352a1c930"/>
           </topic>
           <topic label="V2_2GeoPackageHydrofabricReader" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html">
             <topic label="V2_2GeoPackageHydrofabricReader" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a68e94b2cffa4d531f52c5ec41fb714da"/>
@@ -4978,7 +5025,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_v2__2_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -4992,7 +5039,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#aca07810b68ecafc328b53c860d400198"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divide_toid_lookup_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a63c2a9b7e2f74ea80f1036980c4637f6"/>
             <topic label="divide_toid_lookup_built_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#a26859db2f291611c45e1f5fd17e89e57"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_beta1_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
@@ -5008,7 +5055,7 @@
             <topic label="read_divides" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3"/>
             <topic label="read_nexus" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5"/>
             <topic label="reader_for" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7"/>
-            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0"/>
+            <topic label="version" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f"/>
             <topic label="divides_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890"/>
             <topic label="nexus_reader_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181"/>
             <topic label="version_" href="classngen_1_1hydrofabric_1_1_v4__0_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d"/>
@@ -6871,6 +6918,7 @@
     </topic>
     <topic label="Class Index" href="classes.html"/>
     <topic label="Class Hierarchy" href="hierarchy.html">
+      <topic label="anonymous_namespace{attribute_join.cpp}::FeatureIndex" href="structanonymous__namespace_02attribute__join_8cpp_03_1_1_feature_index.html"/>
       <topic label="anonymous_namespace{Formulation_Manager.cpp}::DirectoryCloser" href="structanonymous__namespace_02_formulation___manager_8cpp_03_1_1_directory_closer.html"/>
       <topic label="AORC_data" href="struct_a_o_r_c__data.html"/>
       <topic label="Bmi" href="struct_bmi.html"/>
@@ -6969,6 +7017,7 @@
         <topic label="Network_Test1" href="class_network___test1.html"/>
         <topic label="Network_Test2" href="class_network___test2.html"/>
       </topic>
+      <topic label="ngen::geopackage::AttributeJoinSpec" href="structngen_1_1geopackage_1_1_attribute_join_spec.html"/>
       <topic label="ngen::geopackage::GeoPackageReader" href="classngen_1_1geopackage_1_1_geo_package_reader.html"/>
       <topic label="ngen::geopackage::wkb" href="structngen_1_1geopackage_1_1wkb.html"/>
       <topic label="ngen::geopackage::wkb::wgs84" href="structngen_1_1geopackage_1_1wkb_1_1wgs84.html"/>

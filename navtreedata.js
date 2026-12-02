@@ -390,87 +390,88 @@ var NAVTREE =
           [ "disable_catchment_output", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md322", null ],
           [ "per_formulation_nexus_files", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md323", null ],
           [ "catchments", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md324", null ],
-          [ "routing", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md325", null ]
+          [ "routing", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md325", null ],
+          [ "auxiliary_hydrofabric_attributes", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md326", null ]
         ] ],
-        [ "Examples of Top-Level Structure", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md326", null ]
+        [ "Examples of Top-Level Structure", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md327", null ]
       ] ],
-      [ "The Global Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md327", null ],
-      [ "The Time Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md328", null ],
-      [ "Individual Catchments", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md329", null ],
-      [ "The Routing Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md330", null ],
-      [ "A Full Example", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md331", null ],
-      [ "A Note on BMI Models", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md332", null ]
+      [ "The Global Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md328", null ],
+      [ "The Time Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md329", null ],
+      [ "Individual Catchments", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md330", null ],
+      [ "The Routing Section", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md331", null ],
+      [ "A Full Example", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md332", null ],
+      [ "A Note on BMI Models", "md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md333", null ]
     ] ],
     [ "<a href=\"https://docs.opengeospatial.org/is/14-111r6/14-111r6.html\" >HY_Features</a>", "md_doc_2references.html", [
-      [ "BMI", "md_doc_2references.html#autotoc_md334", null ],
-      [ "Formulations", "md_doc_2references.html#autotoc_md335", null ],
-      [ "HYMOD", "md_doc_2references.html#autotoc_md336", null ],
-      [ "T-shirt", "md_doc_2references.html#autotoc_md337", null ],
-      [ "GIUH", "md_doc_2references.html#autotoc_md338", [
-        [ "Modeling References", "md_doc_2references.html#autotoc_md339", null ]
+      [ "BMI", "md_doc_2references.html#autotoc_md335", null ],
+      [ "Formulations", "md_doc_2references.html#autotoc_md336", null ],
+      [ "HYMOD", "md_doc_2references.html#autotoc_md337", null ],
+      [ "T-shirt", "md_doc_2references.html#autotoc_md338", null ],
+      [ "GIUH", "md_doc_2references.html#autotoc_md339", [
+        [ "Modeling References", "md_doc_2references.html#autotoc_md340", null ]
       ] ]
     ] ],
     [ "Release Management", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html", [
-      [ "The Release Process", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md341", [
-        [ "TL;DR", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md342", null ],
-        [ "Process Steps", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md343", null ]
+      [ "The Release Process", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md342", [
+        [ "TL;DR", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md343", null ],
+        [ "Process Steps", "md_doc_2_r_e_l_e_a_s_e___m_a_n_a_g_e_m_e_n_t.html#autotoc_md344", null ]
       ] ]
     ] ],
     [ "Output Variable Units from Running Model Engine", "md_doc_2_u_n_i_t_s___i_n___next_gen.html", [
-      [ "Summary", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md345", null ],
-      [ "CFE Model", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md346", null ],
-      [ "PET Model", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md347", null ],
-      [ "Noah OWP Modular", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md348", null ],
-      [ "Topmodel", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md349", null ]
+      [ "Summary", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md346", null ],
+      [ "CFE Model", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md347", null ],
+      [ "PET Model", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md348", null ],
+      [ "Noah OWP Modular", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md349", null ],
+      [ "Topmodel", "md_doc_2_u_n_i_t_s___i_n___next_gen.html#autotoc_md350", null ]
     ] ],
     [ "Installation instructions", "md__i_n_s_t_a_l_l.html", [
-      [ "Building and running with docker:", "md__i_n_s_t_a_l_l.html#autotoc_md352", null ],
-      [ "Building manually:", "md__i_n_s_t_a_l_l.html#autotoc_md353", null ]
+      [ "Building and running with docker:", "md__i_n_s_t_a_l_l.html#autotoc_md353", null ],
+      [ "Building manually:", "md__i_n_s_t_a_l_l.html#autotoc_md354", null ]
     ] ],
     [ "Guidance on How to Contribute", "md__c_o_n_t_r_i_b_u_t_i_n_g.html", [
-      [ "Using the Issue Tracker", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md356", null ],
-      [ "Changing the Code-Base", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md357", [
-        [ "Summary", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md358", null ],
-        [ "Getting Started", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md359", [
-          [ "Optional: Git Hooks", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md360", null ]
+      [ "Using the Issue Tracker", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md357", null ],
+      [ "Changing the Code-Base", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md358", [
+        [ "Summary", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md359", null ],
+        [ "Getting Started", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md360", [
+          [ "Optional: Git Hooks", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md361", null ]
         ] ],
-        [ "Developing Changes", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md361", [
-          [ "Work in a Dedicated Branch", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md362", null ],
-          [ "Pushing Incremental Commits", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md363", null ],
-          [ "Submitting Pull Requests", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md364", [
-            [ "Guidelines for Pull Requests", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md365", null ],
-            [ "PR Review and Requested Revisions", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md366", null ]
+        [ "Developing Changes", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md362", [
+          [ "Work in a Dedicated Branch", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md363", null ],
+          [ "Pushing Incremental Commits", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md364", null ],
+          [ "Submitting Pull Requests", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md365", [
+            [ "Guidelines for Pull Requests", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md366", null ],
+            [ "PR Review and Requested Revisions", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md367", null ]
           ] ]
         ] ],
-        [ "Keeping Forks Up to Date", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md367", [
-          [ "A Rebase Strategy", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md368", null ],
-          [ "Getting Remote Changes", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md369", [
-            [ "For production Too", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md370", null ]
+        [ "Keeping Forks Up to Date", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md368", [
+          [ "A Rebase Strategy", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md369", null ],
+          [ "Getting Remote Changes", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md370", [
+            [ "For production Too", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md371", null ]
           ] ],
-          [ "Rebasing Development Branches", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md371", [
-            [ "Interactive Rebasing", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md372", null ]
+          [ "Rebasing Development Branches", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md372", [
+            [ "Interactive Rebasing", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md373", null ]
           ] ],
-          [ "Fixing Diverging Development Branches", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md373", null ]
+          [ "Fixing Diverging Development Branches", "md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md374", null ]
         ] ]
       ] ]
     ] ],
     [ "Disclaimer", "md__t_e_r_m_s.html", [
-      [ "Exceptions", "md__t_e_r_m_s.html#autotoc_md376", null ]
+      [ "Exceptions", "md__t_e_r_m_s.html#autotoc_md377", null ]
     ] ],
     [ "Testing", "md_test_2_r_e_a_d_m_e.html", [
-      [ "Testing Frameworks", "md_test_2_r_e_a_d_m_e.html#autotoc_md378", [
-        [ "Google Test", "md_test_2_r_e_a_d_m_e.html#autotoc_md379", [
-          [ "(Re)generating CMake Project Buildsystem", "md_test_2_r_e_a_d_m_e.html#autotoc_md380", null ]
+      [ "Testing Frameworks", "md_test_2_r_e_a_d_m_e.html#autotoc_md379", [
+        [ "Google Test", "md_test_2_r_e_a_d_m_e.html#autotoc_md380", [
+          [ "(Re)generating CMake Project Buildsystem", "md_test_2_r_e_a_d_m_e.html#autotoc_md381", null ]
         ] ]
       ] ],
-      [ "Executing Automated Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md381", [
-        [ "C++ Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md382", [
-          [ "Test Targets and Executables", "md_test_2_r_e_a_d_m_e.html#autotoc_md383", null ]
+      [ "Executing Automated Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md382", [
+        [ "C++ Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md383", [
+          [ "Test Targets and Executables", "md_test_2_r_e_a_d_m_e.html#autotoc_md384", null ]
         ] ]
       ] ],
-      [ "Creating New Automated Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md384", [
-        [ "Adding Tests to CMake Builds", "md_test_2_r_e_a_d_m_e.html#autotoc_md385", null ],
-        [ "Test Creation Rules of Thumb", "md_test_2_r_e_a_d_m_e.html#autotoc_md386", null ]
+      [ "Creating New Automated Tests", "md_test_2_r_e_a_d_m_e.html#autotoc_md385", [
+        [ "Adding Tests to CMake Builds", "md_test_2_r_e_a_d_m_e.html#autotoc_md386", null ],
+        [ "Test Creation Rules of Thumb", "md_test_2_r_e_a_d_m_e.html#autotoc_md387", null ]
       ] ]
     ] ],
     [ "Todo List", "todo.html", null ],
@@ -517,19 +518,19 @@ var NAVTREEINDEX =
 "classmodels_1_1bmi_1_1_bmi___c___adapter.html#a2d15cade3652d580838f0b74c8e0f5ba",
 "classmodels_1_1bmi_1_1_bmi___cpp___adapter.html#aaa7231e53236d33b6fdcd0115593a895",
 "classmultithreading_1_1per__thread.html#ae922b2a6965b55860613eb2514f3d3dc",
-"classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#abc077c82c85f7fa1fe6574826167e544",
-"classngen_1_1sqlite_1_1database.html#aacd197f5b23451791e7f6ea9b882f4b7",
-"classrealization_1_1_bmi___cpp___formulation.html#a1efc460f907baec4e2b1d59639c14d9b",
-"classrealization_1_1_bmi___formulation.html#a93fab1a9af5c9d1917219528bec89894",
-"classrealization_1_1_bmi___module___formulation.html#ad20a0abc6e06c670c587d7292494d96b",
-"classrealization_1_1_bmi___var___details.html#ae233bc01243910c9893890b3ca68a3f9",
-"functions_b.html",
-"md_doc_2_d_e_p_e_n_d_e_n_c_i_e_s.html#autotoc_md185",
-"namespacegeojson.html#a9c216b34a0daddc5c999f512e06125ed",
-"namespacengen_1_1geopackage.html#afd11eef2894e7e6e837c5f7ff4d3286a",
-"struct_grid_data_selector.html#ae08b218bb235955417417fbf9113f158",
-"structngen_1_1_layer_description.html#a4ce3bc73676b15cc43b07c81277b48d6",
-"structrealization_1_1config_1_1_layer.html#a4f13c6328c7fbff19f3fe0a7ddfa37a5"
+"classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a90796e6a3cb59b959ea08ee3f6917c25",
+"classngen_1_1sqlite_1_1database.html#a976cc3428e57a24a166d7827677fa3f2",
+"classrealization_1_1_bmi___cpp___formulation.html#a1a20278de5cf4688c31c4ffff1e97f74",
+"classrealization_1_1_bmi___formulation.html#a8c55fdbb6c7878bbea0d05ab2aaa8b39",
+"classrealization_1_1_bmi___module___formulation.html#accff79d755091811e806fc3759d6539f",
+"classrealization_1_1_bmi___var___details.html#acd34ef1244f803325dfdb9509957cf3b",
+"functions.html",
+"md_doc_2_d_e_p_e_n_d_e_n_c_i_e_s.html#autotoc_md181",
+"namespacegeojson.html#a7ce671d085665611ba7c46214248a6f0",
+"namespacenetwork.html#adc2fe9c9362585aa39e89e4b76468f5a",
+"struct_grid_data_selector.html",
+"structmultithreading_1_1thread__key.html#a435c24ac9494766b2bce354aff2c5edc",
+"structrealization_1_1config_1_1_config.html#a29d482956c7e7e363b37ad9cbab7f72c"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';

@@ -1,3 +1,33 @@
 <map id="Graphical Class Hierarchy" name="Graphical Class Hierarchy">
-<area shape="rect" id="Node000000" href="$classngen_1_1geopackage_1_1_geo_package_reader.html" title="Reads feature collections out of the layers of a single GeoPackage." alt="" coords="5,5,212,46"/>
+<area shape="rect" id="Node000000" href="$class_network___test.html" title=" " alt="" coords="32,55,135,80"/>
+<area shape="rect" id="Node000001" href="$class_network___test1.html" title=" " alt="" coords="258,5,368,31"/>
+<area shape="poly" id="edge47_Node000000_Node000001" title=" " alt="" coords="150,51,257,27,258,33,151,56"/>
+<area shape="rect" id="Node000003" href="$class_network___test2.html" title=" " alt="" coords="258,55,368,80"/>
+<area shape="poly" id="edge48_Node000000_Node000003" title=" " alt="" coords="151,65,257,65,257,70,151,70"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="37,325,130,351"/>
+<area shape="poly" id="edge56_Node000004_Node000003" title=" " alt="" coords="88,309,102,261,125,202,160,141,182,113,208,89,231,76,257,69,258,74,233,81,211,94,186,117,165,144,130,204,107,263,93,311"/>
+<area shape="rect" id="Node000005" href="$class_feature_collection___test.html" title=" " alt="" coords="235,104,390,130"/>
+<area shape="poly" id="edge49_Node000004_Node000005" title=" " alt="" coords="92,310,108,271,133,224,166,178,208,139,233,126,236,130,211,143,170,181,138,227,113,273,97,312"/>
+<area shape="rect" id="Node000006" href="$class_feature___test.html" title=" " alt="" coords="264,153,362,179"/>
+<area shape="poly" id="edge50_Node000004_Node000006" title=" " alt="" coords="97,310,142,248,172,215,208,188,235,176,263,168,264,174,237,181,211,192,176,219,146,252,102,313"/>
+<area shape="rect" id="Node000007" href="$class_h_y___catchment_realization___test.html" title=" " alt="" coords="210,203,416,228"/>
+<area shape="poly" id="edge51_Node000004_Node000007" title=" " alt="" coords="107,312,152,273,208,237,236,226,238,231,211,242,155,278,110,316"/>
+<area shape="rect" id="Node000008" href="$class_h_y___features___attributes___test.html" title="Reading the hydrofabric attributes a catchment is realized from." alt="" coords="216,252,410,278"/>
+<area shape="poly" id="edge52_Node000004_Node000008" title=" " alt="" coords="128,316,209,286,247,276,249,281,210,291,130,321"/>
+<area shape="rect" id="Node000009" href="$class_j_s_o_n_geometry___test.html" title=" " alt="" coords="240,301,386,327"/>
+<area shape="poly" id="edge53_Node000004_Node000009" title=" " alt="" coords="145,329,239,319,239,324,145,334"/>
+<area shape="rect" id="Node000010" href="$class_j_s_o_n_property___test.html" title=" " alt="" coords="244,351,382,376"/>
+<area shape="poly" id="edge54_Node000004_Node000010" title=" " alt="" coords="146,342,243,353,243,358,145,348"/>
+<area shape="rect" id="Node000011" href="$class_multi_layer_parser_test.html" title=" " alt="" coords="240,400,386,426"/>
+<area shape="poly" id="edge55_Node000004_Node000011" title=" " alt="" coords="129,355,211,386,248,397,247,402,209,391,127,360"/>
+<area shape="rect" id="Node000012" href="$class_nexus___test.html" title=" " alt="" coords="267,449,358,475"/>
+<area shape="poly" id="edge57_Node000004_Node000012" title=" " alt="" coords="109,360,154,399,211,436,239,446,268,454,266,459,237,452,208,441,151,403,106,364"/>
+<area shape="rect" id="Node000013" href="$class_reservoir_kernel_test.html" title=" " alt="" coords="243,499,382,524"/>
+<area shape="poly" id="edge58_Node000004_Node000013" title=" " alt="" coords="101,363,145,425,176,458,211,485,244,499,242,504,208,490,172,462,141,429,97,366"/>
+<area shape="rect" id="Node000014" href="$class_reservoir_timeless_kernel_test.html" title=" " alt="" coords="217,548,409,574"/>
+<area shape="poly" id="edge59_Node000004_Node000014" title=" " alt="" coords="97,364,113,403,137,449,170,496,211,535,230,545,228,550,208,539,166,499,133,452,108,405,92,366"/>
+<area shape="rect" id="Node000015" href="$class_units_helper___test.html" title=" " alt="" coords="251,597,374,623"/>
+<area shape="poly" id="edge60_Node000004_Node000015" title=" " alt="" coords="93,366,107,414,130,473,164,533,186,561,211,584,230,595,251,602,250,607,228,600,208,588,182,564,160,536,125,475,102,415,88,367"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,5,162,31"/>
+<area shape="poly" id="edge61_Node000002_Node000001" title=" " alt="" coords="178,16,257,16,257,21,178,21"/>
 </map>

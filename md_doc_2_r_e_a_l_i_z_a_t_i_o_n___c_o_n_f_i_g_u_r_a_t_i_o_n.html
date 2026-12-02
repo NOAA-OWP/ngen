@@ -165,7 +165,61 @@ Optional Top-Level Keys</h2>
 <h3><a class="anchor" id="autotoc_md325"></a>
 <code>routing</code></h3>
 <p>The configuration may optionally contain a <code>routing</code> key with a subobject that defines the path to the t-route config file (<code>t_route_config_file_with_path</code>). It also optionally may contain a path to the t-route source code (<code>t_route_connection_path</code>), but this is reserved for advanced usage; generally, t-route should be installed as a package in the normal Python environment.</p>
-<h2><a class="anchor" id="autotoc_md326"></a>
+<h3><a class="anchor" id="autotoc_md326"></a>
+<code>auxiliary_hydrofabric_attributes</code></h3>
+<p>The configuration may optionally contain an <code>auxiliary_hydrofabric_attributes</code> key with a list of GeoPackage <em>attributes</em> tables whose columns are joined onto the catchment features before the formulations are built. Values that live outside the <code>divides</code> layer, such as regionalized parameters, then resolve for <code>model_params</code> entries with <code>"source": "hydrofabric"</code> like any other layer column.</p>
+<p>Each list entry is an object with the following fields:</p>
+<ul>
+<li><code>table</code> — name of the attributes table in the GeoPackage. <b>Required.</b></li>
+<li><code>alias</code> — short stand-in for the table name when namespacing the joined columns (default: none, i.e. the table name is used).</li>
+<li><code>file</code> — path to the GeoPackage holding <code>table</code> (default: the catchment data file given on the command line).</li>
+<li><code>key_column</code> — column whose values are matched against catchment feature ids (default: <code>divide_id</code>).</li>
+<li><code>required</code> — whether a catchment with no row in <code>table</code> is an error rather than a warning (default: <code>false</code>).</li>
+</ul>
+<p>Joined columns are namespaced: each non-key column of a matched row becomes the feature property <code>&lt;prefix&gt;.&lt;column&gt;</code>, where <code>&lt;prefix&gt;</code> is the entry's <code>alias</code> when declared and otherwise its <code>table</code> name, e.g. <code>donor.real_value</code>. That is what allows tables sharing column names to be joined together, so prefixes must be unique across entries; two entries resolving to the same prefix is a configuration error. A cell holding SQL <code>NULL</code>, or anything else that is not an integer, a real number or text, yields no property, rather than a stand-in valued one.</p>
+<p>Strictness is per entry. Catchments with no matching row are left without those properties and reported in a single <code>WARNING:</code> line on standard error per entry, naming the first few and counting the rest; a build configured with <code>-DNGEN_QUIET=ON</code> silences it along with every other warning. <code>required</code> set to <code>true</code> makes the same report a fatal error instead. Rows whose key matches no catchment are ignored silently, so a table covering an entire hydrofabric can be used with a subset run. A property missing from a catchment is not fatal downstream either: the <code>model_params</code> entry referencing it is reported as a skipped parameter, leaving the model's own default in place.</p>
+<p>Entries are applied in declared order, and only to the catchments being simulated, so under MPI each rank joins against its own partition's subset with no additional configuration.</p>
+<p>Because the join reads a GeoPackage, the following are errors:</p>
+<ul>
+<li>the GeoPackage to be read cannot be opened, whether because <code>file</code> names nothing readable or because what it names is not a database;</li>
+<li>the named <code>table</code>, or its <code>key_column</code>, does not exist in the GeoPackage being read;</li>
+<li><code>table</code> names one of SQLite's own internal tables (any name beginning <code>sqlite_</code>), which are not hydrofabric attributes;</li>
+<li><code>table</code> holds more than one row keyed to a catchment being simulated, since nothing in the table says which of them the catchment's value comes from;</li>
+<li>a joined column's <code>&lt;prefix&gt;.&lt;column&gt;</code> name is already a property of the catchment, whether it came from the hydrofabric layer or an earlier entry, since the joined value would otherwise be dropped without a word;</li>
+<li>an entry declares no <code>file</code> while the catchment data file given on the command line is not a GeoPackage (an entry that does declare a <code>file</code> is fine in that case, and can pull attributes from a GeoPackage alongside a GeoJSON fabric);</li>
+<li>the key is present at all in a build without SQLite support (i.e., built without <code>-DNGEN_WITH_SQLITE=ON</code>), rather than the declarations being silently ignored.</li>
+</ul>
+<p>A worked example, pairing a declaration with a <code>model_params</code> entry that consumes it:</p>
+<div class="fragment"><div class="line">{</div>
+<div class="line">    &quot;auxiliary_hydrofabric_attributes&quot;: [</div>
+<div class="line">        {</div>
+<div class="line">            &quot;table&quot;: &quot;divide-attributes-regionalized&quot;,</div>
+<div class="line">            &quot;alias&quot;: &quot;reg&quot;,</div>
+<div class="line">            &quot;file&quot;: &quot;./data/hydrofabric/regionalization.gpkg&quot;,</div>
+<div class="line">            &quot;key_column&quot;: &quot;divide_id&quot;,</div>
+<div class="line">            &quot;required&quot;: true</div>
+<div class="line">        }</div>
+<div class="line">    ],</div>
+<div class="line">    &quot;global&quot;: {</div>
+<div class="line">        &quot;formulations&quot;: [</div>
+<div class="line">            {</div>
+<div class="line">                &quot;name&quot;: &quot;bmi_c&quot;,</div>
+<div class="line">                &quot;params&quot;: {</div>
+<div class="line">                    &quot;model_type_name&quot;: &quot;bmi_c_cfe&quot;,</div>
+<div class="line">                    // ... remaining formulation params ...</div>
+<div class="line">                    &quot;model_params&quot;: {</div>
+<div class="line">                        // &quot;reg&quot; is the alias declared above, &quot;bexp&quot; a column of that table</div>
+<div class="line">                        &quot;b&quot;: { &quot;source&quot;: &quot;hydrofabric&quot;, &quot;from&quot;: &quot;reg.bexp&quot; },</div>
+<div class="line">                        // a column of the divides layer needs no prefix</div>
+<div class="line">                        &quot;areasqkm&quot;: { &quot;source&quot;: &quot;hydrofabric&quot;, &quot;from&quot;: &quot;area_sqkm&quot; }</div>
+<div class="line">                    }</div>
+<div class="line">                }</div>
+<div class="line">            }</div>
+<div class="line">        ]</div>
+<div class="line">    }</div>
+<div class="line">}</div>
+</div><!-- fragment --><p>See <a href="BMI_MODELS.md#optional-parameters"><code>model_params</code></a> for the general form of a dynamic model parameter.</p>
+<h2><a class="anchor" id="autotoc_md327"></a>
 Examples of Top-Level Structure</h2>
 <p>Note that these are not exhaustive examples.</p>
 <div class="fragment"><div class="line">{</div>
@@ -180,7 +234,7 @@ Examples of Top-Level Structure</h2>
 <div class="line">   &quot;output_root&quot;: &quot;/path/to/output/&quot;,</div>
 <div class="line">   &quot;per_formulation_nexus_files&quot;: true|false</div>
 <div class="line">} </div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md327"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md328"></a>
 The Global Section</h1>
 <p>The <code>global</code> key-value object must contain the following two object keys:</p><ul>
 <li><code>formulations</code><ul>
@@ -210,7 +264,7 @@ The Global Section</h1>
 <div class="line">      &quot;path&quot;: &quot;./data/forcing/&quot;</div>
 <div class="line">  }</div>
 <div class="line">},  </div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md328"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md329"></a>
 The Time Section</h1>
 <p>The <code>time</code> key-value object must contain the following three keys:</p><ul>
 <li><code>start_time</code><ul>
@@ -231,7 +285,7 @@ The Time Section</h1>
 <div class="line">    &quot;end_time&quot;: &quot;2015-12-30 23:00:00&quot;,</div>
 <div class="line">    &quot;output_interval&quot;: 3600</div>
 <div class="line">},</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md329"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md330"></a>
 Individual Catchments</h1>
 <p>The <code>catchments</code> key-value object must contain a list of all of the catchment object keys that will have defined formulations, and each catchment key will have the following format:</p><ul>
 <li><code>cat-</code><ul>
@@ -295,15 +349,15 @@ Individual Catchments</h1>
 <div class="line">        &quot;path&quot;: &quot;./data/forcing/cat-52_2015-12-01 00_00_00_2015-12-30 23_00_00.csv&quot;</div>
 <div class="line">      }</div>
 <div class="line">    },</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md330"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md331"></a>
 The Routing Section</h1>
 <div class="fragment"><div class="line">&quot;routing&quot;: {</div>
 <div class="line">    &quot;t_route_config_file_with_path&quot;: &quot;extern/t-route/test/input/yaml/ngen.yaml&quot;</div>
 <div class="line">}</div>
-</div><!-- fragment --><h1><a class="anchor" id="autotoc_md331"></a>
+</div><!-- fragment --><h1><a class="anchor" id="autotoc_md332"></a>
 A Full Example</h1>
 <p>An <a href="https://github.com/NOAA-OWP/ngen/blob/master/data/example_realization_config.json">example realization configuration</a>.</p>
-<h1><a class="anchor" id="autotoc_md332"></a>
+<h1><a class="anchor" id="autotoc_md333"></a>
 A Note on BMI Models</h1>
 <p>BMI is a commonly used model interface and formulation type used in ngen. <a href="https://github.com/NOAA-OWP/ngen/blob/master/doc/BMI_MODELS.md">BMI documenation</a> with an example <a href="https://github.com/NOAA-OWP/ngen/blob/master/data/example_realization_config_w_bmi_c__lin_mac.json">for both Linux and macOS realizations</a>. </p>
 </div></div><!-- contents -->
@@ -312,7 +366,7 @@ A Note on BMI Models</h1>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Wed Nov 25 2026 20:31:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 2 2026 16:33:25 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

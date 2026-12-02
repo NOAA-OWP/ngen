@@ -8,7 +8,7 @@ var classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader =
     [ "read_divides", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#ae50b9b6abc626c6dd40517c2e2c502d3", null ],
     [ "read_nexus", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a353a999187ff41107e6edc3e31fea0f5", null ],
     [ "reader_for", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a6c47b030262c7ba8e3a0b3c9e3e516e7", null ],
-    [ "version", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a7e05e59825052213179dbec8cf6c14b0", null ],
+    [ "version", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a63bcfbfdac934031a082d8482ce6624f", null ],
     [ "divides_reader_", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#acc2cc67606e186ce563c733c35f20890", null ],
     [ "nexus_reader_", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181", null ],
     [ "version_", "classngen_1_1hydrofabric_1_1_abstract_v4_geo_package_hydrofabric_reader.html#a211b651810f86e05c0a0c250da79390d", null ]
