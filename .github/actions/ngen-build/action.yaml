@@ -257,6 +257,46 @@ runs:
             echo "build-dir=$(echo ${{ inputs.build-dir }})" >> $GITHUB_OUTPUT
           shell: bash
 
+        - name: Check Compiler
+          # Reads what CMake identified, from the files it generated, rather than trusting CC/CXX.
+          env:
+            BUILD_DIR: ${{ inputs.build-dir }}
+            RESOLVED_COMPILER: ${{ steps.compiler.outputs.name }}
+            RUNNER_OS_NAME: ${{ runner.os }}
+          run: |
+            case "${RUNNER_OS_NAME}/${RESOLVED_COMPILER}" in
+              Linux/gcc) expected_id=GNU ;;
+              Linux/clang) expected_id=Clang ;;
+              macOS/clang) expected_id=AppleClang ;;
+              *)
+                echo "::error::No expected compiler ID for '${RESOLVED_COMPILER}' on runner OS '${RUNNER_OS_NAME}'"
+                exit 1
+                ;;
+            esac
+            # Prints <value> from a line 'set(<name> "<value>")' in a CMake-generated file
+            cmake_set_value() {
+              sed -n "s/^set($2 \"\(.*\)\")\$/\1/p" "$1"
+            }
+            request="${RESOLVED_COMPILER} on ${RUNNER_OS_NAME}"
+            status=0
+            for lang in C CXX; do
+              files=("${BUILD_DIR}"/CMakeFiles/*/"CMake${lang}Compiler.cmake")
+              if [ "${#files[@]}" -ne 1 ] || [ ! -f "${files[0]}" ]; then
+                echo "::error::Expected one CMakeFiles/<version>/CMake${lang}Compiler.cmake in '${BUILD_DIR}'"
+                exit 1
+              fi
+              id="$(cmake_set_value "${files[0]}" "CMAKE_${lang}_COMPILER_ID")"
+              version="$(cmake_set_value "${files[0]}" "CMAKE_${lang}_COMPILER_VERSION")"
+              path="$(cmake_set_value "${files[0]}" "CMAKE_${lang}_COMPILER")"
+              echo "${lang} compiler: ${id} ${version} (${path})"
+              if [ "${id}" != "${expected_id}" ]; then
+                echo "::error::${lang} compiler is '${id}', but ${request} needs '${expected_id}'"
+                status=1
+              fi
+            done
+            exit "${status}"
+          shell: bash
+
         - name: Build Targets
           #cmake >= 3.15 can build multiple targets
           run: |
