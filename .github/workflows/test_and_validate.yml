@@ -501,14 +501,11 @@ jobs:
         if: ${{ !cancelled() }}
         uses: ./.github/actions/clean-build
 
-  # macOS testing for the Linux test jobs above, other than the group jobs: a single
-  # build with the union of the features those jobs enable (except MPI), then each
-  # test binary in its own step. Every test step runs as long as the build
-  # succeeded, so one failure doesn't hide the results of the others.
-  # The group jobs (Hydrofabric and Partitioning, Serialization, Core and Output,
-  # Concurrency) have their own macOS jobs below instead, mirroring their Linux
-  # jobs: each builds only its own targets with the default features and reports
-  # its own check, rather than adding to this job's build.
+  # All macOS testing in one job, for both the Linux test jobs' targets and the
+  # group jobs' targets: a single build with the union of their features (except
+  # MPI), then each test binary in its own step. GitHub's macOS arm64 runners are
+  # too scarce for more macOS jobs (see issue #1098). Every test step runs as long
+  # as the build succeeded, so one failure doesn't hide the results of the others.
   test_macos:
     strategy:
       matrix:
@@ -545,7 +542,7 @@ jobs:
         id: build
         uses: ./.github/actions/ngen-build
         with:
-          targets: "test_unit test_geopackage compare_pet test_realization_config test_bmi_cpp test_bmi_c test_bmi_fortran test_bmi_python test_bmi_multi test_bmi_protocols"
+          targets: "test_unit test_geopackage compare_pet test_realization_config test_bmi_cpp test_bmi_c test_bmi_fortran test_bmi_python test_bmi_multi test_bmi_protocols test_hydrofabric test_hydrofabric_geopackage test_partition_by_nexus test_serialization test_file_backend_no_fsync test_nexus test_ngen_simulation test_nexus_output test_catchment_output_mgr test_multithreading test_netcdf_forcing_cache"
           build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
           bmi_c: 'ON'
           bmi_fortran: 'ON'
@@ -655,162 +652,95 @@ jobs:
           ./test/test_bmi_protocols
         timeout-minutes: 15
 
-      - name: Clean Up
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/clean-build
-
-  # Run hydrofabric reader and partitioning tests in macOS environment
-  test_hydrofabric_partitioning_macos:
-    name: Hydrofabric and Partitioning (macOS)
-    strategy:
-      matrix:
-        os: [macos-15, macos-26]
-      fail-fast: false
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build Tests
-        id: build
-        uses: ./.github/actions/ngen-build
-        with:
-          targets: "test_hydrofabric test_hydrofabric_geopackage test_partition_by_nexus"
-          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
-
       - name: Run Hydrofabric Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_hydrofabric
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_hydrofabric
         timeout-minutes: 15
 
       - name: Run GeoPackage Hydrofabric Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_hydrofabric_geopackage
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_hydrofabric_geopackage
         timeout-minutes: 15
 
       - name: Run Partition by Nexus Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_partition_by_nexus
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_partition_by_nexus
         timeout-minutes: 15
-
-      - name: Clean Up
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/clean-build
-
-  test_serialization_macos:
-    name: Serialization (macOS)
-    strategy:
-      matrix:
-        os: [macos-15, macos-26]
-      fail-fast: false
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build Tests
-        id: build
-        uses: ./.github/actions/ngen-build
-        with:
-          targets: "test_serialization test_file_backend_no_fsync"
-          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
 
       - name: Run Serialization Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_serialization
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_serialization
         timeout-minutes: 15
 
       - name: Run File Backend No-fsync Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_file_backend_no_fsync
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_file_backend_no_fsync
         timeout-minutes: 15
-
-      - name: Clean Up
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/clean-build
-
-  test_core_output_macos:
-    name: Core and Output (macOS)
-    strategy:
-      matrix:
-        os: [macos-15, macos-26]
-      fail-fast: false
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build Tests
-        id: build
-        uses: ./.github/actions/ngen-build
-        with:
-          targets: "test_nexus test_ngen_simulation test_nexus_output test_catchment_output_mgr"
-          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
 
       - name: Run Nexus Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_nexus
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_nexus
         timeout-minutes: 15
 
       - name: Run NgenSimulation Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_ngen_simulation
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_ngen_simulation
         timeout-minutes: 15
 
       - name: Run Nexus Output Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_nexus_output
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_nexus_output
         timeout-minutes: 15
 
       - name: Run Catchment Output Manager Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_catchment_output_mgr
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_catchment_output_mgr
         timeout-minutes: 15
 
-      - name: Clean Up
-        if: ${{ !cancelled() }}
-        uses: ./.github/actions/clean-build
-
-  # These targets build with ThreadSanitizer only when no other sanitizer is on.
-  # The shared build always enables ASan, so here they run under ASan instead;
-  # a TSan build is a follow-up.
-  test_concurrency_macos:
-    name: Concurrency (macOS)
-    strategy:
-      matrix:
-        os: [macos-15, macos-26]
-      fail-fast: false
-    runs-on: ${{ matrix.os }}
-
-    steps:
-      - uses: actions/checkout@v7
-
-      - name: Build Tests
-        id: build
-        uses: ./.github/actions/ngen-build
-        with:
-          targets: "test_multithreading test_netcdf_forcing_cache"
-          build-cores: ${{ env.MACOS_NUM_PROC_CORES }}
-
+      # These targets build with ThreadSanitizer only when no other sanitizer is on.
+      # The shared build always enables ASan, so here they run under ASan instead;
+      # a TSan build is a follow-up.
       - name: Run Multithreading Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_multithreading
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_multithreading
         timeout-minutes: 15
 
       - name: Run NetCDF Forcing Cache Tests
         if: ${{ !cancelled() && steps.build.outcome == 'success' }}
         working-directory: ./cmake_build
-        run: ./test/test_netcdf_forcing_cache
+        run: |
+          . ../.venv/bin/activate
+          ./test/test_netcdf_forcing_cache
         timeout-minutes: 15
 
       - name: Clean Up
