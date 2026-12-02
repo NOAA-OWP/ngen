@@ -56,6 +56,12 @@ inputs:
       required: false
       description: 'Use external dependencies where possible'
       default: 'OFF'
+    compiler:
+      required: false
+      description: >-
+        C and C++ compiler: gcc or clang on Linux (default gcc);
+        clang on macOS, meaning Apple's clang (the default)
+      default: ''
 outputs:
   build-dir:
     description: "Directory build was performed in"
@@ -64,6 +70,29 @@ outputs:
 runs:
     using: 'composite'
     steps:
+
+        - name: Resolve Compiler
+          id: compiler
+          env:
+            REQUESTED_COMPILER: ${{ inputs.compiler }}
+            RUNNER_OS_NAME: ${{ runner.os }}
+          run: |
+            case "${RUNNER_OS_NAME}" in
+              Linux) resolved="${REQUESTED_COMPILER:-gcc}" ;;
+              macOS) resolved="${REQUESTED_COMPILER:-clang}" ;;
+              *) resolved="${REQUESTED_COMPILER}" ;;
+            esac
+            # gcc or clang on Linux; on macOS, only Apple's clang
+            case "${RUNNER_OS_NAME}/${resolved}" in
+              Linux/gcc|Linux/clang|macOS/clang) ;;
+              *)
+                echo "::error::Compiler '${REQUESTED_COMPILER}' is not supported on runner OS '${RUNNER_OS_NAME}'"
+                exit 1
+                ;;
+            esac
+            echo "Using compiler: ${resolved}"
+            echo "name=${resolved}" >> "${GITHUB_OUTPUT}"
+          shell: bash
 
         - name: Update Apt
           if: runner.os == 'Linux'
@@ -96,10 +125,7 @@ runs:
             elif [ ${{ runner.os }} == 'macOS' ]
             then
               brew install netcdf netcdf-fortran
-              if [ ${{ matrix.compiler }} == 'clang' ]
-              then
-                brew install netcdf-cxx
-              fi
+              # macOS deliberately uses ngen's internal netcdf-cxx4 copy, pending a follow-up decision.
               echo "LIBRARY_PATH=$(brew --prefix)/lib/:$LIBRARY_PATH" >> $GITHUB_ENV
               echo "LD_LIBRARY_PATH=$(brew --prefix)/lib/:$LD_LIBRARY_PATH" >> $GITHUB_ENV
               echo "LDFLAGS=-L$(brew --prefix)/lib" >> $GITHUB_ENV
@@ -204,19 +230,11 @@ runs:
             export BOOST_ROOT="$(pwd)/boost_1_86_0"
             export CFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -Werror -O1"
             export CXXFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -pedantic-errors -Werror -Wpessimizing-move -Wparentheses -Wrange-loop-construct -Wsuggest-override -O1"
-            if [ ${{ runner.os }} == 'macOS' ]
+            # Linux gcc and macOS (Apple) clang are the platform defaults, so only Linux clang needs CC and CXX.
+            if [ "${{ runner.os }}" == 'Linux' ] && [ "${{ steps.compiler.outputs.name }}" == 'clang' ]
             then
-              if [ ${{ matrix.compiler }} == 'gcc' ]
-              then
-                export CC=gcc-13
-                export CXX=g++-13
-              fi
-            else
-              if [ ${{ matrix.compiler }} == 'clang' ]
-              then
-                export CC=clang
-                export CXX=clang++
-              fi
+              export CC=clang
+              export CXX=clang++
             fi
             # NOTE: this is not defined if inputs.use_python != 'ON'
             $ACTIVATE_VENV_IF_USE_PYTHON
