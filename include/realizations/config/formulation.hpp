@@ -60,29 +60,49 @@ namespace realization{
 
     /**
      * @brief Link formulation parameters to hydrofabric data held in feature
-     * 
+     *
+     * A bmi_multi formulation links each of its modules, however deeply nested; any other links
+     * its own model_params.
+     *
      * @param feature Hydrofabric feature with properties to assign to formulation
      *                model params
      */
     void link_external(geojson::Feature feature){
-
         if(type == "bmi_multi"){
-            std::vector<geojson::JSONProperty> tmp;
-            for(auto& n : nested){
-                //Iterate and link any nested modules with this feature
-                if(n.parameters.count("model_params")){
-                    n.link_external(feature);
-                }
-                //Need a temporary map to hold the updated formulation properties in
-                geojson::PropertyMap map = {};
-                map.emplace("name", geojson::JSONProperty("name", n.type));
-                map.emplace("params", geojson::JSONProperty("", n.parameters));
-                tmp.push_back(geojson::JSONProperty("", map));
-            }
-            //Reset the bmi_multi modules with the now linked module definitions
-            parameters.at("modules") = geojson::JSONProperty("modules", tmp);
-            return;
+            link_modules_external(feature);
         }
+        else {
+            link_model_params_external(feature);
+        }
+    }
+
+  private:
+    /**
+     * @brief Link every module of this bmi_multi formulation to @p feature, and reset its
+     *        "modules" parameter to the linked module definitions
+     *
+     * Each module decides for itself what it links, so a module that is itself a bmi_multi links
+     * its own modules in turn.
+     */
+    void link_modules_external(const geojson::Feature& feature){
+        std::vector<geojson::JSONProperty> tmp;
+        for(auto& n : nested){
+            n.link_external(feature);
+            //Need a temporary map to hold the updated formulation properties in
+            geojson::PropertyMap map = {};
+            map.emplace("name", geojson::JSONProperty("name", n.type));
+            map.emplace("params", geojson::JSONProperty("", n.parameters));
+            tmp.push_back(geojson::JSONProperty("", map));
+        }
+        //Reset the bmi_multi modules with the now linked module definitions
+        parameters.at("modules") = geojson::JSONProperty("modules", tmp);
+    }
+
+    /**
+     * @brief Replace each of this formulation's model_params whose source is the hydrofabric with
+     *        the value @p feature carries for it
+     */
+    void link_model_params_external(const geojson::Feature& feature){
         //Short circut
         if(parameters.count("model_params") < 1 ) return;
         //Have some model params, check to see if any should be linked to the hyrdofabric feature
