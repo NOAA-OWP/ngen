@@ -6,6 +6,7 @@
 
 #include <boost/geometry.hpp>
 
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -78,6 +79,19 @@ namespace hy_features {
       }
 
       /**
+       * The area a feature's own geometry encloses, in square kilometers, where it has a geometry
+       * that encloses one.
+       *
+       * A feature read without its geometry has none to measure, which answers no area rather than
+       * failing.
+      */
+      inline std::optional<double> area_from_feature_geometry(const geojson::Feature& feature){
+        const std::shared_ptr<const geojson::geometry>& geometry = feature->geometry();
+        if (!geometry) return std::nullopt;
+        return area_from_geometry(*geometry);
+      }
+
+      /**
        * The areal extent of a catchment feature, in square kilometers.
        *
        * A hydrofabric gives this twice over: as an attribute, and as the divide whose area can be
@@ -94,10 +108,10 @@ namespace hy_features {
         // Try the preferred source
         std::optional<double> area = preferred == AreaSource::attribute
                                        ? area_from_attribute(feature)
-                                       : area_from_geometry(*feature->geometry());
+                                       : area_from_feature_geometry(feature);
         // The preferred source was nullopt, try the other one, the ternary switches
         if (!area) {
-          area = preferred == AreaSource::attribute ? area_from_geometry(*feature->geometry())
+          area = preferred == AreaSource::attribute ? area_from_feature_geometry(feature)
                                                     : area_from_attribute(feature);
         }
         if (!area) {

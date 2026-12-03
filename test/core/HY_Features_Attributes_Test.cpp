@@ -1,6 +1,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -48,6 +49,12 @@ class HY_Features_Attributes_Test : public ::testing::Test {
     static geojson::Feature facelessFeature(geojson::PropertyMap properties) {
         return std::make_shared<geojson::PointFeature>(
                 geojson::PointFeature(geojson::coordinate_t(1.0, 2.0), "cat-27", std::move(properties)));
+    }
+
+    /** A catchment feature with the given properties, read without any geometry at all. */
+    static geojson::Feature geometrylessFeature(geojson::PropertyMap properties) {
+        return std::make_shared<geojson::CollectionFeature>(
+                std::vector<geojson::geometry>{}, "cat-27", std::move(properties));
     }
 
     static geojson::PropertyMap withArea(const std::string& key, double value) {
@@ -127,6 +134,24 @@ TEST_F(HY_Features_Attributes_Test, NeitherSourceIsRefused)
     catch (const std::invalid_argument& e) {
         EXPECT_NE(std::string(e.what()).find("cat-27"), std::string::npos) << e.what();
     }
+}
+
+/** A catchment read without its geometry, and with no area attribute, is refused rather than crashing. */
+TEST_F(HY_Features_Attributes_Test, NoGeometryAndNoAttributeIsRefused)
+{
+    for (auto preferred : {hy_features::attributes::AreaSource::attribute,
+                           hy_features::attributes::AreaSource::geometry}) {
+        EXPECT_THROW(hy_features::attributes::area_sqkm(geometrylessFeature({}), preferred),
+                     std::invalid_argument);
+    }
+}
+
+/** A catchment read without its geometry is answered by its attribute, whichever is preferred. */
+TEST_F(HY_Features_Attributes_Test, AttributeAnswersWhenNoGeometryWasRead)
+{
+    EXPECT_EQ(hy_features::attributes::area_sqkm(geometrylessFeature(withArea("areasqkm", 15.625)),
+                                                 hy_features::attributes::AreaSource::geometry),
+              15.625);
 }
 
 /** Both shapes a face may be described as are measured, so neither has to be converted first. */
