@@ -53,9 +53,6 @@ namespace data_access
 
         virtual long get_data_stop_time() const = 0;
 
-        /** Return the stride in the time dimension */
-        virtual long record_duration() const = 0;
-
         /**
          * Get the index of the data time step that contains the given point in time.
          *
