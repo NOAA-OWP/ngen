@@ -19,11 +19,13 @@ namespace hy_features {
        * Reading the hydrofabric attributes a feature is realized from.
       */
 
-      // Hydrofabric version specific attribute names
-      /** The area attribute as hydrofabric v2 spells it; tried first, being the current one. */
-      static const std::string area_v2 = "area_sqkm";
-      /** The area attribute as hydrofabric v1 spells it. */
-      static const std::string area_v1 = "areasqkm";
+      // The two spellings of the area attribute
+      /** The area attribute spelled with an underscore, as the model_params examples in the docs
+       *  name it; tried first when a feature carries both spellings. */
+      static const std::string area_sqkm_key = "area_sqkm";
+      /** The area attribute spelled without an underscore, as the GeoJSON hydrofabrics and the
+       *  v2.2 and v4.0 GeoPackage hydrofabrics in this repository spell it. */
+      static const std::string areasqkm_key = "areasqkm";
 
       /** Where a catchment's areal extent is taken from when both are available. */
       enum class AreaSource {
@@ -35,7 +37,7 @@ namespace hy_features {
 
       /** The area attribute in km^2, where the feature carries it under either spelling. */
       inline std::optional<double> area_from_attribute(const geojson::Feature& feature){
-        for (const std::string& key : {area_v2, area_v1}) {
+        for (const std::string& key : {area_sqkm_key, areasqkm_key}) {
           if (feature->has_property(key)) {
             return feature->get_property(key).as_real_number();
           }
@@ -127,8 +129,8 @@ namespace hy_features {
                                                     : area_from_attribute(feature);
         }
         if (!area) {
-          throw std::invalid_argument("Catchment '" + feature->get_id() + "' has no " + area_v2 +
-                                      " or " + area_v1 + " attribute and no divide to measure, so the "
+          throw std::invalid_argument("Catchment '" + feature->get_id() + "' has no " + area_sqkm_key +
+                                      " or " + areasqkm_key + " attribute and no divide to measure, so the "
                                       "area it distributes a value over is unknown.");
         }
         return *area;

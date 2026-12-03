@@ -66,27 +66,22 @@ class HY_Features_Attributes_Test : public ::testing::Test {
     }
 };
 
-/** The hydrofabric v1 spelling of the area attribute is read. */
-TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheV1Spelling)
+/** The area attribute is read spelled without an underscore. */
+TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheAreasqkmSpelling)
 {
     EXPECT_EQ(hy_features::attributes::area_from_attribute(polygonFeature(withArea("areasqkm", 15.625))),
               15.625);
 }
 
-/** The hydrofabric v2 spelling of the area attribute is read, so either vintage resolves. */
-TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheV2Spelling)
+/** The area attribute is read spelled with an underscore, so either spelling resolves. */
+TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheAreaSqkmSpelling)
 {
     EXPECT_EQ(hy_features::attributes::area_from_attribute(polygonFeature(withArea("area_sqkm", 15.625))),
               15.625);
 }
 
-/**
- * A catchment carrying both spellings is read as the v2 one.
- *
- * A hydrofabric that has been through the v1 to v2 rename may carry each, and v2 is the one a
- * current fabric means.
- */
-TEST_F(HY_Features_Attributes_Test, TheV2SpellingWinsWhenBothArePresent)
+/** A catchment carrying both spellings is read under the one with an underscore. */
+TEST_F(HY_Features_Attributes_Test, TheUnderscoredSpellingWinsWhenBothArePresent)
 {
     geojson::PropertyMap both;
     both.emplace("areasqkm", geojson::JSONProperty("areasqkm", 1.0));
