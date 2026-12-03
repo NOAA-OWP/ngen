@@ -62,6 +62,17 @@ TEST_F(GeoPackageProperties_Test, integer_column_becomes_a_natural_number)
     EXPECT_EQ(property.get_key(), "int_value");
 }
 
+// An integer needing more than 32 bits keeps its value rather than being truncated
+TEST_F(GeoPackageProperties_Test, wide_integer_keeps_its_value)
+{
+    ngen::sqlite::database::iterator row = this->db->query("SELECT 1099511627776 AS wide_value");
+    row.next();
+    const geojson::JSONProperty property = this->property_of(row, "wide_value");
+
+    EXPECT_EQ(property.get_type(), geojson::PropertyType::Natural);
+    EXPECT_EQ(property.as_natural_number(), 1099511627776L);
+}
+
 TEST_F(GeoPackageProperties_Test, real_column_becomes_a_real_number)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_one");

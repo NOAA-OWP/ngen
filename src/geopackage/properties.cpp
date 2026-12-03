@@ -9,7 +9,8 @@ geojson::JSONProperty ngen::geopackage::get_property(
 {
     switch(type) {
         case SQLITE_INTEGER:
-            return { name, row.get<int>(name)};
+            // SQLite integers are 64 bits wide, as a Natural property's long is
+            return { name, row.get<long>(name)};
         case SQLITE_FLOAT:
             return { name, row.get<double>(name)};
         case SQLITE_TEXT:

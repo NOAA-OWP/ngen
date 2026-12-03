@@ -158,6 +158,14 @@ auto database::iterator::get<int>(int col) const
 }
 
 template<>
+auto database::iterator::get<long>(int col) const
+  -> long
+{
+    handle_get_index_(col);
+    return static_cast<long>(sqlite3_column_int64(ptr_(), col));
+}
+
+template<>
 auto database::iterator::get<std::string>(int col) const
   -> std::string
 {
