@@ -10,7 +10,7 @@
 // Direct coverage of ngen::geopackage::get_property, the single point where a GeoPackage cell
 // becomes a JSON property. Rows come from the fixture written by write_example_aux(), whose
 // attribute tables between them hold a cell of every storage class.
-class Properties_Test : public ::testing::Test
+class GeoPackageProperties_Test : public ::testing::Test
 {
   protected:
     void SetUp() override
@@ -52,7 +52,7 @@ class Properties_Test : public ::testing::Test
     std::unique_ptr<ngen::sqlite::database> db;
 };
 
-TEST_F(Properties_Test, integer_column_becomes_a_natural_number)
+TEST_F(GeoPackageProperties_Test, integer_column_becomes_a_natural_number)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_one");
     const geojson::JSONProperty property = this->property_of(row, "int_value");
@@ -62,7 +62,7 @@ TEST_F(Properties_Test, integer_column_becomes_a_natural_number)
     EXPECT_EQ(property.get_key(), "int_value");
 }
 
-TEST_F(Properties_Test, real_column_becomes_a_real_number)
+TEST_F(GeoPackageProperties_Test, real_column_becomes_a_real_number)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_one");
     const geojson::JSONProperty property = this->property_of(row, "real_value");
@@ -71,7 +71,7 @@ TEST_F(Properties_Test, real_column_becomes_a_real_number)
     EXPECT_DOUBLE_EQ(property.as_real_number(), 3.5);
 }
 
-TEST_F(Properties_Test, text_column_becomes_a_string)
+TEST_F(GeoPackageProperties_Test, text_column_becomes_a_string)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_one");
     const geojson::JSONProperty property = this->property_of(row, "text_value");
@@ -82,7 +82,7 @@ TEST_F(Properties_Test, text_column_becomes_a_string)
 
 // The fallback arm yields the literal string "null" for anything else, so callers that must not
 // publish such a cell have to filter on the type themselves, as join_attributes does.
-TEST_F(Properties_Test, null_cell_falls_back_to_a_null_string)
+TEST_F(GeoPackageProperties_Test, null_cell_falls_back_to_a_null_string)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_one");
     ASSERT_EQ(this->type_of(row, "sparse_value"), SQLITE_NULL);
@@ -92,7 +92,7 @@ TEST_F(Properties_Test, null_cell_falls_back_to_a_null_string)
     EXPECT_EQ(property.as_string(), "null");
 }
 
-TEST_F(Properties_Test, blob_cell_falls_back_to_a_null_string)
+TEST_F(GeoPackageProperties_Test, blob_cell_falls_back_to_a_null_string)
 {
     ngen::sqlite::database::iterator row = this->first_row("aux_params_blob");
     ASSERT_EQ(this->type_of(row, "blob_value"), SQLITE_BLOB);
