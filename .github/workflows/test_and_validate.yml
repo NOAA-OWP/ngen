@@ -25,7 +25,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        compiler: [gcc, clang]
+        compiler: [gcc, clang, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -347,7 +351,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        compiler: [gcc, clang]
+        compiler: [gcc, clang, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -389,7 +397,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        compiler: [gcc, clang]
+        compiler: [gcc, clang, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -425,7 +437,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        compiler: [gcc, clang]
+        compiler: [gcc, clang, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -476,7 +492,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
-        compiler: [gcc, clang]
+        compiler: [gcc, clang, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
