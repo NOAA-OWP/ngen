@@ -246,6 +246,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -262,6 +267,7 @@ jobs:
           #is this required for this test?
           bmi_c: 'ON'
           bmi_fortran: 'ON'
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Unit Tests
         working-directory: ./cmake_build
@@ -278,6 +284,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -295,6 +306,7 @@ jobs:
           bmi_c: 'ON'
           use_python: 'ON'
           additional_python_requirements: 'extern/test_bmi_py/requirements.txt'
+          compiler: ${{ matrix.compiler }}
 
       - name: run_bmi_python_tests
         working-directory: ./cmake_build
@@ -312,6 +324,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -329,6 +346,7 @@ jobs:
           bmi_fortran: 'ON'
           use_python: 'ON'
           additional_python_requirements: 'extern/test_bmi_py/requirements.txt'
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Unit Tests
         working-directory: ./cmake_build
