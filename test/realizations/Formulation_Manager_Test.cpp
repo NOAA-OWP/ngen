@@ -3,6 +3,7 @@
 #include "DataProvider.hpp"
 #include "DataProviderSelectors.hpp"
 #include "FileChecker.h"
+#include "UnitsHelper.hpp"
 #include "gtest/gtest.h"
 #include <chrono>
 #include "test_temp_paths.hpp"
@@ -54,7 +55,7 @@ class Formulation_Manager_Test : public ::testing::Test {
     }
 
     void SetUp() override {
-
+        init_unit_system(); // as ngen does, for unit conversions
     }
 
     void TearDown() override {

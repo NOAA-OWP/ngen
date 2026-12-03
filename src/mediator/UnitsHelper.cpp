@@ -96,6 +96,13 @@ static std::shared_ptr<cv_converter> get_converter(const std::string& in_units, 
         throw uce;
     }
 
+    // Without a unit system no units can be parsed. Say so rather than failing to parse them, and
+    // remember nothing, so that the same conversion succeeds once the system is initialized. This is
+    // no fault of the units given, so it is not a unit_conversion_exception.
+    if (unit_system == nullptr) {
+        throw std::runtime_error("Unit system is not initialized; call init_unit_system() first");
+    }
+
     std::string key = in_units + "|" + out_units; //Better solution? Good enough? Bother with nested maps?
 
     auto iter = converters.find(key);

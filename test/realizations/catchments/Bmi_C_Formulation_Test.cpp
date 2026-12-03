@@ -30,6 +30,7 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include "FileChecker.h"
+#include "UnitsHelper.hpp"
 #include "Formulation_Manager.hpp"
 #include <ctime>
 #include <iomanip>
@@ -144,6 +145,7 @@ protected:
 
 void Bmi_C_Formulation_Test::SetUp() {
     testing::Test::SetUp();
+    init_unit_system(); // as ngen does, for unit conversions
 
 #define EX_COUNT 3
 

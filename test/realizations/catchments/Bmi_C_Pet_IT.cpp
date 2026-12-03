@@ -19,6 +19,7 @@
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
 #include "FileChecker.h"
+#include "UnitsHelper.hpp"
 #include "Formulation_Manager.hpp"
 #include <forcing/CsvPerFeatureForcingProvider.hpp>
 
@@ -84,6 +85,7 @@ protected:
 
 void Bmi_C_Pet_IT::SetUp() {
     testing::Test::SetUp();
+    init_unit_system(); // as ngen does, for unit conversions
 
 #define EX_COUNT 2 
 
