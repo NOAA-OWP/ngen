@@ -119,3 +119,9 @@ output_parameters:
         chanobs_output_directory: ./test/data/routing/
         chanobs_filepath        : Chanobs.nc
     lakeout_output: ./test/data/routing/
+    stream_output:
+        #----------
+        stream_output_directory: ./test/data/routing/output/csv/
+        stream_output_time: -1
+        stream_output_type: '.csv'
+        stream_output_internal_frequency: 60

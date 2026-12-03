@@ -1,2 +1,4 @@
 *.parquet
 *.nc
+output/
+netcdf_forcing/
