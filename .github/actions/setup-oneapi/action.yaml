@@ -6,13 +6,15 @@ description: >-
 inputs:
     version:
       required: false
-      description: 'oneAPI compiler release to install (the versioned apt package suffix, e.g. 2026.1)'
-      # The pinned oneAPI version for CI. Change it here only; callers use the default.
-      default: '2026.1'
+      description: 'oneAPI compiler release to install (the versioned apt package suffix, e.g. 2024.2)'
+      # The pinned oneAPI version for CI. Change it here only; callers use the default. apt installs the newest patch
+      # of each release. The 2024.2 Fortran package also depends on Intel MPI 2021.13's development package, so a
+      # Fortran install includes it even when mpi is false.
+      default: '2024.2'
     mpi-version:
       required: false
       description: 'Intel MPI release to install when mpi is true; the one shipped with the oneAPI version above'
-      default: '2021.18'
+      default: '2021.13'
     fortran:
       required: false
       description: 'Also install the Fortran compiler (ifx): true or false'
