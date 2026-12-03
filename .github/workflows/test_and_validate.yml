@@ -64,6 +64,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -78,6 +83,7 @@ jobs:
           targets: "compare_pet"
           bmi_c: on
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Tests
         working-directory: ./cmake_build
@@ -124,6 +130,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -142,6 +153,7 @@ jobs:
         with:
           targets: "test_bmi_cpp"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Tests
         working-directory: ./cmake_build
@@ -158,6 +170,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -176,6 +193,7 @@ jobs:
         with:
           targets: "test_realization_config"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: Run Tests
         working-directory: ./cmake_build
@@ -192,6 +210,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -206,6 +229,7 @@ jobs:
           targets: "test_bmi_c"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
           bmi_c: 'ON'
+          compiler: ${{ matrix.compiler }}
 
       - name: run_bmi_c_tests
         working-directory: ./cmake_build
@@ -322,6 +346,11 @@ jobs:
     strategy:
       matrix:
         os: [ubuntu-22.04, ubuntu-24.04]
+        compiler: [gcc, intel]
+        exclude:
+          # The Intel oneAPI run is on Ubuntu 24.04 only.
+          - os: ubuntu-22.04
+            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -335,6 +364,7 @@ jobs:
         with:
           targets: "test_bmi_protocols"
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
+          compiler: ${{ matrix.compiler }}
 
       - name: run_bmi_protocol_tests
         working-directory: ./cmake_build
