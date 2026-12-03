@@ -22,12 +22,10 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        # Listed explicitly so that only Ubuntu gets a compiler axis, and the Intel oneAPI run is on Ubuntu 24.04 only.
+        # Listed explicitly so that only Ubuntu gets a compiler axis.
         # The macOS run has no compiler value, so ngen-build uses its macOS default, Apple's clang (gcc and intel aren't
         # supported on macOS).
         include:
-          - os: ubuntu-22.04
-            compiler: gcc
           - os: ubuntu-24.04
             compiler: gcc
           - os: ubuntu-24.04
