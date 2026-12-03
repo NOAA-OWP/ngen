@@ -683,6 +683,7 @@ ngen_add_test(
     LIBRARIES
         NGen::core # for filechecker utility
         NGen::routing
+        NGen::output # nexus NetCDF output manager, for the NetCDF forcing test
         pybind11::embed
     REQUIRES
         NGEN_WITH_ROUTING
