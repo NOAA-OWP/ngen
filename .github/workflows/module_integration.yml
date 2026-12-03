@@ -68,6 +68,12 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
+        # No Intel oneAPI (intel) run here, unlike the other Linux jobs: t-route doesn't build with ifx as it is.
+        # - Its Intel flag sets still contain gfortran spellings (-fconvert=big-endian, -frecord-marker=4).
+        # - setup.py always links Intel MPI's libmpifort and libmpi for an Intel Fortran compiler, even with no MPI.
+        # - The reservoir kernel does `use netcdf`, so an ifx build needs an ifx-built netcdf-fortran: Ubuntu's
+        #   libnetcdff-dev is built with gfortran.
+        # Revisit once t-route builds with ifx.
         os: [ubuntu-24.04] # [ubuntu-latest, macos-12] #TODO: Fix #505
       fail-fast: false
     runs-on: ${{ matrix.os }}
