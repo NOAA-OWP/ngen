@@ -24,12 +24,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -63,12 +59,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -99,12 +91,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -133,12 +121,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -173,12 +157,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -213,12 +193,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -249,12 +225,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -287,12 +259,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -327,12 +295,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -367,12 +331,8 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -402,12 +362,8 @@ jobs:
     name: Hydrofabric and Partitioning (Linux)
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -448,12 +404,8 @@ jobs:
     name: Serialization (Linux)
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -488,12 +440,8 @@ jobs:
     name: Core and Output (Linux)
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -543,12 +491,8 @@ jobs:
     name: Concurrency (Linux)
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04]
+        os: [ubuntu-24.04]
         compiler: [gcc, clang, intel]
-        exclude:
-          # The Intel oneAPI run is on Ubuntu 24.04 only.
-          - os: ubuntu-22.04
-            compiler: intel
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
