@@ -6,6 +6,8 @@
 
 #include <boost/geometry.hpp>
 
+#include <cmath>
+
 #include <memory>
 #include <optional>
 #include <stdexcept>
@@ -50,13 +52,23 @@ namespace hy_features {
        * cartesian type would measure in square degrees and be meaningless as an extent. Both
        * input formats satisfy the requirement: GeoJSON is WGS84 by definition, and the GeoPackage
        * reader reprojects to EPSG:4326 as it builds the geometry.
+       *
+       * A polygon is measured whichever way its rings are wound. geojson::polygon_t takes
+       * boost::geometry's default clockwise orientation, under which a counter-clockwise outer ring,
+       * as RFC 7946 specifies for GeoJSON, measures negative; its magnitude is the area it encloses.
+       * Each polygon of a multipolygon is measured on its own, so parts wound differently add
+       * rather than cancel.
       */
       struct area_from_geometry_visitor {
         std::optional<double> operator()(const geojson::polygon_t& polygon) const {
-          return boost::geometry::area(polygon);
+          return std::abs(boost::geometry::area(polygon));
         }
         std::optional<double> operator()(const geojson::multipolygon_t& multipolygon) const {
-          return boost::geometry::area(multipolygon);
+          double sum = 0.0;
+          for (const geojson::polygon_t& polygon : multipolygon) {
+            sum += std::abs(boost::geometry::area(polygon));
+          }
+          return sum;
         }
         //! A point or a line bounds nothing.
         template <typename T>
@@ -69,8 +81,8 @@ namespace hy_features {
        * Read through the feature rather than copied out of it: a divide is large, and nothing
        * measuring one needs to own it.
        *
-       * A non-positive result means the polygon is degenerate or wound the wrong way, which is no
-       * more an extent than no polygon at all.
+       * A zero result means the polygon is degenerate, which is no more an extent than no polygon
+       * at all.
       */
       inline std::optional<double> area_from_geometry(const geojson::geometry& geometry){
         const std::optional<double> sqm = std::visit(area_from_geometry_visitor(), geometry);

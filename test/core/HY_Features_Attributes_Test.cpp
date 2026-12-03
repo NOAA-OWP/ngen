@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -173,9 +175,27 @@ TEST_F(HY_Features_Attributes_Test, ANonArealGeometryIsNotAnArea)
             *facelessFeature({})->geometry()).has_value());
 }
 
-/** A face wound the wrong way, or with no extent, is no more an area than no face at all. */
+/** A face with no extent is no more an area than no face at all. */
 TEST_F(HY_Features_Attributes_Test, ADegenerateFaceIsNotAnArea)
 {
     EXPECT_FALSE(hy_features::attributes::area_from_geometry(
             geojson::geometry{geojson::polygon_t{}}).has_value());
+}
+
+/** A face wound counter-clockwise, as RFC 7946 GeoJSON winds an outer ring, measures the same. */
+TEST_F(HY_Features_Attributes_Test, EitherWindingIsMeasuredAlike)
+{
+    geojson::polygon_t clockwise = unitSquare();
+    geojson::polygon_t counter = clockwise;
+    std::reverse(counter.outer().begin(), counter.outer().end());
+
+    const double cw = *hy_features::attributes::area_from_geometry(geojson::geometry{clockwise});
+    const std::optional<double> ccw = hy_features::attributes::area_from_geometry(geojson::geometry{counter});
+
+    ASSERT_TRUE(ccw.has_value());
+    EXPECT_DOUBLE_EQ(*ccw, cw);
+
+    // Parts of a multipolygon wound differently add rather than cancel
+    const geojson::multipolygon_t mixed{clockwise, counter};
+    EXPECT_DOUBLE_EQ(*hy_features::attributes::area_from_geometry(geojson::geometry{mixed}), 2 * cw);
 }
