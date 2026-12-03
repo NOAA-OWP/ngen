@@ -79,6 +79,13 @@ namespace utils {
 
         InterpreterUtil::InterpreterUtil() {
                 guardPtr = std::make_shared<py::scoped_interpreter>();
+                // pybind11 keeps its internals managers in function-local statics that are
+                // created on first use, and finalize_interpreter() uses them. Create them now,
+                // so that they are destroyed after any static-duration object that holds the
+                // last reference to this InterpreterUtil (and thus finalizes the interpreter
+                // during exit).
+                py::detail::get_internals_pp_manager();
+                py::detail::get_local_internals_pp_manager();
                 // Go ahead and do these
                 importTopLevelModule("pathlib");
                 importTopLevelModule("sys");
