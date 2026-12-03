@@ -202,6 +202,10 @@ find_package(Boost 1.86.0 REQUIRED)
 if(NGEN_WITH_SQLITE)
     find_package(SQLite3 REQUIRED)
     add_compile_definitions(NGEN_WITH_SQLITE3)
+
+    if(NOT TARGET SQLite3::SQLite3) # CMake < 4.3
+      add_library(SQLite3::SQLite3 ALIAS SQLite::SQLite3)
+    endif()
 endif()
 
 # -----------------------------------------------------------------------------
