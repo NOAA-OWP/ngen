@@ -125,7 +125,7 @@ namespace data_access
         /** Return the last valid time for which data from the requested variable can be requested */
         long get_data_stop_time() const override;
 
-        long record_duration() const override;
+        long record_duration() const { return time_stride; }
 
         /**
          * Get the index of the data time step that contains the given point in time.

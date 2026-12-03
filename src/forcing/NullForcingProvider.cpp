@@ -16,10 +16,6 @@ long NullForcingProvider::get_data_stop_time() const {
     return std::numeric_limits<long>::max();
 }
 
-long NullForcingProvider::record_duration() const {
-    return 1;
-}
-
 size_t NullForcingProvider::get_ts_index_for_time(const time_t &epoch_time) const {
     return 0;
 }
