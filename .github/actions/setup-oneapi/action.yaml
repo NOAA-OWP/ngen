@@ -73,7 +73,7 @@ runs:
               false) ;;
               *) echo "::error::setup-oneapi: mpi must be true or false, not '$WITH_MPI'"; exit 1 ;;
             esac
-            # The runner image: OS and release (e.g. ubuntu22.04) plus architecture.
+            # The runner image: OS and release (e.g. ubuntu24.04) plus architecture.
             # shellcheck disable=SC1091
             image="$(. /etc/os-release && echo "${ID}${VERSION_ID}")-${RUNNER_ARCH}"
             key="oneapi-${ONEAPI_VERSION}-${components}-${image}"
