@@ -28,10 +28,7 @@ struct TestGridDataProvider
     { return 0; }
 
     long get_data_stop_time() const override
-    { return get_data_start_time() + record_duration(); }
-
-    long record_duration() const override
-    { return 3600; }
+    { return get_data_start_time() + 3600; }
 
     size_t get_ts_index_for_time(const time_t& epoch_time) const override
     { return -1; }

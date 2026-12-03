@@ -81,10 +81,6 @@ namespace data_access {
             return wrapped_provider->get_data_stop_time();
         }
 
-        long record_duration() const override {
-            return wrapped_provider->record_duration();
-        }
-
         /**
          * Get the index of the forcing time step that contains the given point in time.
          *

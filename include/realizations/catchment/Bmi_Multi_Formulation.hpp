@@ -311,30 +311,6 @@ namespace realization {
             return availableData.at(var_name)->get_data_stop_time();
         }
 
-        long record_duration() const override
-        {
-            std::string var_name;
-            for(auto iter = availableData.begin(); iter != availableData.end(); ++iter)
-            {
-                var_name = iter->first;
-                //TODO: Find a probably more performant way than trial and exception here.
-                try {
-                    time_t rv = availableData.at(var_name)->record_duration();
-                    return rv;
-                }
-                catch (...){
-                    continue;
-                }
-                break;
-            }
-
-            // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output record duration for unknown \"" + var_name + "\"");
-            }
-            return availableData.at(var_name)->record_duration();
-        }
-
         std::string get_formulation_type() const override {
             return "bmi_multi";
         }

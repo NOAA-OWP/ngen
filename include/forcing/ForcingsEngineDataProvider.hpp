@@ -119,11 +119,6 @@ struct ForcingsEngineDataProvider
         return clock_type::to_time_t(time_end_);
     }
 
-    long record_duration() const override
-    {
-        return std::chrono::duration_cast<std::chrono::seconds>(time_step_).count();
-    }
-
     size_t get_ts_index_for_time(const time_t& epoch_time) const override
     {
         const auto epoch = clock_type::from_time_t(epoch_time);
