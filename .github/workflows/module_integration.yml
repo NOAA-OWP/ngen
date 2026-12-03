@@ -22,7 +22,17 @@ jobs:
     # The type of runner that the job will run on
     strategy:
       matrix:
-        os: [ubuntu-22.04, ubuntu-24.04, macos-15]
+        # Listed explicitly so that only Ubuntu gets a compiler axis, and the Intel oneAPI run is on Ubuntu 24.04 only.
+        # The macOS run has no compiler value, so ngen-build uses its macOS default, Apple's clang (gcc and intel aren't
+        # supported on macOS).
+        include:
+          - os: ubuntu-22.04
+            compiler: gcc
+          - os: ubuntu-24.04
+            compiler: gcc
+          - os: ubuntu-24.04
+            compiler: intel
+          - os: macos-15
       fail-fast: false
     runs-on: ${{ matrix.os }}
 
@@ -30,7 +40,7 @@ jobs:
     steps:
     # Checks-out your repository under $GITHUB_WORKSPACE, so your job can access it
       - uses: actions/checkout@v7
-    
+
       - name: Build NGen
         uses: ./.github/actions/ngen-build
         with:
@@ -38,6 +48,7 @@ jobs:
           build-cores: ${{ env.LINUX_NUM_PROC_CORES }}
           bmi_c: 'ON'
           bmi_fortran: 'ON'
+          compiler: ${{ matrix.compiler }}
         timeout-minutes: 15
 
       - name: Run surfacebmi plus cfebmi
