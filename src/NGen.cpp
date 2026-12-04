@@ -223,9 +223,6 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
 
     auto time_start = std::chrono::steady_clock::now();
 
-    std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
-              << ngen_VERSION_MINOR << "."
-              << ngen_VERSION_PATCH << std::endl;
     std::ios::sync_with_stdio(false);
 
     //Pull a few "options" form the cli input, this is a temporary solution to CLI parsing!
@@ -242,82 +239,59 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     std::vector<std::string> catchment_subset_ids;
     std::vector<std::string> nexus_subset_ids;
 
-    if( argc < 6) {
-        std::string message = std::string("Missing required args: ") + argv[0]
-            + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-              " <realization_config_path>";
-        if (argc > 3) {
-            message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
-                       "\nUse \"all\" as explicit argument when no subset is needed.";
-        }
-        throw std::runtime_error(message);
+    catchmentDataFile = argv[1];
+    nexusDataFile = argv[3];
+    REALIZATION_CONFIG_PATH = argv[5];
+
+    #if NGEN_WITH_MPI
+    if (argc >= 7) {
+        PARTITION_PATH = argv[6];
     }
     else {
-        catchmentDataFile = argv[1];
-        nexusDataFile = argv[3];
-        REALIZATION_CONFIG_PATH = argv[5];
+        // Without a partition config, partition automatically
+        PARTITION_PATH = AUTOMATIC_PARTITION_ARG;
+    }
+    #endif // NGEN_WITH_MPI
 
-        #if NGEN_WITH_MPI
-        if (argc >= 7) {
-            PARTITION_PATH = argv[6];
-        }
-        else {
-            // Without a partition config, partition automatically
-            PARTITION_PATH = AUTOMATIC_PARTITION_ARG;
-        }
+    #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
+    std::string pid_file_name = "./.ngen_pid";
+    #if NGEN_WITH_MPI
+    pid_file_name += "." + std::to_string(mpi_rank);
+    #endif // NGEN_WITH_MPI
+    ofstream outfile;
+    outfile.open(pid_file_name, ios::out | ios::trunc );
+    outfile << getpid();
+    outfile.close();
+    int total_time = 0;
+    while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
+        total_time += 30;
+        sleep(30);
+    }
+    #endif // WRITE_PID_FILE_FOR_GDB_SERVER
 
-        if (argc >= 8) {
-            if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
-                if (mpi_rank == 0) {
-                    std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
-                }
-            }
-            else if (mpi_num_procs > 1) {
-                throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
-            }
-        }
-        #endif // NGEN_WITH_MPI
+    bool error = !utils::FileChecker::file_is_readable(catchmentDataFile, "Catchment data") ||
+            !utils::FileChecker::file_is_readable(nexusDataFile, "Nexus data") ||
+            !utils::FileChecker::file_is_readable(REALIZATION_CONFIG_PATH, "Realization config");
 
-        #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
-        std::string pid_file_name = "./.ngen_pid";
-        #if NGEN_WITH_MPI
-        pid_file_name += "." + std::to_string(mpi_rank);
-        #endif // NGEN_WITH_MPI
-        ofstream outfile;
-        outfile.open(pid_file_name, ios::out | ios::trunc );
-        outfile << getpid();
-        outfile.close();
-        int total_time = 0;
-        while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
-            total_time += 30;
-            sleep(30);
-        }
-        #endif // WRITE_PID_FILE_FOR_GDB_SERVER
+    #if NGEN_WITH_MPI
+    if (!PARTITION_PATH.empty() && PARTITION_PATH != AUTOMATIC_PARTITION_ARG) {
+        error = error || !utils::FileChecker::file_is_readable(PARTITION_PATH, "Partition config");
+    }
+    #endif // NGEN_WITH_MPI
 
-        bool error = !utils::FileChecker::file_is_readable(catchmentDataFile, "Catchment data") ||
-                !utils::FileChecker::file_is_readable(nexusDataFile, "Nexus data") ||
-                !utils::FileChecker::file_is_readable(REALIZATION_CONFIG_PATH, "Realization config");
+    if(error) throw std::runtime_error("Missing or unreadable input files");
 
-        #if NGEN_WITH_MPI
-        if (!PARTITION_PATH.empty() && PARTITION_PATH != AUTOMATIC_PARTITION_ARG) {
-            error = error || !utils::FileChecker::file_is_readable(PARTITION_PATH, "Partition config");
-        }
-        #endif // NGEN_WITH_MPI
-
-        if(error) throw std::runtime_error("Missing or unreadable input files");
-
-        //split the subset strings into vectors
-        boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
-        if( catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "all")
-          catchment_subset_ids.pop_back();
-        boost::split(nexus_subset_ids, argv[4], [](char c){return c == ','; } );
-        if( nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "all")
-          nexus_subset_ids.pop_back();
-        //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-        //if we get an empy string, pop it from the subset list.
-        if(nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "") nexus_subset_ids.pop_back();
-        if(catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "") catchment_subset_ids.pop_back();
-    } // end else if (argc < 6)
+    //split the subset strings into vectors
+    boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
+    if( catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "all")
+      catchment_subset_ids.pop_back();
+    boost::split(nexus_subset_ids, argv[4], [](char c){return c == ','; } );
+    if( nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "all")
+      nexus_subset_ids.pop_back();
+    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
+    //if we get an empy string, pop it from the subset list.
+    if(nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "") nexus_subset_ids.pop_back();
+    if(catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "") catchment_subset_ids.pop_back();
 
     //Read the collection of nexus
     std::cout << "Building Nexus collection" << std::endl;
@@ -750,6 +724,35 @@ int main(int argc, char* argv[]) {
             }
             return 0;
         }
+
+        std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
+                  << ngen_VERSION_MINOR << "."
+                  << ngen_VERSION_PATCH << std::endl;
+
+        if (argc < 6) {
+            std::string message = std::string("Missing required args: ") + argv[0]
+                + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+                  " <realization_config_path>";
+            if (argc > 3) {
+                message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
+                           "\nUse \"all\" as explicit argument when no subset is needed.";
+            }
+            throw std::runtime_error(message);
+        }
+
+#if NGEN_WITH_MPI
+        if (argc >= 8) {
+            if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
+                if (mpi_rank == 0) {
+                    std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
+                }
+            }
+            else if (mpi_num_procs > 1) {
+                throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
+            }
+        }
+#endif // NGEN_WITH_MPI
+
         return run_ngen(argc, argv, mpi_num_procs, mpi_rank);
     };
 
