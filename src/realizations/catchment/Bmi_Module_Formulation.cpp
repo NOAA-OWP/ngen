@@ -128,10 +128,6 @@ namespace realization {
             throw std::runtime_error("Bmi_Module_Formulation does not yet implement get_data_stop_time");
         }
 
-        long Bmi_Module_Formulation::record_duration() const {
-            throw std::runtime_error("Bmi_Module_Formulation does not yet implement record_duration");
-        }
-
         const double Bmi_Module_Formulation::get_model_current_time() const {
             return get_bmi_model()->GetCurrentTime();
         }

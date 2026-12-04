@@ -232,8 +232,6 @@ namespace realization {
 
         long get_data_stop_time() const override;
 
-        long record_duration() const override;
-
         /**
          * Get the current time for the backing BMI model in its native format and units.
          *

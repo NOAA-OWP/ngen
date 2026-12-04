@@ -739,11 +739,6 @@ long NetCDFPerFeatureDataProvider::get_data_stop_time() const
     return sim_end_date_time_epoch; // return end_time + sim_to_data_time_offset;
 }
 
-long NetCDFPerFeatureDataProvider::record_duration() const
-{
-    return time_stride;
-}
-
 size_t NetCDFPerFeatureDataProvider::get_ts_index_for_time(const time_t &epoch_time) const
 {
     if (start_time <= epoch_time && epoch_time < stop_time)

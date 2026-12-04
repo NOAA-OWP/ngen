@@ -63,21 +63,6 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
     }
 
     /**
-     * @brief the duration of one record of this forcing source
-     *
-     * @return The duration of one record of this forcing source
-     */
-    long record_duration() const override {
-        // Needs two records to have a duration; exactly one row inside the
-        // simulation window would otherwise read past the end of the vector.
-        if (time_epoch_vector.size() < 2) {
-            throw std::runtime_error(
-                "Forcing data has fewer than two records inside the simulation window, so the record duration is undefined.");
-        }
-        return time_epoch_vector[1] - time_epoch_vector[0];
-    }
-
-    /**
      * Get the index of the forcing time step that contains the given point in time.
      *
      * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
