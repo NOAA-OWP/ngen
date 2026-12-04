@@ -246,9 +246,13 @@ std::vector<std::string> parse_subset_ids(char const* arg) {
 }
 
 /**
- * Read the simulation inputs from the command line, which must have at least the five required arguments.
+ * Read the simulation inputs from the command line.
+ *
+ * @param mpi_num_procs The number of MPI processes (1 without MPI)
+ * @param mpi_rank This process's MPI rank (0 without MPI)
+ * @return The inputs
  */
-NgenArgs parse_ngen_args(int argc, char* argv[]) {
+NgenArgs parse_ngen_args(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     //Pull a few "options" from the cli input, this is a temporary solution to CLI parsing!
     //Use "positional args"
     //arg 0 is program name
@@ -259,6 +263,30 @@ NgenArgs parse_ngen_args(int argc, char* argv[]) {
     //arg 5 is realization config path
     //arg 6 is the partition file path, or "--auto-partition" or nothing to partition automatically during initialization
     //arg 7 may be the no longer supported --subdivided-hydrofabric flag, which is ignored
+    if (argc < 6) {
+        std::string message = std::string("Missing required args: ") + argv[0]
+            + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+              " <realization_config_path>";
+        if (argc > 3) {
+            message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
+                       "\nUse \"all\" as explicit argument when no subset is needed.";
+        }
+        throw std::runtime_error(message);
+    }
+
+    #if NGEN_WITH_MPI
+    if (argc >= 8) {
+        if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
+            if (mpi_rank == 0) {
+                std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
+            }
+        }
+        else if (mpi_num_procs > 1) {
+            throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
+        }
+    }
+    #endif // NGEN_WITH_MPI
+
     NgenArgs args;
     args.catchment_data_path = argv[1];
     args.catchment_subset_ids = parse_subset_ids(argv[2]);
@@ -748,31 +776,8 @@ int main(int argc, char* argv[]) {
                   << ngen_VERSION_MINOR << "."
                   << ngen_VERSION_PATCH << std::endl;
 
-        if (argc < 6) {
-            std::string message = std::string("Missing required args: ") + argv[0]
-                + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-                  " <realization_config_path>";
-            if (argc > 3) {
-                message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
-                           "\nUse \"all\" as explicit argument when no subset is needed.";
-            }
-            throw std::runtime_error(message);
-        }
-
-#if NGEN_WITH_MPI
-        if (argc >= 8) {
-            if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
-                if (mpi_rank == 0) {
-                    std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
-                }
-            }
-            else if (mpi_num_procs > 1) {
-                throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
-            }
-        }
-#endif // NGEN_WITH_MPI
-
-        return run_ngen(parse_ngen_args(argc, argv), mpi_num_procs, mpi_rank);
+        NgenArgs args = parse_ngen_args(argc, argv, mpi_num_procs, mpi_rank);
+        return run_ngen(args, mpi_num_procs, mpi_rank);
     };
 
 #if NGEN_WITH_PYTHON
