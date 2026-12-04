@@ -246,13 +246,26 @@ std::vector<std::string> parse_subset_ids(char const* arg) {
 }
 
 /**
- * Read the simulation inputs from the command line.
+ * Read the command line: print usage or the configuration summaries if asked, or read the simulation inputs.
  *
  * @param mpi_num_procs The number of MPI processes (1 without MPI)
  * @param mpi_rank This process's MPI rank (0 without MPI)
- * @return The inputs
+ * @return The simulation inputs, or nothing after printing usage or the configuration summaries
  */
-NgenArgs parse_ngen_args(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
+std::optional<NgenArgs> parse_ngen_args(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
+    if (argc < 2) {
+        if (mpi_rank == 0) {
+            ngen_usage(argv[0]);
+        }
+        return std::nullopt;
+    }
+    if (std::string{argv[1]} == "--info") {
+        if (mpi_rank == 0) {
+            ngen::exec_info::runtime_summary(std::cout, mpi_num_procs, mpi_rank);
+        }
+        return std::nullopt;
+    }
+
     //Pull a few "options" from the cli input, this is a temporary solution to CLI parsing!
     //Use "positional args"
     //arg 0 is program name
@@ -743,6 +756,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
  * so they can be finalized explicitly instead of when their `shared_ptr` reference count goes to zero.
  */
 int main(int argc, char* argv[]) {
+    std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
+              << ngen_VERSION_MINOR << "."
+              << ngen_VERSION_PATCH << std::endl;
+
     // This default value should lead to behavior matching the single-process case in the standalone or non-MPI case
     int mpi_num_procs = 1;
     // Define in the non-MPI case so that we don't need to conditionally compile `if (mpi_rank == 0)`
@@ -759,25 +776,11 @@ int main(int argc, char* argv[]) {
 
     // Print usage, print the configuration summaries, or run the simulation
     auto run = [&]() -> int {
-        if (argc < 2) {
-            if (mpi_rank == 0) {
-                ngen_usage(argv[0]);
-            }
+        std::optional<NgenArgs> parsed = parse_ngen_args(argc, argv, mpi_num_procs, mpi_rank);
+        if (!parsed) {
             return 0;
         }
-        if (std::string{argv[1]} == "--info") {
-            if (mpi_rank == 0) {
-                ngen::exec_info::runtime_summary(std::cout, mpi_num_procs, mpi_rank);
-            }
-            return 0;
-        }
-
-        std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
-                  << ngen_VERSION_MINOR << "."
-                  << ngen_VERSION_PATCH << std::endl;
-
-        NgenArgs args = parse_ngen_args(argc, argv, mpi_num_procs, mpi_rank);
-        return run_ngen(args, mpi_num_procs, mpi_rank);
+        return run_ngen(*parsed, mpi_num_procs, mpi_rank);
     };
 
 #if NGEN_WITH_PYTHON
