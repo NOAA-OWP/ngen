@@ -759,10 +759,15 @@ int main(int argc, char* argv[]) {
     // is incremented, this essentially becomes the global reference to keep
     // the interpreter alive till the end of `main`
     auto interp = utils::ngenPy::InterpreterUtil::getInstance();
+#endif // NGEN_WITH_PYTHON
+
+    // Not guarded by any #if
     try {
         result = run();
+    }
 
-    } catch (pybind11::error_already_set &e) {
+#if NGEN_WITH_PYTHON
+    catch (pybind11::error_already_set &e) {
         // If the error comes from python,
         // we cannot rethrow the execption after destroying the interpreter (doing so sometimes caused MPI runs to hang)
         // First, copy the python error message so it an be reraised as a runtime_error
@@ -777,27 +782,30 @@ int main(int argc, char* argv[]) {
         interp.reset();
         // throw the copied error to ensure MPI acknowledges the termination
         throw std::runtime_error(error_msg);
+    }
+#endif // NGEN_WITH_PYTHON
 
-    } catch (...) {
+    catch (...) {
+#if NGEN_WITH_PYTHON
         // If any uncaught exception happens,
         // explictly destroy the interpreter to ensure any
         // python atexit registered actions will trigger.
         interp.reset();
+#endif // NGEN_WITH_PYTHON
         // Then, throw the original error.
         throw;
     }
+
+#if NGEN_WITH_PYTHON
     // explicitly destroy the interpreter before calling MPI_Finalize
     interp.reset();
+#endif // NGEN_WITH_PYTHON
+
 #if NGEN_WITH_MPI
     // ensure all interpreters are fully closed between MPI ranks before calling MPI_Finalize below
     // this is needed if any python atexit registered functions would interact with MPI
     MPI_Barrier(MPI_COMM_WORLD);
-#endif // NGEN_WITH_MPI
-#else // not NGEN_WITH_PYTHON
-    result = run();
-#endif // NGEN_WITH_PYTHON
 
-#if NGEN_WITH_MPI
     MPI_Finalize();
 #endif
 
