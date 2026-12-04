@@ -5,7 +5,7 @@ RUN yum update -y \
 #    && yum -y config-manager --set-enabled powertools \
     && yum -y install epel-release \
     && yum repolist \
-    && yum install -y tar git gcc-c++ gcc make cmake python38 python38-devel python38-numpy bzip2 udunits2-devel \
+    && yum install -y tar git gcc-c++ gcc make cmake python3.12 python3.12-devel python3.12-numpy bzip2 udunits2-devel \
     && dnf clean all \
   	&& rm -rf /var/cache/yum
 
