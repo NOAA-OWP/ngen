@@ -312,7 +312,7 @@ endif()
 
 # -----------------------------------------------------------------------------
 if(NGEN_WITH_PYTHON)
-    find_package(Python 3.6.8 REQUIRED COMPONENTS Interpreter Development NumPy)
+    find_package(Python 3.12 REQUIRED COMPONENTS Interpreter Development NumPy)
     set(PYTHON_EXECUTABLE ${Python_EXECUTABLE}) # Case-sensitive difference
     add_subdirectory(extern/pybind11 pybind11)
 endif()
