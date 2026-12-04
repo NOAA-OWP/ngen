@@ -10,8 +10,8 @@
 | [Boost (Headers Only)](#boost-headers-only)                                                | external   |                     `1.86.0`                      |                                                                         headers only library                                                                          |
 | [Udunits libraries](https://www.unidata.ucar.edu/software/udunits)                         | external   |                      >= 2.0                       |                                                          Can be installed via package manager or from source                                                          |
 | [MPI](https://www.mpi-forum.org)                                                           | external   | No current implementation or version requirements |                                             Required for [multi-process distributed execution](DISTRIBUTED_PROCESSING.md)                                             |
-| [Python 3 Libraries](#python-3-libraries)                                                  | external   |                    \>= `3.8.0`                    |                                                           Can be [excluded](#overriding-python-dependency).                                                           |
-| [pybind11](#pybind11)                                                                      | submodule  |                     `v2.6.0`                      |                                                          Can be [excluded](#overriding-pybind11-dependency).                                                          |
+| [Python 3 Libraries](#python-3-libraries)                                                  | external   |                    \>= `3.12`                     |                                                           Can be [excluded](#overriding-python-dependency).                                                           |
+| [pybind11](#pybind11)                                                                      | submodule  |                     `v2.13.6`                     |                                                          Can be [excluded](#overriding-pybind11-dependency).                                                          |
 | [t-route](#t-route)                                                                        | submodule  |                     see below                     |                                                Module required to enable channel-routing.  Requires pybind11 to enable                                                |
 | [NetCDF Libraries](#netcdf-libraries)                                                      | external   |                    \>= `4.7.4`                    |                                                                      Enables NetCDF I/O support                                                                       |
 | [NetCDF-4 parallel support](https://docs.unidata.ucar.edu/netcdf-c/4.9.3/parallel_io.html) | external   |                                                   |   Optional; opt in via `-DNGEN_WITH_PARALLEL_NETCDF=ON` so MPI ranks write [per-formulation NetCDF nexus output files](REALIZATION_CONFIGURATION.md#per_formulation_nexus_files) directly in parallel. Otherwise rank 0 gathers and writes serially.   |
@@ -162,7 +162,7 @@ or an equivalent command if using a different Python package manager.
     
 ### Version Requirements
 
-A version of Python 3 >= `3.6.8` is required.  There are no specific version requirements for `numpy` currently. 
+A version of Python 3 >= `3.12` is required.  The `numpy` installed must be built for the Python version in use (e.g., from the same package manager or `pip` environment); CI tests with `numpy` 2.
 
 ## pybind11
 
@@ -184,16 +184,16 @@ However, to verify the checked out version, examine the output of:
 
     git submodule status
     
-If the above `update` command does not check out the expected version, this can be done manually.  Below is an example of how to do this for the version tagged `v2.6.0`:
+If the above `update` command does not check out the expected version, this can be done manually.  Below is an example of how to do this for the version tagged `v2.13.6`:
 
     cd extern/pybind11
-    git checkout v2.6.0
+    git checkout v2.13.6
     
 ### Version Requirements
 
 The version used is automatically handled by submodule config.  This can be synced by re-running the initialization command above.
 
-As of project version `0.1.0`, the required version is tag `v2.6.0`.
+The required version is tag `v2.13.6`.
 
 ## t-route
 

@@ -121,6 +121,7 @@ Changed</h3>
 <li>Catchment and nexus data paths must name the same format. Passing a GeoPackage for one and a GeoJSON file for the other is now an error rather than being honored per path.</li>
 <li>Hydrofabric data files are recognized by their contents rather than their file names. A GeoPackage is identified by the SQLite header it begins with, so it is read as one whatever it is called, and anything else is read as GeoJSON. The previous test required a name ending in a lowercase <code>gpkg</code>, which missed <code>.GPKG</code>, matched unrelated names ending in those letters, and — because loading a subdivided hydrofabric under MPI appends a rank suffix to both data paths — missed every GeoPackage in that mode.</li>
 <li>The <code>INFO: hydrofabric detected: ...</code> line now reports for either format and fires exactly once per run. GeoJSON hydrofabrics previously reported nothing, and a single-file GeoPackage hydrofabric reported twice, once per file opened.</li>
+<li>Python 3.12 is the minimum Python version for builds with Python enabled (<code>NGEN_WITH_PYTHON</code>), up from 3.6.8, matching what CI tests. Configuring with an older Python now fails.</li>
 </ul>
 <h3><a class="anchor" id="autotoc_md51"></a>
 Changed</h3>
@@ -151,7 +152,7 @@ Fixed</h3>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Fri Dec 4 2026 13:42:09 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Fri Dec 4 2026 18:14:28 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>
