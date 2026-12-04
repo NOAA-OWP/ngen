@@ -2,6 +2,8 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <optional>
+#include <vector>
 #include <unordered_map>
 #include <chrono>
 
@@ -219,17 +221,39 @@ void ngen_usage(char const* program) {
     std::cout<<std::endl;
 }
 
-int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
-    std::string catchmentDataFile         = "";
-    std::string nexusDataFile             = "";
-    std::string REALIZATION_CONFIG_PATH   = "";
-    std::string PARTITION_PATH = "";
+/**
+ * The simulation inputs given on the command line.
+ */
+struct NgenArgs {
+    std::string catchment_data_path;
+    //! Catchments to simulate; empty for all
+    std::vector<std::string> catchment_subset_ids;
+    std::string nexus_data_path;
+    //! Nexuses to simulate; empty for all
+    std::vector<std::string> nexus_subset_ids;
+    std::string realization_config_path;
+    //! Partition config file; empty when none was given, or AUTOMATIC_PARTITION_ARG was given, to partition automatically
+    std::optional<std::string> partition_path;
+};
 
-    auto time_start = std::chrono::steady_clock::now();
+/**
+ * Split a comma separated list of ids from the command line, treating "all" or an empty string as no subset.
+ */
+std::vector<std::string> parse_subset_ids(char const* arg) {
+    std::vector<std::string> ids;
+    boost::split(ids, arg, [](char c){return c == ','; } );
+    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
+    if (ids.size() == 1 && (ids[0] == "all" || ids[0] == "")) {
+        ids.pop_back();
+    }
+    return ids;
+}
 
-    std::ios::sync_with_stdio(false);
-
-    //Pull a few "options" form the cli input, this is a temporary solution to CLI parsing!
+/**
+ * Read the simulation inputs from the command line, which must have at least the five required arguments.
+ */
+NgenArgs parse_ngen_args(int argc, char* argv[]) {
+    //Pull a few "options" from the cli input, this is a temporary solution to CLI parsing!
     //Use "positional args"
     //arg 0 is program name
     //arg 1 is catchment_data file path
@@ -237,25 +261,32 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     //arg 3 is nexus_data file path
     //arg 4 is nexus subset ids, comma seperated string of ids (no spaces!), "all" for all
     //arg 5 is realization config path
-    //arg 7 is the partition file path, or "--auto-partition" or nothing to partition automatically during initialization
-    //arg 8 may be the no longer supported --subdivided-hydrofabric flag, which is ignored
-
-    std::vector<std::string> catchment_subset_ids;
-    std::vector<std::string> nexus_subset_ids;
-
-    catchmentDataFile = argv[1];
-    nexusDataFile = argv[3];
-    REALIZATION_CONFIG_PATH = argv[5];
+    //arg 6 is the partition file path, or "--auto-partition" or nothing to partition automatically during initialization
+    //arg 7 may be the no longer supported --subdivided-hydrofabric flag, which is ignored
+    NgenArgs args;
+    args.catchment_data_path = argv[1];
+    args.catchment_subset_ids = parse_subset_ids(argv[2]);
+    args.nexus_data_path = argv[3];
+    args.nexus_subset_ids = parse_subset_ids(argv[4]);
+    args.realization_config_path = argv[5];
 
     #if NGEN_WITH_MPI
-    if (argc >= 7) {
-        PARTITION_PATH = argv[6];
-    }
-    else {
-        // Without a partition config, partition automatically
-        PARTITION_PATH = AUTOMATIC_PARTITION_ARG;
+    if (argc >= 7 && std::string{argv[6]} != AUTOMATIC_PARTITION_ARG) {
+        args.partition_path = argv[6];
     }
     #endif // NGEN_WITH_MPI
+
+    return args;
+}
+
+int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
+    auto time_start = std::chrono::steady_clock::now();
+
+    std::ios::sync_with_stdio(false);
+
+    // Partitioning may replace these subsets
+    std::vector<std::string> catchment_subset_ids = args.catchment_subset_ids;
+    std::vector<std::string> nexus_subset_ids = args.nexus_subset_ids;
 
     #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
     std::string pid_file_name = "./.ngen_pid";
@@ -273,41 +304,29 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     }
     #endif // WRITE_PID_FILE_FOR_GDB_SERVER
 
-    bool error = !utils::FileChecker::file_is_readable(catchmentDataFile, "Catchment data") ||
-            !utils::FileChecker::file_is_readable(nexusDataFile, "Nexus data") ||
-            !utils::FileChecker::file_is_readable(REALIZATION_CONFIG_PATH, "Realization config");
+    bool error = !utils::FileChecker::file_is_readable(args.catchment_data_path, "Catchment data") ||
+            !utils::FileChecker::file_is_readable(args.nexus_data_path, "Nexus data") ||
+            !utils::FileChecker::file_is_readable(args.realization_config_path, "Realization config");
 
     #if NGEN_WITH_MPI
-    if (!PARTITION_PATH.empty() && PARTITION_PATH != AUTOMATIC_PARTITION_ARG) {
-        error = error || !utils::FileChecker::file_is_readable(PARTITION_PATH, "Partition config");
+    if (args.partition_path) {
+        error = error || !utils::FileChecker::file_is_readable(*args.partition_path, "Partition config");
     }
     #endif // NGEN_WITH_MPI
 
     if(error) throw std::runtime_error("Missing or unreadable input files");
-
-    //split the subset strings into vectors
-    boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
-    if( catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "all")
-      catchment_subset_ids.pop_back();
-    boost::split(nexus_subset_ids, argv[4], [](char c){return c == ','; } );
-    if( nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "all")
-      nexus_subset_ids.pop_back();
-    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-    //if we get an empy string, pop it from the subset list.
-    if(nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "") nexus_subset_ids.pop_back();
-    if(catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "") catchment_subset_ids.pop_back();
 
     //Read the collection of nexus
     std::cout << "Building Nexus collection" << std::endl;
     
     #if NGEN_WITH_MPI
     PartitionData local_data;
-    if (mpi_num_procs > 1 && PARTITION_PATH == AUTOMATIC_PARTITION_ARG) {
+    if (mpi_num_procs > 1 && !args.partition_path) {
         if (!nexus_subset_ids.empty()) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when partitioning automatically";
         }
         std::optional<PartitionData> automatic = ngen::partitioning::partition_automatically(
-            catchmentDataFile, nexusDataFile, catchment_subset_ids, 0, MPI_COMM_WORLD);
+            args.catchment_data_path, args.nexus_data_path, catchment_subset_ids, 0, MPI_COMM_WORLD);
         if (!automatic) {
             throw std::runtime_error("Unable to partition automatically");
         }
@@ -318,7 +337,7 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     else if (mpi_num_procs > 1) {
         // TODO: maybe checksum the file
         try {
-            Partitions_Parser partition_parser(ptree_from_json_file(PARTITION_PATH));
+            Partitions_Parser partition_parser(ptree_from_json_file(*args.partition_path));
             partition_parser.parse_partition_file();
 
             std::vector<PartitionData> &partitions = partition_parser.partition_ranks;
@@ -331,9 +350,9 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
         catch (const std::exception& e) {
             // Every rank reads the same file, so rank 0 speaks for all of them
             if (mpi_rank == 0) {
-                std::cerr << "Unable to use partition config " << PARTITION_PATH << ": " << e.what() << std::endl;
+                std::cerr << "Unable to use partition config " << *args.partition_path << ": " << e.what() << std::endl;
             }
-            throw std::runtime_error("Unable to use partition config " + PARTITION_PATH);
+            throw std::runtime_error("Unable to use partition config " + *args.partition_path);
         }
         if (!nexus_subset_ids.empty()) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when using partition config";
@@ -349,7 +368,7 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     // The two data paths may name one hydrofabric or two halves of one, in either supported format;
     // the factory settles all of that, and detects the schema version where the format has one.
     std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
-        ngen::hydrofabric::make_hydrofabric_reader(catchmentDataFile, nexusDataFile);
+        ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
 
     // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
     geojson::GeoJSON nexus_collection = hydrofabric->read_nexus(nexus_subset_ids);
@@ -368,7 +387,7 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     //to map features to their primary id as well as the alternative property
     nexus_collection->update_ids("id");
 
-    boost::property_tree::ptree realization_config = ptree_from_json_file(REALIZATION_CONFIG_PATH);
+    boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
 
     std::shared_ptr<Simulation_Time> sim_time;
 
@@ -387,7 +406,7 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     ngen::geopackage::join_all(
         *catchment_collection,
         realization::config::parse_auxiliary_attributes(realization_config),
-        catchmentDataFile,
+        args.catchment_data_path,
         hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
         realization::config::AUX_ATTRIBUTES_CONFIG_KEY
     );
@@ -753,7 +772,7 @@ int main(int argc, char* argv[]) {
         }
 #endif // NGEN_WITH_MPI
 
-        return run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+        return run_ngen(parse_ngen_args(argc, argv), mpi_num_procs, mpi_rank);
     };
 
 #if NGEN_WITH_PYTHON
