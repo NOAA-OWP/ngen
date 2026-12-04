@@ -7,6 +7,6 @@ dependencies:
   - bmipy
   - bokeh
   - pandas
-  - python=3.7
+  - python=3.12
   - ruamel.yaml
   - netCDF4
