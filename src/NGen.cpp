@@ -136,24 +136,13 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
 
 } // ngen::exec_info::runtime_summary
 
-int main(int argc, char* argv[]) {
+int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     std::string catchmentDataFile         = "";
     std::string nexusDataFile             = "";
     std::string REALIZATION_CONFIG_PATH   = "";
     std::string PARTITION_PATH = "";
 
-    // This default value should lead to behavior matching the single-process case in the standalone or non-MPI case
-    int mpi_num_procs = 1;
-    // Define in the non-MPI case so that we don't need to conditionally compile `if (mpi_rank == 0)`
-    int mpi_rank = 0;
-
     if (argc > 1 && std::string{argv[1]} == "--info") {
-        #if NGEN_WITH_MPI
-        MPI_Init(nullptr, nullptr);
-        MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-        MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
-        #endif
-
         if (mpi_rank == 0)
         {
             std::ostringstream output;
@@ -168,11 +157,7 @@ int main(int argc, char* argv[]) {
             std::cout << output.str() << std::endl;
         } // if (mpi_rank == 0)
 
-        #if NGEN_WITH_MPI
-        MPI_Finalize();
-        #endif
-
-        exit(1);
+        return 1;
     } 
 
     auto time_start = std::chrono::steady_clock::now();
@@ -181,15 +166,6 @@ int main(int argc, char* argv[]) {
               << ngen_VERSION_MINOR << "."
               << ngen_VERSION_PATCH << std::endl;
     std::ios::sync_with_stdio(false);
-
-    #if NGEN_WITH_PYTHON
-    // Start Python interpreter via the manager singleton
-    // Need to bind to a variable so that the underlying reference count
-    // is incremented, this essentially becomes the global reference to keep
-    // the interpreter alive till the end of `main`
-    auto _interp = utils::ngenPy::InterpreterUtil::getInstance();
-    //utils::ngenPy::InterpreterUtil::getInstance();
-    #endif // NGEN_WITH_PYTHON
 
     //Pull a few "options" form the cli input, this is a temporary solution to CLI parsing!
     //Use "positional args"
@@ -241,26 +217,24 @@ int main(int argc, char* argv[]) {
         #if NGEN_WITH_PYTHON
         std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
         std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
-        std::cout<<"  Discovered venv: "<<_interp->getDiscoveredVenvPath()<<std::endl;
-        auto paths = _interp->getSystemPath();
+        std::cout<<"  Discovered venv: "<<utils::ngenPy::InterpreterUtil::getInstance()->getDiscoveredVenvPath()<<std::endl;
+        auto paths = utils::ngenPy::InterpreterUtil::getInstance()->getSystemPath();
         std::cout<<"  System paths:"<<std::endl;
         for(std::string& path: std::get<1>(paths)){
           std::cout<<"    "<<path<<std::endl;
         }
         #endif
         std::cout<<std::endl;
-        exit(0); // Unsure if this path should have a non-zero exit code?
+        return 0; // Unsure if this path should have a non-zero exit code?
     } else if( argc < 6) {
-        std::cout << "Missing required args:" << std::endl;
-        std::cout << argv[0] << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-                  << " <realization_config_path>" << std::endl;
-        if(argc > 3) {
-            std::cout << std::endl << "Note:" << std::endl
-                      << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
-                      << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
+        std::string message = std::string("Missing required args: ") + argv[0]
+            + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+              " <realization_config_path>";
+        if (argc > 3) {
+            message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
+                       "\nUse \"all\" as explicit argument when no subset is needed.";
         }
-
-        exit(-1);
+        throw std::runtime_error(message);
     }
     else {
         catchmentDataFile = argv[1];
@@ -268,12 +242,6 @@ int main(int argc, char* argv[]) {
         REALIZATION_CONFIG_PATH = argv[5];
 
         #if NGEN_WITH_MPI
-
-        // Initalize MPI
-        MPI_Init(NULL, NULL);
-        MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-        MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
-
         if (argc >= 7) {
             PARTITION_PATH = argv[6];
         }
@@ -289,8 +257,7 @@ int main(int argc, char* argv[]) {
                 }
             }
             else if (mpi_num_procs > 1) {
-                std::cout << "Unexpected arg '" << argv[7] << "'" << std::endl;
-                exit(-1);
+                throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
             }
         }
         #endif // NGEN_WITH_MPI
@@ -321,7 +288,7 @@ int main(int argc, char* argv[]) {
         }
         #endif // NGEN_WITH_MPI
 
-        if(error) exit(-1);
+        if(error) throw std::runtime_error("Missing or unreadable input files");
 
         //split the subset strings into vectors
         boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
@@ -348,7 +315,7 @@ int main(int argc, char* argv[]) {
         std::optional<PartitionData> automatic = ngen::partitioning::partition_automatically(
             catchmentDataFile, nexusDataFile, catchment_subset_ids, 0, MPI_COMM_WORLD);
         if (!automatic) {
-            exit(-1);
+            throw std::runtime_error("Unable to partition automatically");
         }
         local_data = std::move(*automatic);
         nexus_subset_ids = std::vector<std::string>(local_data.nexus_ids.begin(), local_data.nexus_ids.end());
@@ -356,7 +323,6 @@ int main(int argc, char* argv[]) {
     }
     else if (mpi_num_procs > 1) {
         // TODO: maybe checksum the file
-        bool parsed = true;
         try {
             Partitions_Parser partition_parser(ptree_from_json_file(PARTITION_PATH));
             partition_parser.parse_partition_file();
@@ -373,13 +339,7 @@ int main(int argc, char* argv[]) {
             if (mpi_rank == 0) {
                 std::cerr << "Unable to use partition config " << PARTITION_PATH << ": " << e.what() << std::endl;
             }
-            parsed = false;
-        }
-        if (!parallel::mpiSyncStatusAnd(parsed, MPI_COMM_WORLD)) {
-            if (mpi_rank == 0 && parsed) {
-                std::cerr << "Unable to use partition config " << PARTITION_PATH << " on every process" << std::endl;
-            }
-            exit(-1);
+            throw std::runtime_error("Unable to use partition config " + PARTITION_PATH);
         }
         if (!nexus_subset_ids.empty()) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when using partition config";
@@ -736,9 +696,46 @@ int main(int argc, char* argv[]) {
 
   manager->finalize();
 
+    return 0;
+}
+
+/**
+ * This function acts as a wrapper around the main executing body of NGEN.
+ * Currently, the end of the `run_ngen` triggers the destruction of the catchment BMIs.
+ * A future improvement would be to turn `run_ngen` into `main` and have a cleaner ownership model of the BMIs
+ * so they can be finalized explicitly instead of when their `shared_ptr` reference count goes to zero.
+ */
+int main(int argc, char* argv[]) {
+    // This default value should lead to behavior matching the single-process case in the standalone or non-MPI case
+    int mpi_num_procs = 1;
+    // Define in the non-MPI case so that we don't need to conditionally compile `if (mpi_rank == 0)`
+    int mpi_rank = 0;
+
+#if NGEN_WITH_MPI
+    // initialize MPI if needed
+    MPI_Init(nullptr, nullptr);
+    MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
+#endif
+
+#if NGEN_WITH_PYTHON
+    // Start Python interpreter via the manager singleton
+    // Need to bind to a variable so that the underlying reference count
+    // is incremented, this essentially becomes the global reference to keep
+    // the interpreter alive till the end of `main`
+    auto _interp = utils::ngenPy::InterpreterUtil::getInstance();
+#endif // NGEN_WITH_PYTHON
+
+    int result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+
+#if NGEN_WITH_PYTHON
+    // explicitly destroy the interpreter before calling MPI_Finalize
+    _interp.reset();
+#endif
+
 #if NGEN_WITH_MPI
     MPI_Finalize();
 #endif
 
-    return 0;
+    return result;
 }
