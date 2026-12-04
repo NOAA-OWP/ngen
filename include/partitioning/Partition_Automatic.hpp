@@ -57,6 +57,23 @@ namespace partitioning {
                                                          MPI_Comm comm,
                                                          Strategy strategy = default_strategy);
 
+    /**
+     * Narrow the catchment and nexus subsets to this process's part of the hydrofabric, when there is more than one
+     * process: by the partition config, if one is given, or else by partitioning automatically. Otherwise, leave them
+     * alone.
+     *
+     * @param catchment_data_path The catchment hydrofabric, for automatic partitioning
+     * @param nexus_data_path The nexus hydrofabric, for automatic partitioning
+     * @param partition_path The partition config, or nothing to partition automatically
+     * @param catchment_subset_ids The catchment subset given on the command line, replaced by this process's catchments
+     * @param nexus_subset_ids The nexus subset given on the command line, replaced by this process's nexuses
+     * @param comm The processes to partition the hydrofabric among
+     */
+    void read_partition_data(std::string const& catchment_data_path, std::string const& nexus_data_path,
+                             std::optional<std::string> const& partition_path,
+                             std::vector<std::string>& catchment_subset_ids, std::vector<std::string>& nexus_subset_ids,
+                             MPI_Comm comm);
+
 } // namespace partitioning
 } // namespace ngen
 
