@@ -19,10 +19,10 @@ Then we can build with docker:
 
 ## Building manually:
 
-**Install the Linux required packages (package names shown for Centos 8.4.2105):**
+**Install the Linux required packages (package names shown for Rocky Linux 8.10):**
 
 ```sh
-yum install tar git gcc-c++ gcc make cmake python38 python38-devel python38-numpy bzip2 udunits2-devel texinfo
+yum install tar git gcc-c++ gcc make cmake python3.12 python3.12-devel python3.12-numpy bzip2 udunits2-devel texinfo
 ```
 
 **Clone the NGen repository:**
