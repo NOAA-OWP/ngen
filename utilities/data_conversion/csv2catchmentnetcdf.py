@@ -64,7 +64,7 @@ def process_sublist(data : dict, lock: Lock, num: int):
     for i in range(num_inputs):
         #extract data
         csv_file = data["csv_files"][i]
-        cat_name = re.sub('(cat-\d+)\D.*','\\1',csv_file)
+        cat_name = re.sub(r'(cat-\d+)\D.*',r'\1',csv_file)
         pos = data["offsets"][i]
         netcdf_path = data["netcdf_path"]
 
