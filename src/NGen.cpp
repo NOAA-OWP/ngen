@@ -73,8 +73,19 @@
 
 #include <mediator/UnitsHelper.hpp>
 
-void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
+/**
+ * Print the build and runtime configuration summaries, for `ngen --info`.
+ *
+ * @param out Where to print them
+ * @param mpi_num_procs The number of MPI processes (1 without MPI)
+ * @param mpi_rank This process's MPI rank (0 without MPI)
+ */
+void ngen::exec_info::runtime_summary(std::ostream& out, int mpi_num_procs, int mpi_rank) noexcept
 {
+    // Collect the summaries to print them in one piece
+    std::ostringstream stream;
+    stream << build_summary;
+
     stream << "Runtime configuration summary:\n";
 
 #if NGEN_WITH_PYTHON // -------------------------------------------------------
@@ -144,7 +155,13 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
     } // END RAII
 #endif // NGEN_WITH_PYTHON // -------------------------------------------------
 
+#if NGEN_WITH_MPI
+    stream << "  MPI:\n"
+           << "    Rank: " << mpi_rank << "\n"
+           << "    Processors: " << mpi_num_procs << "\n";
+#endif // NGEN_WITH_MPI
 
+    out << stream.str() << std::endl;
 } // ngen::exec_info::runtime_summary
 
 /**
@@ -203,24 +220,6 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     std::string nexusDataFile             = "";
     std::string REALIZATION_CONFIG_PATH   = "";
     std::string PARTITION_PATH = "";
-
-    if (argc > 1 && std::string{argv[1]} == "--info") {
-        if (mpi_rank == 0)
-        {
-            std::ostringstream output;
-            output << ngen::exec_info::build_summary;
-            ngen::exec_info::runtime_summary(output);
-#if NGEN_WITH_MPI
-            output << "  MPI:\n"
-                   << "    Rank: " << mpi_rank << "\n"
-                   << "    Processors: " << mpi_num_procs << "\n";
-#endif // NGEN_WITH_MPI
-
-            std::cout << output.str() << std::endl;
-        } // if (mpi_rank == 0)
-
-        return 1;
-    } 
 
     auto time_start = std::chrono::steady_clock::now();
 
@@ -737,6 +736,23 @@ int main(int argc, char* argv[]) {
     MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
 #endif
 
+    // Print usage, print the configuration summaries, or run the simulation
+    auto run = [&]() -> int {
+        if (argc < 2) {
+            if (mpi_rank == 0) {
+                ngen_usage(argv[0]);
+            }
+            return 0;
+        }
+        if (std::string{argv[1]} == "--info") {
+            if (mpi_rank == 0) {
+                ngen::exec_info::runtime_summary(std::cout, mpi_num_procs, mpi_rank);
+            }
+            return 0;
+        }
+        return run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+    };
+
 #if NGEN_WITH_PYTHON
     // Start Python interpreter via the manager singleton
     // Need to bind to a variable so that the underlying reference count
@@ -744,14 +760,7 @@ int main(int argc, char* argv[]) {
     // the interpreter alive till the end of `main`
     auto interp = utils::ngenPy::InterpreterUtil::getInstance();
     try {
-        if (argc < 2) {
-            if (mpi_rank == 0) {
-                ngen_usage(argv[0]);
-            }
-            result = 0;
-        } else {
-            result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
-        }
+        result = run();
 
     } catch (pybind11::error_already_set &e) {
         // If the error comes from python,
@@ -785,14 +794,7 @@ int main(int argc, char* argv[]) {
     MPI_Barrier(MPI_COMM_WORLD);
 #endif // NGEN_WITH_MPI
 #else // not NGEN_WITH_PYTHON
-    if (argc < 2) {
-        if (mpi_rank == 0) {
-            ngen_usage(argv[0]);
-        }
-        result = 0;
-    } else {
-        result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
-    }
+    result = run();
 #endif // NGEN_WITH_PYTHON
 
 #if NGEN_WITH_MPI
