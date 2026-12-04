@@ -140,6 +140,57 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
 
 } // ngen::exec_info::runtime_summary
 
+/**
+ * Print usage, build and environment information, for when ngen is run without arguments.
+ *
+ * @param program The name the program was invoked as (argv[0])
+ */
+void ngen_usage(char const* program) {
+    // Usage
+    std::cout << "Usage: " << std::endl;
+    std::cout << program << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+              << " <realization_config_path>" << std::endl
+              << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
+              << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
+
+    // Build and environment information
+    std::cout<<std::endl<<"Build Info:"<<std::endl;
+    std::cout<<"  NGen version: " // This is here mainly so that there will be *some* output if somehow no other options are enabled.
+      << ngen_VERSION_MAJOR << "."
+      << ngen_VERSION_MINOR << "."
+      << ngen_VERSION_PATCH << std::endl;
+    #if NGEN_WITH_MPI
+    std::cout<<"  Parallel build"<<std::endl;
+    #endif
+    #if NGEN_WITH_NETCDF
+    std::cout<<"  NetCDF lumped forcing enabled"<<std::endl;
+    #endif
+    #if NGEN_WITH_BMI_FORTRAN
+    std::cout<<"  Fortran BMI enabled"<<std::endl;
+    #endif
+    #if NGEN_WITH_BMI_C
+    std::cout<<"  C BMI enabled"<<std::endl;
+    #endif
+    #if NGEN_WITH_PYTHON
+    std::cout<<"  Python active"<<std::endl;
+    std::cout<<"    Embedded interpreter version: "<<PY_MAJOR_VERSION<<"."<<PY_MINOR_VERSION<<"."<<PY_MICRO_VERSION<<std::endl;
+    #endif
+    #if NGEN_WITH_ROUTING
+    std::cout<<"  Routing active"<<std::endl;
+    #endif
+    #if NGEN_WITH_PYTHON
+    std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
+    std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
+    std::cout<<"  Discovered venv: "<<utils::ngenPy::InterpreterUtil::getInstance()->getDiscoveredVenvPath()<<std::endl;
+    auto paths = utils::ngenPy::InterpreterUtil::getInstance()->getSystemPath();
+    std::cout<<"  System paths:"<<std::endl;
+    for(std::string& path: std::get<1>(paths)){
+      std::cout<<"    "<<path<<std::endl;
+    }
+    #endif
+    std::cout<<std::endl;
+}
+
 int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     std::string catchmentDataFile         = "";
     std::string nexusDataFile             = "";
@@ -185,52 +236,7 @@ int run_ngen(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
     std::vector<std::string> catchment_subset_ids;
     std::vector<std::string> nexus_subset_ids;
 
-    if( argc < 2) {
-        // Usage
-        std::cout << "Usage: " << std::endl;
-        std::cout << argv[0] << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-                  << " <realization_config_path>" << std::endl
-                  << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
-                  << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
-
-        // Build and environment information
-        std::cout<<std::endl<<"Build Info:"<<std::endl;
-        std::cout<<"  NGen version: " // This is here mainly so that there will be *some* output if somehow no other options are enabled.
-          << ngen_VERSION_MAJOR << "."
-          << ngen_VERSION_MINOR << "."
-          << ngen_VERSION_PATCH << std::endl;
-        #if NGEN_WITH_MPI
-        std::cout<<"  Parallel build"<<std::endl;
-        #endif
-        #if NGEN_WITH_NETCDF
-        std::cout<<"  NetCDF lumped forcing enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_BMI_FORTRAN
-        std::cout<<"  Fortran BMI enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_BMI_C
-        std::cout<<"  C BMI enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_PYTHON
-        std::cout<<"  Python active"<<std::endl;
-        std::cout<<"    Embedded interpreter version: "<<PY_MAJOR_VERSION<<"."<<PY_MINOR_VERSION<<"."<<PY_MICRO_VERSION<<std::endl;
-        #endif
-        #if NGEN_WITH_ROUTING
-        std::cout<<"  Routing active"<<std::endl;
-        #endif
-        #if NGEN_WITH_PYTHON
-        std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
-        std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
-        std::cout<<"  Discovered venv: "<<utils::ngenPy::InterpreterUtil::getInstance()->getDiscoveredVenvPath()<<std::endl;
-        auto paths = utils::ngenPy::InterpreterUtil::getInstance()->getSystemPath();
-        std::cout<<"  System paths:"<<std::endl;
-        for(std::string& path: std::get<1>(paths)){
-          std::cout<<"    "<<path<<std::endl;
-        }
-        #endif
-        std::cout<<std::endl;
-        return 0; // Unsure if this path should have a non-zero exit code?
-    } else if( argc < 6) {
+    if( argc < 6) {
         std::string message = std::string("Missing required args: ") + argv[0]
             + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
               " <realization_config_path>";
@@ -731,7 +737,14 @@ int main(int argc, char* argv[]) {
     // the interpreter alive till the end of `main`
     auto interp = utils::ngenPy::InterpreterUtil::getInstance();
     try {
-        result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+        if (argc < 2) {
+            if (mpi_rank == 0) {
+                ngen_usage(argv[0]);
+            }
+            result = 0;
+        } else {
+            result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+        }
 
     } catch (pybind11::error_already_set &e) {
         // If the error comes from python,
@@ -765,7 +778,14 @@ int main(int argc, char* argv[]) {
     MPI_Barrier(MPI_COMM_WORLD);
 #endif // NGEN_WITH_MPI
 #else // not NGEN_WITH_PYTHON
-    result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+    if (argc < 2) {
+        if (mpi_rank == 0) {
+            ngen_usage(argv[0]);
+        }
+        result = 0;
+    } else {
+        result = run_ngen(argc, argv, mpi_num_procs, mpi_rank);
+    }
 #endif // NGEN_WITH_PYTHON
 
 #if NGEN_WITH_MPI
