@@ -11,7 +11,10 @@
 #include <pybind11/numpy.h>
 
 #include <cstdlib>
+#include <exception>
 #include <map>
+#include <stdexcept>
+#include <string>
 #include <vector>
 #include <tuple>
 
@@ -51,7 +54,22 @@ namespace utils {
                 std::shared_ptr<InterpreterUtil> instance = _instance.lock();
                 if(!instance){
                     //instance is null
-                    InterpreterUtil* pt = new InterpreterUtil();
+                    std::string const suggestion = "; to see what goes wrong, try importing NumPy with the Python "
+                                                   "environment ngen uses, e.g.: python3 -c 'import numpy'";
+                    InterpreterUtil* pt;
+                    try {
+                        pt = new InterpreterUtil();
+                    } catch (pybind11::error_already_set const&) {
+                        // The constructor has shut the interpreter down again, so the message can't be read; a failed
+                        // import was logged by importTopLevelModule(). Destroying this exception would need the
+                        // interpreter too (it crashes without one), so keep it instead
+                        new std::exception_ptr(std::current_exception());
+                        throw std::runtime_error("Unable to start the Python interpreter, due to the Python error above"
+                                                 + suggestion);
+                    } catch (std::exception const& e) {
+                        throw std::runtime_error("Unable to start the Python interpreter: " + std::string(e.what())
+                                                 + suggestion);
+                    }
                     instance = std::shared_ptr<InterpreterUtil>(pt, Deleter{});
                     //update the weak ref
                     _instance = instance;

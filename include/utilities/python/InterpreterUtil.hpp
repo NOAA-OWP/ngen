@@ -51,6 +51,7 @@ namespace utils {
                  * https://stackoverflow.com/questions/60100922/keeping-python-interpreter-alive-only-during-the-life-of-an-object-instance
                  * https://github.com/pybind/pybind11/issues/1598
                  * 
+                 * @throws std::runtime_error If the interpreter can't be started, saying why and how to find out more
                  */
             static std::shared_ptr<InterpreterUtil> getInstance();
 
