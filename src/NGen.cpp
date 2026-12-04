@@ -92,59 +92,66 @@ void ngen::exec_info::runtime_summary(std::ostream& out, int mpi_num_procs, int 
 
 #if NGEN_WITH_PYTHON // -------------------------------------------------------
     { // START RAII
-        // Hold the interpreter through InterpreterUtil rather than a separate
-        // py::scoped_interpreter, since main() may already have started it
-        auto interp = utils::ngenPy::InterpreterUtil::getInstance();
-
-        auto sys       = py::module_::import("sys");
-        auto sysconfig = py::module_::import("sysconfig");
-
-        // try catch
-        py::module_ numpy;
-        bool imported_numpy = false;
-        std::string err;
-        try {
-            numpy = py::module_::import("numpy");
-            imported_numpy = true;
-        } catch(py::error_already_set& e) {
-            err = e.what();
-        }
-
-        // Lambda to convert py::dict -> std::unordered_map<std::string, std::string>
-        const auto dict_to_map = [](const py::dict& dict) -> std::unordered_map<std::string, std::string> {
-            std::unordered_map<std::string, std::string> map;
-            for (const auto& kv : dict)
-                map[kv.first.cast<std::string>()] = kv.second.cast<std::string>();
-
-            return map;
-        };
-
-        const auto python_paths = dict_to_map(sysconfig.attr("get_paths")().cast<py::dict>());
         const auto python_venv = std::getenv("VIRTUAL_ENV") == nullptr ? "<none>" : std::getenv("VIRTUAL_ENV");
-      
         stream << "  Python:\n"
-               << "    Version: "         << sys.attr("version").cast<std::string>() << "\n"
-               << "    Virtual Env: "     << python_venv                 << "\n"
-               << "    Discovered Venv: " << interp->getDiscoveredVenvPath() << "\n"
-               << "    Executable: "      << sys.attr("executable").cast<std::string>() << "\n"
-               << "    Site Library: "    << python_paths.at("purelib")  << "\n"
-               << "    Include: "         << python_paths.at("include")  << "\n"
-               << "    Runtime Library: " << python_paths.at("stdlib")   << "\n";
+               << "    Virtual Env: " << python_venv << "\n";
 
-        const auto system_path = interp->getSystemPath();
-        stream << "    System Paths:\n";
-        for (const std::string& path : std::get<1>(system_path)) {
-            stream << "      " << path << "\n";
+        // Hold the interpreter through InterpreterUtil rather than a separate
+        // py::scoped_interpreter, to show the paths InterpreterUtil sets up
+        std::shared_ptr<utils::ngenPy::InterpreterUtil> interp;
+        try {
+            interp = utils::ngenPy::InterpreterUtil::getInstance();
+        } catch (std::exception const& e) {
+            stream << "    Error: " << e.what() << "\n";
+        }
+        if (interp) {
+            auto sys       = py::module_::import("sys");
+            auto sysconfig = py::module_::import("sysconfig");
+
+            // try catch
+            py::module_ numpy;
+            bool imported_numpy = false;
+            std::string err;
+            try {
+                numpy = py::module_::import("numpy");
+                imported_numpy = true;
+            } catch(py::error_already_set& e) {
+                err = e.what();
+            }
+
+            // Lambda to convert py::dict -> std::unordered_map<std::string, std::string>
+            const auto dict_to_map = [](const py::dict& dict) -> std::unordered_map<std::string, std::string> {
+                std::unordered_map<std::string, std::string> map;
+                for (const auto& kv : dict)
+                    map[kv.first.cast<std::string>()] = kv.second.cast<std::string>();
+
+                return map;
+            };
+
+            const auto python_paths = dict_to_map(sysconfig.attr("get_paths")().cast<py::dict>());
+      
+            stream << "    Version: "         << sys.attr("version").cast<std::string>() << "\n"
+                   << "    Discovered Venv: " << interp->getDiscoveredVenvPath() << "\n"
+                   << "    Executable: "      << sys.attr("executable").cast<std::string>() << "\n"
+                   << "    Site Library: "    << python_paths.at("purelib")  << "\n"
+                   << "    Include: "         << python_paths.at("include")  << "\n"
+                   << "    Runtime Library: " << python_paths.at("stdlib")   << "\n";
+
+            const auto system_path = interp->getSystemPath();
+            stream << "    System Paths:\n";
+            for (const std::string& path : std::get<1>(system_path)) {
+                stream << "      " << path << "\n";
+            }
+
+            if (imported_numpy) {
+                stream << "    NumPy Version: "   << numpy.attr("version").attr("version").cast<std::string>() << "\n"
+                       << "    NumPy Include: "   << numpy.attr("get_include")().cast<std::string>() << "\n";
+            } else {
+                // Output NumPy import error
+                stream << "    NumPy: " << err << "\n";
+            }
         }
 
-        if (imported_numpy) {
-            stream << "    NumPy Version: "   << numpy.attr("version").attr("version").cast<std::string>() << "\n"
-                   << "    NumPy Include: "   << numpy.attr("get_include")().cast<std::string>() << "\n";
-        } else {
-            // Output NumPy import error
-            stream << "    NumPy: " << err << "\n";
-        }
-               
 #if NGEN_WITH_ROUTING
 
         // TODO: Maybe hash the package sources?
@@ -774,22 +781,25 @@ int main(int argc, char* argv[]) {
     MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
 #endif
 
+#if NGEN_WITH_PYTHON
+    // Holds the Python interpreter while the simulation runs, so that it can be released, running any Python
+    // atexit handlers, before MPI_Finalize
+    std::shared_ptr<utils::ngenPy::InterpreterUtil> interp;
+#endif // NGEN_WITH_PYTHON
+
     // Print usage, print the configuration summaries, or run the simulation
     auto run = [&]() -> int {
         std::optional<NgenArgs> parsed = parse_ngen_args(argc, argv, mpi_num_procs, mpi_rank);
         if (!parsed) {
             return 0;
         }
+#if NGEN_WITH_PYTHON
+        // Start the Python interpreter via the manager singleton, only to run the simulation, so that usage and
+        // --info don't depend on it
+        interp = utils::ngenPy::InterpreterUtil::getInstance();
+#endif // NGEN_WITH_PYTHON
         return run_ngen(*parsed, mpi_num_procs, mpi_rank);
     };
-
-#if NGEN_WITH_PYTHON
-    // Start Python interpreter via the manager singleton
-    // Need to bind to a variable so that the underlying reference count
-    // is incremented, this essentially becomes the global reference to keep
-    // the interpreter alive till the end of `main`
-    auto interp = utils::ngenPy::InterpreterUtil::getInstance();
-#endif // NGEN_WITH_PYTHON
 
     // Not guarded by any #if
     try {
