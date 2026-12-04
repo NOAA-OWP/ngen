@@ -112,10 +112,17 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
         stream << "  Python:\n"
                << "    Version: "         << sys.attr("version").cast<std::string>() << "\n"
                << "    Virtual Env: "     << python_venv                 << "\n"
+               << "    Discovered Venv: " << interp->getDiscoveredVenvPath() << "\n"
                << "    Executable: "      << sys.attr("executable").cast<std::string>() << "\n"
                << "    Site Library: "    << python_paths.at("purelib")  << "\n"
                << "    Include: "         << python_paths.at("include")  << "\n"
                << "    Runtime Library: " << python_paths.at("stdlib")   << "\n";
+
+        const auto system_path = interp->getSystemPath();
+        stream << "    System Paths:\n";
+        for (const std::string& path : std::get<1>(system_path)) {
+            stream << "      " << path << "\n";
+        }
 
         if (imported_numpy) {
             stream << "    NumPy Version: "   << numpy.attr("version").attr("version").cast<std::string>() << "\n"
@@ -181,13 +188,13 @@ void ngen_usage(char const* program) {
     #if NGEN_WITH_PYTHON
     std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
     std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
-    std::cout<<"  Discovered venv: "<<utils::ngenPy::InterpreterUtil::getInstance()->getDiscoveredVenvPath()<<std::endl;
-    auto paths = utils::ngenPy::InterpreterUtil::getInstance()->getSystemPath();
-    std::cout<<"  System paths:"<<std::endl;
-    for(std::string& path: std::get<1>(paths)){
-      std::cout<<"    "<<path<<std::endl;
-    }
     #endif
+    std::cout<<std::endl;
+    std::cout<<"Run '"<<program<<" --info' for a summary of the build and runtime configuration"
+    #if NGEN_WITH_PYTHON
+             <<", including detailed Python runtime information"
+    #endif
+             <<"."<<std::endl;
     std::cout<<std::endl;
 }
 
