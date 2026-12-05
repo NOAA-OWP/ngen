@@ -86,10 +86,11 @@ void Bmi_Adapter::Initialize() {
         }
         // Record the exception message before re-throwing to handle subsequent function calls
         // properly
-        catch (std::exception& e) {
+        catch (std::exception&) {
             // Make sure this is set to 'true' after this function call finishes
             model_initialized = true;
-            throw e;
+            // Rethrow the original, keeping its type and message
+            throw;
         }
     }
 }
@@ -110,8 +111,8 @@ void Bmi_Adapter::Initialize(std::string config_file) {
     }
     try {
         Initialize();
-    } catch (models::external::State_Exception& e) {
-        throw e;
+    } catch (models::external::State_Exception&) {
+        throw;
     } catch (std::exception& e) {
         throw std::runtime_error(e.what());
     }

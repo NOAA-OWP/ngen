@@ -24,15 +24,11 @@ Bmi_Py_Adapter::Bmi_Py_Adapter(const std::string &type_name, std::string bmi_ini
         model_initialized = true;
         bmi_model_time_convert_factor = get_time_convert_factor();
     }
-    catch (std::runtime_error& e){ //Catch specific exception and re-throw so type/message isn't erased
-        model_initialized = true;
-        throw e;
-    }
-    // Record the exception message before re-throwing to handle subsequent function calls properly
-    catch (std::exception &e) {
+    catch (...) {
         // Make sure this is set to 'true' after this function call finishes
         model_initialized = true;
-        throw e;
+        // Rethrow the original, keeping its type and message, such as a Python error
+        throw;
     }
 }
 

@@ -2,6 +2,8 @@
 #include <iostream>
 #include <fstream>
 #include <string>
+#include <optional>
+#include <vector>
 #include <unordered_map>
 #include <chrono>
 
@@ -26,8 +28,10 @@
 
 #if NGEN_WITH_PYTHON
 #include <pybind11/embed.h>
+#include <pybind11/pybind11.h>
 #include "python/InterpreterUtil.hpp"
 #endif // NGEN_WITH_PYTHON
+#include "utilities/Logger.hpp"
     
 #if NGEN_WITH_ROUTING
 #include "routing/Routing_Py_Adapter.hpp"
@@ -46,8 +50,6 @@
 #endif
 
 #include <mpi.h>
-#include "parallel_utils.h"
-#include "core/Partition_Parser.hpp"
 #include "partitioning/Partition_Automatic.hpp"
 
 #endif // NGEN_WITH_MPI
@@ -71,56 +73,87 @@
 
 #include <mediator/UnitsHelper.hpp>
 
-void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
+/**
+ * Print the build and runtime configuration summaries, for `ngen --info`.
+ *
+ * @param out Where to print them
+ * @param mpi_num_procs The number of MPI processes (1 without MPI)
+ * @param mpi_rank This process's MPI rank (0 without MPI); only rank 0 prints
+ */
+void ngen::exec_info::runtime_summary(std::ostream& out, int mpi_num_procs, int mpi_rank) noexcept
 {
+    if (mpi_rank != 0) {
+        return;
+    }
+
+    // Collect the summaries to print them in one piece
+    std::ostringstream stream;
+    stream << build_summary;
+
     stream << "Runtime configuration summary:\n";
 
 #if NGEN_WITH_PYTHON // -------------------------------------------------------
     { // START RAII
-        py::scoped_interpreter guard{};
-
-        auto sys       = py::module_::import("sys");
-        auto sysconfig = py::module_::import("sysconfig");
-
-        // try catch
-        py::module_ numpy;
-        bool imported_numpy = false;
-        std::string err;
-        try {
-            numpy = py::module_::import("numpy");
-            imported_numpy = true;
-        } catch(py::error_already_set& e) {
-            err = e.what();
-        }
-
-        // Lambda to convert py::dict -> std::unordered_map<std::string, std::string>
-        const auto dict_to_map = [](const py::dict& dict) -> std::unordered_map<std::string, std::string> {
-            std::unordered_map<std::string, std::string> map;
-            for (const auto& kv : dict)
-                map[kv.first.cast<std::string>()] = kv.second.cast<std::string>();
-
-            return map;
-        };
-
-        const auto python_paths = dict_to_map(sysconfig.attr("get_paths")().cast<py::dict>());
         const auto python_venv = std::getenv("VIRTUAL_ENV") == nullptr ? "<none>" : std::getenv("VIRTUAL_ENV");
-      
         stream << "  Python:\n"
-               << "    Version: "         << sys.attr("version").cast<std::string>() << "\n"
-               << "    Virtual Env: "     << python_venv                 << "\n"
-               << "    Executable: "      << sys.attr("executable").cast<std::string>() << "\n"
-               << "    Site Library: "    << python_paths.at("purelib")  << "\n"
-               << "    Include: "         << python_paths.at("include")  << "\n"
-               << "    Runtime Library: " << python_paths.at("stdlib")   << "\n";
+               << "    Virtual Env: " << python_venv << "\n";
 
-        if (imported_numpy) {
-            stream << "    NumPy Version: "   << numpy.attr("version").attr("version").cast<std::string>() << "\n"
-                   << "    NumPy Include: "   << numpy.attr("get_include")().cast<std::string>() << "\n";
-        } else {
-            // Output NumPy import error
-            stream << "    NumPy: " << err << "\n";
+        // Hold the interpreter through InterpreterUtil rather than a separate
+        // py::scoped_interpreter, to show the paths InterpreterUtil sets up
+        std::shared_ptr<utils::ngenPy::InterpreterUtil> interp;
+        try {
+            interp = utils::ngenPy::InterpreterUtil::getInstance();
+        } catch (std::exception const& e) {
+            stream << "    Error: " << e.what() << "\n";
         }
-               
+        if (interp) {
+            auto sys       = py::module_::import("sys");
+            auto sysconfig = py::module_::import("sysconfig");
+
+            // try catch
+            py::module_ numpy;
+            bool imported_numpy = false;
+            std::string err;
+            try {
+                numpy = py::module_::import("numpy");
+                imported_numpy = true;
+            } catch(py::error_already_set& e) {
+                err = e.what();
+            }
+
+            // Lambda to convert py::dict -> std::unordered_map<std::string, std::string>
+            const auto dict_to_map = [](const py::dict& dict) -> std::unordered_map<std::string, std::string> {
+                std::unordered_map<std::string, std::string> map;
+                for (const auto& kv : dict)
+                    map[kv.first.cast<std::string>()] = kv.second.cast<std::string>();
+
+                return map;
+            };
+
+            const auto python_paths = dict_to_map(sysconfig.attr("get_paths")().cast<py::dict>());
+      
+            stream << "    Version: "         << sys.attr("version").cast<std::string>() << "\n"
+                   << "    Discovered Venv: " << interp->getDiscoveredVenvPath() << "\n"
+                   << "    Executable: "      << sys.attr("executable").cast<std::string>() << "\n"
+                   << "    Site Library: "    << python_paths.at("purelib")  << "\n"
+                   << "    Include: "         << python_paths.at("include")  << "\n"
+                   << "    Runtime Library: " << python_paths.at("stdlib")   << "\n";
+
+            const auto system_path = interp->getSystemPath();
+            stream << "    System Paths:\n";
+            for (const std::string& path : std::get<1>(system_path)) {
+                stream << "      " << path << "\n";
+            }
+
+            if (imported_numpy) {
+                stream << "    NumPy Version: "   << numpy.attr("version").attr("version").cast<std::string>() << "\n"
+                       << "    NumPy Include: "   << numpy.attr("get_include")().cast<std::string>() << "\n";
+            } else {
+                // Output NumPy import error
+                stream << "    NumPy: " << err << "\n";
+            }
+        }
+
 #if NGEN_WITH_ROUTING
 
         // TODO: Maybe hash the package sources?
@@ -133,65 +166,112 @@ void ngen::exec_info::runtime_summary(std::ostream& stream) noexcept
     } // END RAII
 #endif // NGEN_WITH_PYTHON // -------------------------------------------------
 
-
-} // ngen::exec_info::runtime_summary
-
-int main(int argc, char* argv[]) {
-    std::string catchmentDataFile         = "";
-    std::string nexusDataFile             = "";
-    std::string REALIZATION_CONFIG_PATH   = "";
-    std::string PARTITION_PATH = "";
-
-    // This default value should lead to behavior matching the single-process case in the standalone or non-MPI case
-    int mpi_num_procs = 1;
-    // Define in the non-MPI case so that we don't need to conditionally compile `if (mpi_rank == 0)`
-    int mpi_rank = 0;
-
-    if (argc > 1 && std::string{argv[1]} == "--info") {
-        #if NGEN_WITH_MPI
-        MPI_Init(nullptr, nullptr);
-        MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-        MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
-        #endif
-
-        if (mpi_rank == 0)
-        {
-            std::ostringstream output;
-            output << ngen::exec_info::build_summary;
-            ngen::exec_info::runtime_summary(output);
 #if NGEN_WITH_MPI
-            output << "  MPI:\n"
-                   << "    Rank: " << mpi_rank << "\n"
-                   << "    Processors: " << mpi_num_procs << "\n";
+    stream << "  MPI:\n"
+           << "    Rank: " << mpi_rank << "\n"
+           << "    Processors: " << mpi_num_procs << "\n";
 #endif // NGEN_WITH_MPI
 
-            std::cout << output.str() << std::endl;
-        } // if (mpi_rank == 0)
+    out << stream.str() << std::endl;
+} // ngen::exec_info::runtime_summary
 
-        #if NGEN_WITH_MPI
-        MPI_Finalize();
-        #endif
+/**
+ * Print usage, build and environment information, for when ngen is run without arguments.
+ *
+ * @param program The name the program was invoked as (argv[0])
+ */
+void ngen_usage(char const* program) {
+    // Usage
+    std::cout << "Usage: " << std::endl;
+    std::cout << program << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+              << " <realization_config_path>" << std::endl
+              << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
+              << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
 
-        exit(1);
-    } 
-
-    auto time_start = std::chrono::steady_clock::now();
-
-    std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
-              << ngen_VERSION_MINOR << "."
-              << ngen_VERSION_PATCH << std::endl;
-    std::ios::sync_with_stdio(false);
-
+    // Build and environment information
+    std::cout<<std::endl<<"Build Info:"<<std::endl;
+    std::cout<<"  NGen version: " // This is here mainly so that there will be *some* output if somehow no other options are enabled.
+      << ngen_VERSION_MAJOR << "."
+      << ngen_VERSION_MINOR << "."
+      << ngen_VERSION_PATCH << std::endl;
+    #if NGEN_WITH_MPI
+    std::cout<<"  Parallel build"<<std::endl;
+    #endif
+    #if NGEN_WITH_NETCDF
+    std::cout<<"  NetCDF lumped forcing enabled"<<std::endl;
+    #endif
+    #if NGEN_WITH_BMI_FORTRAN
+    std::cout<<"  Fortran BMI enabled"<<std::endl;
+    #endif
+    #if NGEN_WITH_BMI_C
+    std::cout<<"  C BMI enabled"<<std::endl;
+    #endif
     #if NGEN_WITH_PYTHON
-    // Start Python interpreter via the manager singleton
-    // Need to bind to a variable so that the underlying reference count
-    // is incremented, this essentially becomes the global reference to keep
-    // the interpreter alive till the end of `main`
-    auto _interp = utils::ngenPy::InterpreterUtil::getInstance();
-    //utils::ngenPy::InterpreterUtil::getInstance();
-    #endif // NGEN_WITH_PYTHON
+    std::cout<<"  Python active"<<std::endl;
+    std::cout<<"    Embedded interpreter version: "<<PY_MAJOR_VERSION<<"."<<PY_MINOR_VERSION<<"."<<PY_MICRO_VERSION<<std::endl;
+    #endif
+    #if NGEN_WITH_ROUTING
+    std::cout<<"  Routing active"<<std::endl;
+    #endif
+    #if NGEN_WITH_PYTHON
+    std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
+    std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
+    #endif
+    std::cout<<std::endl;
+    std::cout<<"Run '"<<program<<" --info' for a summary of the build and runtime configuration"
+    #if NGEN_WITH_PYTHON
+             <<", including detailed Python runtime information"
+    #endif
+             <<"."<<std::endl;
+    std::cout<<std::endl;
+}
 
-    //Pull a few "options" form the cli input, this is a temporary solution to CLI parsing!
+/**
+ * The simulation inputs given on the command line.
+ */
+struct NgenArgs {
+    std::string catchment_data_path;
+    //! Catchments to simulate; empty for all
+    std::vector<std::string> catchment_subset_ids;
+    std::string nexus_data_path;
+    //! Nexuses to simulate; empty for all
+    std::vector<std::string> nexus_subset_ids;
+    std::string realization_config_path;
+    //! Partition config file; empty when none was given, or AUTOMATIC_PARTITION_ARG was given, to partition automatically
+    std::optional<std::string> partition_path;
+};
+
+/**
+ * Split a comma separated list of ids from the command line, treating "all" or an empty string as no subset.
+ */
+std::vector<std::string> parse_subset_ids(char const* arg) {
+    std::vector<std::string> ids;
+    boost::split(ids, arg, [](char c){return c == ','; } );
+    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
+    if (ids.size() == 1 && (ids[0] == "all" || ids[0] == "")) {
+        ids.pop_back();
+    }
+    return ids;
+}
+
+/**
+ * Read the command line: print usage or the configuration summaries if asked, or read the simulation inputs.
+ *
+ * @param mpi_num_procs The number of MPI processes (1 without MPI)
+ * @param mpi_rank This process's MPI rank (0 without MPI)
+ * @return The simulation inputs, or nothing after printing usage or the configuration summaries
+ */
+std::optional<NgenArgs> parse_ngen_args(int argc, char* argv[], int mpi_num_procs, int mpi_rank) {
+    if (argc < 2) {
+        ngen_usage(argv[0]);
+        return std::nullopt;
+    }
+    if (std::string{argv[1]} == "--info") {
+        ngen::exec_info::runtime_summary(std::cout, mpi_num_procs, mpi_rank);
+        return std::nullopt;
+    }
+
+    //Pull a few "options" from the cli input, this is a temporary solution to CLI parsing!
     //Use "positional args"
     //arg 0 is program name
     //arg 1 is catchment_data file path
@@ -199,210 +279,89 @@ int main(int argc, char* argv[]) {
     //arg 3 is nexus_data file path
     //arg 4 is nexus subset ids, comma seperated string of ids (no spaces!), "all" for all
     //arg 5 is realization config path
-    //arg 7 is the partition file path, or "--auto-partition" or nothing to partition automatically during initialization
-    //arg 8 may be the no longer supported --subdivided-hydrofabric flag, which is ignored
-
-    std::vector<std::string> catchment_subset_ids;
-    std::vector<std::string> nexus_subset_ids;
-
-    if( argc < 2) {
-        // Usage
-        std::cout << "Usage: " << std::endl;
-        std::cout << argv[0] << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-                  << " <realization_config_path>" << std::endl
-                  << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
-                  << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
-
-        // Build and environment information
-        std::cout<<std::endl<<"Build Info:"<<std::endl;
-        std::cout<<"  NGen version: " // This is here mainly so that there will be *some* output if somehow no other options are enabled.
-          << ngen_VERSION_MAJOR << "."
-          << ngen_VERSION_MINOR << "."
-          << ngen_VERSION_PATCH << std::endl;
-        #if NGEN_WITH_MPI
-        std::cout<<"  Parallel build"<<std::endl;
-        #endif
-        #if NGEN_WITH_NETCDF
-        std::cout<<"  NetCDF lumped forcing enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_BMI_FORTRAN
-        std::cout<<"  Fortran BMI enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_BMI_C
-        std::cout<<"  C BMI enabled"<<std::endl;
-        #endif
-        #if NGEN_WITH_PYTHON
-        std::cout<<"  Python active"<<std::endl;
-        std::cout<<"    Embedded interpreter version: "<<PY_MAJOR_VERSION<<"."<<PY_MINOR_VERSION<<"."<<PY_MICRO_VERSION<<std::endl;
-        #endif
-        #if NGEN_WITH_ROUTING
-        std::cout<<"  Routing active"<<std::endl;
-        #endif
-        #if NGEN_WITH_PYTHON
-        std::cout<<std::endl<<"Python Environment Info:"<<std::endl;
-        std::cout<<"  VIRTUAL_ENV environment variable: "<<(std::getenv("VIRTUAL_ENV") == nullptr ? "(not set)" : std::getenv("VIRTUAL_ENV"))<<std::endl;
-        std::cout<<"  Discovered venv: "<<_interp->getDiscoveredVenvPath()<<std::endl;
-        auto paths = _interp->getSystemPath();
-        std::cout<<"  System paths:"<<std::endl;
-        for(std::string& path: std::get<1>(paths)){
-          std::cout<<"    "<<path<<std::endl;
+    //arg 6 is the partition file path, or "--auto-partition" or nothing to partition automatically during initialization
+    //arg 7 may be the no longer supported --subdivided-hydrofabric flag, which is ignored
+    if (argc < 6) {
+        std::string message = std::string("Missing required args: ") + argv[0]
+            + " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
+              " <realization_config_path>";
+        if (argc > 3) {
+            message += "\nArguments for <catchment subset ids> and <nexus subset ids> must be given."
+                       "\nUse \"all\" as explicit argument when no subset is needed.";
         }
-        #endif
-        std::cout<<std::endl;
-        exit(0); // Unsure if this path should have a non-zero exit code?
-    } else if( argc < 6) {
-        std::cout << "Missing required args:" << std::endl;
-        std::cout << argv[0] << " <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids>"
-                  << " <realization_config_path>" << std::endl;
-        if(argc > 3) {
-            std::cout << std::endl << "Note:" << std::endl
-                      << "Arguments for <catchment subset ids> and <nexus subset ids> must be given." << std::endl
-                      << "Use \"all\" as explicit argument when no subset is needed." << std::endl;
-        }
-
-        exit(-1);
+        throw std::runtime_error(message);
     }
-    else {
-        catchmentDataFile = argv[1];
-        nexusDataFile = argv[3];
-        REALIZATION_CONFIG_PATH = argv[5];
 
-        #if NGEN_WITH_MPI
-
-        // Initalize MPI
-        MPI_Init(NULL, NULL);
-        MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
-        MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
-
-        if (argc >= 7) {
-            PARTITION_PATH = argv[6];
-        }
-        else {
-            // Without a partition config, partition automatically
-            PARTITION_PATH = AUTOMATIC_PARTITION_ARG;
-        }
-
-        if (argc >= 8) {
-            if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
-                if (mpi_rank == 0) {
-                    std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
-                }
-            }
-            else if (mpi_num_procs > 1) {
-                std::cout << "Unexpected arg '" << argv[7] << "'" << std::endl;
-                exit(-1);
+    #if NGEN_WITH_MPI
+    if (argc >= 8) {
+        if (strcmp(argv[7], MPI_HF_SUB_CLI_FLAG) == 0) {
+            if (mpi_rank == 0) {
+                std::cerr << "Warning: " << MPI_HF_SUB_CLI_FLAG << " is no longer supported, and is ignored" << std::endl;
             }
         }
-        #endif // NGEN_WITH_MPI
-
-        #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
-        std::string pid_file_name = "./.ngen_pid";
-        #if NGEN_WITH_MPI
-        pid_file_name += "." + std::to_string(mpi_rank);
-        #endif // NGEN_WITH_MPI
-        ofstream outfile;
-        outfile.open(pid_file_name, ios::out | ios::trunc );
-        outfile << getpid();
-        outfile.close();
-        int total_time = 0;
-        while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
-            total_time += 30;
-            sleep(30);
+        else if (mpi_num_procs > 1) {
+            throw std::runtime_error(std::string("Unexpected arg '") + argv[7] + "'");
         }
-        #endif // WRITE_PID_FILE_FOR_GDB_SERVER
+    }
+    #endif // NGEN_WITH_MPI
 
-        bool error = !utils::FileChecker::file_is_readable(catchmentDataFile, "Catchment data") ||
-                !utils::FileChecker::file_is_readable(nexusDataFile, "Nexus data") ||
-                !utils::FileChecker::file_is_readable(REALIZATION_CONFIG_PATH, "Realization config");
+    NgenArgs args;
+    args.catchment_data_path = argv[1];
+    args.catchment_subset_ids = parse_subset_ids(argv[2]);
+    args.nexus_data_path = argv[3];
+    args.nexus_subset_ids = parse_subset_ids(argv[4]);
+    args.realization_config_path = argv[5];
 
-        #if NGEN_WITH_MPI
-        if (!PARTITION_PATH.empty() && PARTITION_PATH != AUTOMATIC_PARTITION_ARG) {
-            error = error || !utils::FileChecker::file_is_readable(PARTITION_PATH, "Partition config");
-        }
-        #endif // NGEN_WITH_MPI
+    #if NGEN_WITH_MPI
+    if (argc >= 7 && std::string{argv[6]} != AUTOMATIC_PARTITION_ARG) {
+        args.partition_path = argv[6];
+    }
+    #endif // NGEN_WITH_MPI
 
-        if(error) exit(-1);
+    return args;
+}
 
-        //split the subset strings into vectors
-        boost::split(catchment_subset_ids, argv[2], [](char c){return c == ','; } );
-        if( catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "all")
-          catchment_subset_ids.pop_back();
-        boost::split(nexus_subset_ids, argv[4], [](char c){return c == ','; } );
-        if( nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "all")
-          nexus_subset_ids.pop_back();
-        //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-        //if we get an empy string, pop it from the subset list.
-        if(nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "") nexus_subset_ids.pop_back();
-        if(catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "") catchment_subset_ids.pop_back();
-    } // end else if (argc < 6)
+int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
+    auto time_start = std::chrono::steady_clock::now();
+
+    std::ios::sync_with_stdio(false);
+
+    #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
+    std::string pid_file_name = "./.ngen_pid";
+    #if NGEN_WITH_MPI
+    pid_file_name += "." + std::to_string(mpi_rank);
+    #endif // NGEN_WITH_MPI
+    ofstream outfile;
+    outfile.open(pid_file_name, ios::out | ios::trunc );
+    outfile << getpid();
+    outfile.close();
+    int total_time = 0;
+    while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
+        total_time += 30;
+        sleep(30);
+    }
+    #endif // WRITE_PID_FILE_FOR_GDB_SERVER
+
+    bool error = !utils::FileChecker::file_is_readable(args.catchment_data_path, "Catchment data") ||
+            !utils::FileChecker::file_is_readable(args.nexus_data_path, "Nexus data") ||
+            !utils::FileChecker::file_is_readable(args.realization_config_path, "Realization config");
+
+    if(error) throw std::runtime_error("Missing or unreadable input files");
 
     //Read the collection of nexus
     std::cout << "Building Nexus collection" << std::endl;
-    
-    #if NGEN_WITH_MPI
-    PartitionData local_data;
-    if (mpi_num_procs > 1 && PARTITION_PATH == AUTOMATIC_PARTITION_ARG) {
-        if (!nexus_subset_ids.empty()) {
-            std::cerr << "Warning: CLI provided nexus subset will be ignored when partitioning automatically";
-        }
-        std::optional<PartitionData> automatic = ngen::partitioning::partition_automatically(
-            catchmentDataFile, nexusDataFile, catchment_subset_ids, 0, MPI_COMM_WORLD);
-        if (!automatic) {
-            exit(-1);
-        }
-        local_data = std::move(*automatic);
-        nexus_subset_ids = std::vector<std::string>(local_data.nexus_ids.begin(), local_data.nexus_ids.end());
-        catchment_subset_ids = std::vector<std::string>(local_data.catchment_ids.begin(), local_data.catchment_ids.end());
-    }
-    else if (mpi_num_procs > 1) {
-        // TODO: maybe checksum the file
-        bool parsed = true;
-        try {
-            Partitions_Parser partition_parser(ptree_from_json_file(PARTITION_PATH));
-            partition_parser.parse_partition_file();
-
-            std::vector<PartitionData> &partitions = partition_parser.partition_ranks;
-            if (partitions.size() != static_cast<std::size_t>(mpi_num_procs)) {
-                throw std::runtime_error("it has " + std::to_string(partitions.size()) + " partitions for "
-                                         + std::to_string(mpi_num_procs) + " processes");
-            }
-            local_data = std::move(partitions[mpi_rank]);
-        }
-        catch (const std::exception& e) {
-            // Every rank reads the same file, so rank 0 speaks for all of them
-            if (mpi_rank == 0) {
-                std::cerr << "Unable to use partition config " << PARTITION_PATH << ": " << e.what() << std::endl;
-            }
-            parsed = false;
-        }
-        if (!parallel::mpiSyncStatusAnd(parsed, MPI_COMM_WORLD)) {
-            if (mpi_rank == 0 && parsed) {
-                std::cerr << "Unable to use partition config " << PARTITION_PATH << " on every process" << std::endl;
-            }
-            exit(-1);
-        }
-        if (!nexus_subset_ids.empty()) {
-            std::cerr << "Warning: CLI provided nexus subset will be ignored when using partition config";
-        }
-        if (!catchment_subset_ids.empty()) {
-            std::cerr << "Warning: CLI provided catchment subset will be ignored when using partition config";
-        }
-        nexus_subset_ids = std::vector<std::string>(local_data.nexus_ids.begin(), local_data.nexus_ids.end());
-        catchment_subset_ids = std::vector<std::string>(local_data.catchment_ids.begin(), local_data.catchment_ids.end());
-    }
-    #endif // NGEN_WITH_MPI
 
     // The two data paths may name one hydrofabric or two halves of one, in either supported format;
     // the factory settles all of that, and detects the schema version where the format has one.
     std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
-        ngen::hydrofabric::make_hydrofabric_reader(catchmentDataFile, nexusDataFile);
+        ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
 
     // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
-    geojson::GeoJSON nexus_collection = hydrofabric->read_nexus(nexus_subset_ids);
+    geojson::GeoJSON nexus_collection = hydrofabric->read_nexus(args.nexus_subset_ids);
     std::cout << "Building Catchment collection" << std::endl;
 
     // TODO: Instead of iterating through a collection of FeatureBase objects mapping to catchments, we instead want to iterate through HY_Catchment objects
-    geojson::GeoJSON catchment_collection = hydrofabric->read_divides(catchment_subset_ids);
+    geojson::GeoJSON catchment_collection = hydrofabric->read_divides(args.catchment_subset_ids);
     
     for(auto& feature: *catchment_collection)
     {
@@ -414,7 +373,7 @@ int main(int argc, char* argv[]) {
     //to map features to their primary id as well as the alternative property
     nexus_collection->update_ids("id");
 
-    boost::property_tree::ptree realization_config = ptree_from_json_file(REALIZATION_CONFIG_PATH);
+    boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
 
     std::shared_ptr<Simulation_Time> sim_time;
 
@@ -433,7 +392,7 @@ int main(int argc, char* argv[]) {
     ngen::geopackage::join_all(
         *catchment_collection,
         realization::config::parse_auxiliary_attributes(realization_config),
-        catchmentDataFile,
+        args.catchment_data_path,
         hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
         realization::config::AUX_ATTRIBUTES_CONFIG_KEY
     );
@@ -736,9 +695,107 @@ int main(int argc, char* argv[]) {
 
   manager->finalize();
 
+    return 0;
+}
+
+/**
+ * This function acts as a wrapper around the main executing body of NGEN.
+ * Currently, the end of the `run_ngen` triggers the destruction of the catchment BMIs.
+ * A future improvement would be to turn `run_ngen` into `main` and have a cleaner ownership model of the BMIs
+ * so they can be finalized explicitly instead of when their `shared_ptr` reference count goes to zero.
+ */
+int main(int argc, char* argv[]) {
+    std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
+              << ngen_VERSION_MINOR << "."
+              << ngen_VERSION_PATCH << std::endl;
+
+    // This default value should lead to behavior matching the single-process case in the standalone or non-MPI case
+    int mpi_num_procs = 1;
+    // Define in the non-MPI case so that we don't need to conditionally compile `if (mpi_rank == 0)`
+    int mpi_rank = 0;
+    // exit code result of the simulation run
+    int result;
+
 #if NGEN_WITH_MPI
+    // initialize MPI if needed
+    MPI_Init(nullptr, nullptr);
+    MPI_Comm_rank(MPI_COMM_WORLD, &mpi_rank);
+    MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
+#endif
+
+#if NGEN_WITH_PYTHON
+    // Holds the Python interpreter while the simulation runs, so that it can be released, running any Python
+    // atexit handlers, before MPI_Finalize
+    std::shared_ptr<utils::ngenPy::InterpreterUtil> interp;
+#endif // NGEN_WITH_PYTHON
+
+    // Print usage, print the configuration summaries, or run the simulation
+    auto run = [&]() -> int {
+        std::optional<NgenArgs> parsed = parse_ngen_args(argc, argv, mpi_num_procs, mpi_rank);
+        if (!parsed) {
+            return 0;
+        }
+        NgenArgs& args = *parsed;
+#if NGEN_WITH_MPI
+        // Narrow the subsets to this process's part of the hydrofabric
+        ngen::partitioning::read_partition_data(args.catchment_data_path, args.nexus_data_path, args.partition_path,
+                                                args.catchment_subset_ids, args.nexus_subset_ids, MPI_COMM_WORLD);
+#endif // NGEN_WITH_MPI
+#if NGEN_WITH_PYTHON
+        // Start the Python interpreter via the manager singleton, only to run the simulation, so that usage and
+        // --info don't depend on it
+        interp = utils::ngenPy::InterpreterUtil::getInstance();
+#endif // NGEN_WITH_PYTHON
+        return run_ngen(args, mpi_num_procs, mpi_rank);
+    };
+
+    // Not guarded by any #if
+    try {
+        result = run();
+    }
+
+#if NGEN_WITH_PYTHON
+    catch (pybind11::error_already_set &e) {
+        // If the error comes from python,
+        // we cannot rethrow the execption after destroying the interpreter (doing so sometimes caused MPI runs to hang)
+        // First, copy the python error message so it an be reraised as a runtime_error
+        std::string error_msg = std::string("Uncaught python error: ") + e.what();
+        // Log as a fatal error since it will end the program.
+        // This may result in double logging, but better to make sure it gets logged.
+        LOG(LogLevel::FATAL, error_msg);
+        // restore python's state to ensure it can do any necessary shutdown
+        e.restore();
+        PyErr_Clear();
+        // destroy the interpreter to let python atexit actions trigger
+        interp.reset();
+        // throw the copied error to ensure MPI acknowledges the termination
+        throw std::runtime_error(error_msg);
+    }
+#endif // NGEN_WITH_PYTHON
+
+    catch (...) {
+#if NGEN_WITH_PYTHON
+        // If any uncaught exception happens,
+        // explictly destroy the interpreter to ensure any
+        // python atexit registered actions will trigger.
+        interp.reset();
+#endif // NGEN_WITH_PYTHON
+        // Then, throw the original error.
+        throw;
+    }
+
+#if NGEN_WITH_PYTHON
+    // explicitly destroy the interpreter before calling MPI_Finalize
+    interp.reset();
+#endif // NGEN_WITH_PYTHON
+
+#if NGEN_WITH_MPI
+    // ensure all interpreters are fully closed between MPI ranks before calling MPI_Finalize below
+    // this is needed if any python atexit registered functions would interact with MPI
+    MPI_Barrier(MPI_COMM_WORLD);
+
     MPI_Finalize();
 #endif
 
-    return 0;
+    return result;
 }
