@@ -401,6 +401,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                                      );
         }
 #endif
+
+	std::cout<<"Building Feature Index" <<std::endl;
+	std::string link_key = "toid";
+	nexus_collection->link_features_from_property(nullptr, &link_key);
     }
 
     std::cout<<"Initializing formulations" << std::endl;
@@ -422,9 +426,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     }
     }
     #endif //NGEN_WITH_ROUTING
-    std::cout<<"Building Feature Index" <<std::endl;;
-    std::string link_key = "toid";
-    nexus_collection->link_features_from_property(nullptr, &link_key);
 
     hy_features::HY_Features features = hy_features::HY_Features(nexus_collection, manager);
 
