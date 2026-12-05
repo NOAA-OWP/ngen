@@ -356,49 +356,52 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     init_unit_system();
 
-    //Read the collection of nexus
-    std::cout << "Building Nexus collection" << std::endl;
-
-    // The two data paths may name one hydrofabric or two halves of one, in either supported format;
-    // the factory settles all of that, and detects the schema version where the format has one.
-    std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
-        ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
-
-    // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
-    geojson::GeoJSON nexus_collection = hydrofabric->read_nexus(args.nexus_subset_ids);
-    std::cout << "Building Catchment collection" << std::endl;
-
-    // TODO: Instead of iterating through a collection of FeatureBase objects mapping to catchments, we instead want to iterate through HY_Catchment objects
-    geojson::GeoJSON catchment_collection = hydrofabric->read_divides(args.catchment_subset_ids);
-    
-    for(auto& feature: *catchment_collection)
+    geojson::GeoJSON nexus_collection;
+    geojson::GeoJSON catchment_collection;
     {
-        //feature->set_id(feature->get_property("id").as_string());
-        nexus_collection->add_feature(feature);
-        //std::cout<<"Catchment "<<feature->get_id()<<" -> Nexus "<<feature->get_property("toid").as_string()<<std::endl;
-    }
-    //Update the feature ids for the combined collection, using the alternative property 'id'
-    //to map features to their primary id as well as the alternative property
-    nexus_collection->update_ids("id");
+        //Read the collection of nexus
+        std::cout << "Building Nexus collection" << std::endl;
 
-    // Join declared auxiliary attribute tables onto the catchments before the formulations read their
-    // parameters, so a joined column resolves like any other divides-layer property.
-    #if NGEN_WITH_SQLITE
-    ngen::geopackage::join_all(
-        *catchment_collection,
-        realization::config::parse_auxiliary_attributes(realization_config),
-        args.catchment_data_path,
-        hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
-        realization::config::AUX_ATTRIBUTES_CONFIG_KEY
-    );
-    #else
-    if (realization_config.get_child_optional(realization::config::AUX_ATTRIBUTES_CONFIG_KEY)) {
-        throw std::runtime_error(
-            "SQLite support required to read the tables declared in '" +
-            realization::config::AUX_ATTRIBUTES_CONFIG_KEY + "'."
-        );
+        // The two data paths may name one hydrofabric or two halves of one, in either supported format;
+        // the factory settles all of that, and detects the schema version where the format has one.
+        std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
+            ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
+
+        // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
+        nexus_collection = hydrofabric->read_nexus(args.nexus_subset_ids);
+        std::cout << "Building Catchment collection" << std::endl;
+
+        // TODO: Instead of iterating through a collection of FeatureBase objects mapping to catchments, we instead want to iterate through HY_Catchment objects
+        catchment_collection = hydrofabric->read_divides(args.catchment_subset_ids);
+    
+        for (auto& feature: *catchment_collection) {
+            //feature->set_id(feature->get_property("id").as_string());
+            nexus_collection->add_feature(feature);
+            //std::cout<<"Catchment "<<feature->get_id()<<" -> Nexus "<<feature->get_property("toid").as_string()<<std::endl;
+        }
+        //Update the feature ids for the combined collection, using the alternative property 'id'
+        //to map features to their primary id as well as the alternative property
+        nexus_collection->update_ids("id");
+
+        // Join declared auxiliary attribute tables onto the catchments before the formulations read their
+        // parameters, so a joined column resolves like any other divides-layer property.
+#if NGEN_WITH_SQLITE
+        ngen::geopackage::join_all(
+                                   *catchment_collection,
+                                   realization::config::parse_auxiliary_attributes(realization_config),
+                                   args.catchment_data_path,
+                                   hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
+                                   realization::config::AUX_ATTRIBUTES_CONFIG_KEY
+                                   );
+#else
+        if (realization_config.get_child_optional(realization::config::AUX_ATTRIBUTES_CONFIG_KEY)) {
+            throw std::runtime_error(
+                                     "SQLite support required to read the tables declared in '" +
+                                     realization::config::AUX_ATTRIBUTES_CONFIG_KEY + "'."
+                                     );
+        }
+#endif
     }
-    #endif
 
     std::cout<<"Initializing formulations" << std::endl;
 
