@@ -40,14 +40,14 @@ Bmi_Cpp_Adapter::Bmi_Cpp_Adapter(const std::string& type_name, std::string libra
         catch (const std::exception &e) {
             std::clog << e.what() << std::endl;
             model_initialized = true;
-            throw e;
+            // Rethrow the original, keeping its type and message
+            throw;
         }
         catch (...) {
-            const std::exception_ptr& e = std::current_exception();
             // Make sure this is set to 'true' after this function call finishes
             //TODO: This construct may not be necessary for the C++ adapter because the shared_ptr has a lambda set up to destroy the model?
             model_initialized = true;
-            throw e;
+            throw;
         }
     }
 }

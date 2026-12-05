@@ -553,22 +553,17 @@ namespace models {
                     bmi_model = std::make_shared<py::object>(bmi_py_class());
                     bmi_model->attr("initialize")(bmi_init_config);
                 }
-                catch (std::runtime_error& e){ //Catch specific exception types so the type/message don't get erased
-                    throw e;
-                }
                 // Record the exception message before re-throwing to handle subsequent function calls properly
-                // TODO: handle exceptions in better detail, without losing type information
                 catch (std::exception& e) {
                     init_exception_msg = std::string(e.what());
                     // Make sure this is non-empty to be consistent with the above logic
                     if (init_exception_msg.empty()) {
                         init_exception_msg = "Unknown Python model initialization exception.";
                     }
-                    //This message is lost and often contains valuable info.  Either need to break up and catch 
-                    //other possible exceptions, wrap all these in a custom exception, or at the very least, print
-                    //the original messge before it gets lost in this re-throw.
                     std::cerr<<init_exception_msg<<std::endl;
-                    throw e;
+                    // Rethrow the original, keeping its type and message, such as a Python error from importing the
+                    // model, which `throw e` would reduce to a plain std::exception
+                    throw;
                 }
             }
 
