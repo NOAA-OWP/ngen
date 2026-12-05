@@ -413,20 +413,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         std::make_shared<realization::Formulation_Manager>(realization_config);
     manager->read(simulation_time_config, catchment_collection);
 
-    //TODO refactor manager->read so certain configs can be queried before the entire
-    //realization collection is created
-    #if NGEN_WITH_ROUTING
-    if( mpi_rank == 0 )
-    { // Run t-route from single process
-    if(manager->get_using_routing()) {
-      std::cout<<"Using Routing"<<std::endl;
-    }
-    else {
-      std::cout<<"Not Using Routing"<<std::endl;
-    }
-    }
-    #endif //NGEN_WITH_ROUTING
-
     hy_features::HY_Features features = hy_features::HY_Features(nexus_collection, manager);
 
     //validate dendritic connections
