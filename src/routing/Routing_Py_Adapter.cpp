@@ -24,9 +24,9 @@ Routing_Py_Adapter::Routing_Py_Adapter(std::string t_route_config_file_with_path
       // The legacy module has a `nwm_routing.__main__`, so we have to try this one second!
       this->t_route_module = utils::ngenPy::InterpreterUtil::getPyModule("nwm_routing.__main__");
     }
-    catch (const pybind11::error_already_set& e){
+    catch (const pybind11::error_already_set&){
       std::cerr<<"FAIL: Unable to import a supported routing module."<<std::endl;
-      throw e;
+      throw;
     }
   }
 }
