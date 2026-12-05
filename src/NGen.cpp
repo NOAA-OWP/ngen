@@ -348,6 +348,19 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     if(error) throw std::runtime_error("Missing or unreadable input files");
 
+    boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
+
+    std::shared_ptr<Simulation_Time> sim_time;
+
+    auto possible_simulation_time = realization_config.get_child_optional("time");
+    if (!possible_simulation_time) {
+        throw std::runtime_error("ERROR: No simulation time period defined.");
+    }
+
+    auto simulation_time_config = realization::config::Time(*possible_simulation_time).make_params();
+
+    sim_time = std::make_shared<Simulation_Time>(simulation_time_config);
+
     //Read the collection of nexus
     std::cout << "Building Nexus collection" << std::endl;
 
@@ -372,19 +385,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     //Update the feature ids for the combined collection, using the alternative property 'id'
     //to map features to their primary id as well as the alternative property
     nexus_collection->update_ids("id");
-
-    boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
-
-    std::shared_ptr<Simulation_Time> sim_time;
-
-    auto possible_simulation_time = realization_config.get_child_optional("time");
-    if (!possible_simulation_time) {
-        throw std::runtime_error("ERROR: No simulation time period defined.");
-    }
-
-    auto simulation_time_config = realization::config::Time(*possible_simulation_time).make_params();
-
-    sim_time = std::make_shared<Simulation_Time>(simulation_time_config);
 
     // Join declared auxiliary attribute tables onto the catchments before the formulations read their
     // parameters, so a joined column resolves like any other divides-layer property.
