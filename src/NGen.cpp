@@ -415,7 +415,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     //TODO refactor manager->read so certain configs can be queried before the entire
     //realization collection is created
     #if NGEN_WITH_ROUTING
-    std::unique_ptr<routing_py_adapter::Routing_Py_Adapter> router;
     if( mpi_rank == 0 )
     { // Run t-route from single process
     if(manager->get_using_routing()) {
