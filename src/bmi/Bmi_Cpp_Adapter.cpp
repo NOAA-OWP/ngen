@@ -36,18 +36,10 @@ Bmi_Cpp_Adapter::Bmi_Cpp_Adapter(const std::string& type_name, std::string libra
             model_initialized = true;
             bmi_model_time_convert_factor = get_time_convert_factor();
         }
-        // Record the exception message before re-throwing to handle subsequent function calls properly
-        catch (const std::exception &e) {
-            std::clog << e.what() << std::endl;
-            model_initialized = true;
-            throw e;
-        }
+        // Mark initialization as attempted, so that it isn't attempted again, and rethrow the original exception
         catch (...) {
-            const std::exception_ptr& e = std::current_exception();
-            // Make sure this is set to 'true' after this function call finishes
-            //TODO: This construct may not be necessary for the C++ adapter because the shared_ptr has a lambda set up to destroy the model?
             model_initialized = true;
-            throw e;
+            throw;
         }
     }
 }

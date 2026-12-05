@@ -1,5 +1,4 @@
 #include "bmi/Bmi_Adapter.hpp"
-#include "bmi/State_Exception.hpp"
 #include "utilities/FileChecker.h"
 #include "utilities/logging_utils.h"
 #include "mediator/UnitsHelper.hpp"
@@ -84,12 +83,10 @@ void Bmi_Adapter::Initialize() {
             model_initialized             = true;
             bmi_model_time_convert_factor = get_time_convert_factor();
         }
-        // Record the exception message before re-throwing to handle subsequent function calls
-        // properly
-        catch (std::exception& e) {
-            // Make sure this is set to 'true' after this function call finishes
+        // Mark initialization as attempted, so that it isn't attempted again, and rethrow the original exception
+        catch (...) {
             model_initialized = true;
-            throw e;
+            throw;
         }
     }
 }
@@ -108,13 +105,7 @@ void Bmi_Adapter::Initialize(std::string config_file) {
 
         bmi_init_config = config_file;
     }
-    try {
-        Initialize();
-    } catch (models::external::State_Exception& e) {
-        throw e;
-    } catch (std::exception& e) {
-        throw std::runtime_error(e.what());
-    }
+    Initialize();
 }
 
 bool Bmi_Adapter::isInitialized() {
