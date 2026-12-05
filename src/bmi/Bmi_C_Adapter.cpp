@@ -67,25 +67,11 @@ Bmi_C_Adapter::Bmi_C_Adapter(const std::string &type_name, std::string library_f
             bmi_model_time_convert_factor = get_time_convert_factor();
         }
         // Record the exception message before re-throwing to handle subsequent function calls properly
-        catch( models::external::State_Exception& e)
-        {
-            model_initialized = true;
-            throw e;
-        }
-        catch( ::external::ExternalIntegrationException& e)
-        {
-            model_initialized = true;
-            throw e;
-        }
-        catch( std::runtime_error& e)
-        {
-            model_initialized = true;
-            throw e;
-        }
-        catch (std::exception& e) {
+        catch (std::exception&) {
             // Make sure this is set to 'true' after this function call finishes
             model_initialized = true;
-            throw e;
+            // Rethrow the original, keeping its type and message
+            throw;
         }
     }
 }
