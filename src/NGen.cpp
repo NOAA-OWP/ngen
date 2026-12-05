@@ -354,6 +354,8 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     sim_time = std::make_shared<Simulation_Time>(simulation_time_config);
 
+    init_unit_system();
+
     //Read the collection of nexus
     std::cout << "Building Nexus collection" << std::endl;
 
@@ -398,7 +400,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     }
     #endif
 
-    init_unit_system();
     std::cout<<"Initializing formulations" << std::endl;
 
     std::shared_ptr<realization::Formulation_Manager> manager =
