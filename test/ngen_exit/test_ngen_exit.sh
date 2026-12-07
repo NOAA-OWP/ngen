@@ -7,7 +7,6 @@
 # Options:
 #   --mpi                In an MPI build, also run the cases that use MPI: on 2 processes under the MPI
 #                        launcher, and with Python atexit handlers that use mpi4py
-#   --with-known-issues  Also run cases that show known problems, reported as TAP TODO items
 #   --keep               Keep the working directory, with each case's log, even when all cases pass
 #   -h, --help           Show this help
 #
@@ -15,7 +14,6 @@
 #   MPIRUN         MPI launcher, with --mpi (default: mpirun)
 #   MPIRUN_ARGS    Extra launcher arguments (default for Open MPI: --oversubscribe)
 #   NGEN_EXIT_TIMEOUT        Seconds before a case counts as hung (default: 120)
-#   NGEN_EXIT_HANG_TIMEOUT   The same for the known-hang cases (default: 30)
 #
 # The cases run depend on how ngen was built, which is read from the CMakeCache.txt next to the
 # executable, or else from `ngen --info`:
@@ -26,10 +24,12 @@
 #   extern/test_bmi_py/requirements.txt. The script stops at the start if failbmi can't be imported.
 # - Builds without Python: the C++ test BMI model, when <build dir>/test-libs/test_bmi_cpp has it.
 # - MPI builds: the argument handling particular to MPI builds; with --mpi, also the cases above on 2
-#   processes, with a partition config and with automatic partitioning.
-# - MPI and Python builds with --mpi and mpi4py installed: Python atexit handlers that use MPI.
+#   processes, with a partition config and with automatic partitioning. A failure on any of the
+#   processes ends the whole run, without waiting on the others.
+# - MPI and Python builds with --mpi and mpi4py installed: Python atexit handlers that use MPI, which
+#   must not keep a failed run from ending.
 #
-# Output is TAP. The exit status is 0 when every case passes, apart from TODO items.
+# Output is TAP. The exit status is 0 when every case passes.
 
 set -u
 
@@ -38,13 +38,11 @@ usage() {
 }
 
 run_mpi=0
-with_known_issues=0
 keep=0
 ngen=""
 while [ $# -gt 0 ]; do
     case "$1" in
         --mpi) run_mpi=1 ;;
-        --with-known-issues) with_known_issues=1 ;;
         --keep) keep=1 ;;
         -h|--help) usage; exit 0 ;;
         -*) echo "Unknown option: $1" >&2; usage >&2; exit 2 ;;
@@ -63,7 +61,6 @@ src_dir=$(cd "$script_dir/../.." && pwd)
 ngen=$(cd "$(dirname "$ngen")" && pwd)/$(basename "$ngen")
 build_dir=$(dirname "$ngen")
 case_timeout=${NGEN_EXIT_TIMEOUT:-120}
-hang_timeout=${NGEN_EXIT_HANG_TIMEOUT:-30}
 mpirun=${MPIRUN:-mpirun}
 
 timeout_cmd=$(command -v timeout || command -v gtimeout || true)
@@ -205,7 +202,6 @@ hide_numpy="PYTHONPATH=$work_dir/hide_numpy:$PYTHONPATH"
 
 case_number=0
 failures=0
-todo=""
 log=""
 rc=0
 problems=()
@@ -232,7 +228,6 @@ run() {
         return
     fi
     local limit=$case_timeout
-    [ -n "$todo" ] && limit=$hang_timeout
     if [ "$np" = 0 ]; then
         # Exiting explicitly keeps the shell from reporting a case that ends in abort() as a job that aborted
         (cd "$work_dir" && env ${env_vars[@]+"${env_vars[@]}"} \
@@ -285,6 +280,19 @@ expect_no_line() {
     ! grep -a -q -E -e "$1" "$log" || problem "unexpected line matching '$1'"
 }
 
+# After a timeout, name each rank given that entered its atexit handler's MPI barrier and never left it
+expect_no_atexit_mpi_hang() {
+    [ "$skipping" = 1 ] && return
+    [ "$rc" = 124 ] || return
+    local rank
+    for rank in "$@"; do
+        if grep -a -q -E "atexit on rank $rank entering MPI barrier\$" "$log" \
+            && ! grep -a -q -E "atexit on rank $rank finished MPI allreduce" "$log"; then
+            problem "rank $rank hung in its atexit handler's MPI barrier after the failure"
+        fi
+    done
+}
+
 # On each rank given, every BMI model is finalized before the Python atexit handlers run
 expect_finalize_before_atexit() {
     [ "$skipping" = 1 ] && return
@@ -301,26 +309,23 @@ expect_finalize_before_atexit() {
 }
 
 report() {
-    local description=$1 status="ok" directive=""
+    local description=$1 status="ok"
     if [ "$skipping" = 1 ]; then
         skip "$description" "uses MPI; needs --mpi"
         return
     fi
     case_number=$((case_number + 1))
     [ ${#problems[@]} -gt 0 ] && status="not ok"
-    [ -n "$todo" ] && directive=" # TODO $todo"
-    echo "$status $case_number - $description$directive"
+    echo "$status $case_number - $description"
     if [ ${#problems[@]} -gt 0 ]; then
         local p
         for p in "${problems[@]}"; do
             echo "#   $p"
         done
         echo "#   log: $log (exit status $rc)"
-        if [ -z "$todo" ]; then
-            failures=$((failures + 1))
-            # The log's end, which usually says what went wrong, for where the log itself can't be read
-            tail -n 20 "$log" | tr -d '\000' | sed 's/^/#   | /'
-        fi
+        failures=$((failures + 1))
+        # The log's end, which usually says what went wrong, for where the log itself can't be read
+        tail -n 20 "$log" | tr -d '\000' | sed 's/^/#   | /'
     fi
 }
 
@@ -556,24 +561,26 @@ if [ "$with_mpi" = 1 ] && [ "$with_python" = 1 ]; then
     expect_line 'Warning: CLI provided catchment subset will be ignored when using partition config'
     report "Python model, 2 processes: a partition config overrides the catchment subset"
 
+    # With more than one process, a failure ends the whole job at once, without finalizing the models or
+    # running the atexit handlers, which might wait on the other processes
     run mpi2_py_init_failure_all 2 FAILBMI_WHERE=init -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_count 'atexit handler ran' 2
+    expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank [01]'
     report "Python model, 2 processes: a failure in initialize on every rank ends the run with a failure"
 
     run mpi2_py_init_failure_rank1 2 FAILBMI_WHERE=init FAILBMI_RANK=1 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_count 'atexit handler ran on rank 1$' 1
+    expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank 1'
     report "Python model, 2 processes: a failure in initialize on rank 1 ends the run with a failure"
 
     run mpi2_py_update_failure_rank1 2 FAILBMI_WHERE=update FAILBMI_RANK=1 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_finalize_before_atexit 1
+    expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 1'
     report "Python model, 2 processes: a failure in update on rank 1 ends the run with a failure"
 
     run mpi2_py_update_failure_rank0 2 FAILBMI_WHERE=update FAILBMI_RANK=0 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_finalize_before_atexit 0
+    expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 0'
     report "Python model, 2 processes: a failure in update on rank 0 ends the run with a failure"
 
     if [ "$have_mpi4py" = 1 ]; then
@@ -587,28 +594,30 @@ if [ "$with_mpi" = 1 ] && [ "$with_python" = 1 ]; then
         expect_count 'finished MPI allreduce over 1 ranks; MPI finalized=False' 1
         report "Python model, 1 process: atexit handlers can use MPI before MPI_Finalize"
 
+        # The atexit handler's MPI barrier would wait forever on a process that's elsewhere
         run mpi2_py_atexit_mpi_init_failure_all 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=init -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
         expect_failure_exit
-        expect_count 'finished MPI allreduce over 2 ranks' 2
-        report "Python model, 2 processes: after a failure on every rank, atexit handlers can use MPI"
+        expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank [01]'
+        expect_no_atexit_mpi_hang 0 1
+        report "Python model, 2 processes: with atexit handlers using MPI, a failure in initialize on every rank ends the run with a failure"
 
-        if [ "$with_known_issues" = 1 ]; then
-            # With a failure on only some ranks, the failing rank runs its atexit handlers while the
-            # others are elsewhere, so an MPI collective in an atexit handler never completes.
-            todo="known hang: atexit MPI collective after a failure on one rank"
-            run mpi2_py_atexit_mpi_init_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=init FAILBMI_RANK=1 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
-            expect_failure_exit
-            report "Python model, 2 processes: a failure in initialize on rank 1, with atexit handlers using MPI"
+        run mpi2_py_atexit_mpi_init_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=init FAILBMI_RANK=1 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
+        expect_failure_exit
+        expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank 1'
+        expect_no_atexit_mpi_hang 1
+        report "Python model, 2 processes: with atexit handlers using MPI, a failure in initialize on rank 1 ends the run with a failure"
 
-            run mpi2_py_atexit_mpi_update_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=1 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
-            expect_failure_exit
-            report "Python model, 2 processes: a failure in update on rank 1, with atexit handlers using MPI"
+        run mpi2_py_atexit_mpi_update_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=1 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
+        expect_failure_exit
+        expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 1'
+        expect_no_atexit_mpi_hang 1
+        report "Python model, 2 processes: with atexit handlers using MPI, a failure in update on rank 1 ends the run with a failure"
 
-            run mpi2_py_atexit_mpi_update_failure_rank0 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=0 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
-            expect_failure_exit
-            report "Python model, 2 processes: a failure in update on rank 0, with atexit handlers using MPI"
-            todo=""
-        fi
+        run mpi2_py_atexit_mpi_update_failure_rank0 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=0 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
+        expect_failure_exit
+        expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 0'
+        expect_no_atexit_mpi_hang 0
+        report "Python model, 2 processes: with atexit handlers using MPI, a failure in update on rank 0 ends the run with a failure"
     elif [ "$run_mpi" = 0 ]; then
         skip "atexit handlers using MPI" "uses MPI; needs --mpi"
     else
