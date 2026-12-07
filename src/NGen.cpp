@@ -510,18 +510,20 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
-        #endif
+        #endif // NGEN_WITH_NETCDF
 
         // One more barrier here to make sure other ranks wait while rank 0 creates the per-formulation nexus file
         MPI_Barrier(MPI_COMM_WORLD);
-        #else
+
+        #else // NGEN_WITH_MPI
+
         #if NGEN_WITH_NETCDF
         nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
-        #endif
+        #endif // NGEN_WITH_NETCDF
 
-        #endif
+        #endif // NGEN_WITH_MPI
     }
     else if (nexus_output.enable && nexus_output.format == realization::config::OutputFormat::csv) {
         // CSV nexus output: one file per nexus. Under MPI, when the domain sets rank_subdir, each
