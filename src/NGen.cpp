@@ -678,7 +678,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                   << std::endl;
     }
 
-  manager->finalize();
+    manager->finalize();
 
     return 0;
 }
