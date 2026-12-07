@@ -6,6 +6,9 @@
 #include <vector>
 #include <unordered_map>
 #include <chrono>
+#include <cstdio>
+#include <cstdlib>
+#include <exception>
 
 #include <span>
 
@@ -331,24 +334,6 @@ std::optional<NgenArgs> parse_ngen_args(int argc, char* argv[], int mpi_num_proc
 
 int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     auto time_start = std::chrono::steady_clock::now();
-
-    std::ios::sync_with_stdio(false);
-
-    #ifdef WRITE_PID_FILE_FOR_GDB_SERVER
-    std::string pid_file_name = "./.ngen_pid";
-    #if NGEN_WITH_MPI
-    pid_file_name += "." + std::to_string(mpi_rank);
-    #endif // NGEN_WITH_MPI
-    ofstream outfile;
-    outfile.open(pid_file_name, ios::out | ios::trunc );
-    outfile << getpid();
-    outfile.close();
-    int total_time = 0;
-    while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
-        total_time += 30;
-        sleep(30);
-    }
-    #endif // WRITE_PID_FILE_FOR_GDB_SERVER
 
     bool error = !utils::FileChecker::file_is_readable(args.catchment_data_path, "Catchment data") ||
             !utils::FileChecker::file_is_readable(args.nexus_data_path, "Nexus data") ||
@@ -706,6 +691,89 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     return 0;
 }
 
+namespace {
+
+/**
+ * Log the exception that ends the run, with its message where it has one.
+ */
+void log_fatal_exception(std::exception_ptr error) noexcept {
+    try {
+        try {
+            std::rethrow_exception(error);
+        }
+#if NGEN_WITH_PYTHON
+        catch (pybind11::error_already_set& e) {
+            LOG(LogLevel::FATAL, std::string("Uncaught python error: ") + e.what());
+        }
+#endif // NGEN_WITH_PYTHON
+        catch (std::exception& e) {
+            LOG(LogLevel::FATAL, std::string(e.what()));
+        }
+        catch (...) {
+            LOG(LogLevel::FATAL, std::string("Unknown exception"));
+        }
+    }
+    catch (...) {
+        // Logging failed, and there is nothing else to do about that here
+    }
+}
+
+/**
+ * Handler for std::terminate: log the exception that ends the run, if there is one, and with MPI end every process
+ * in the job, since the others may wait forever on this one.
+ *
+ * With more than one MPI process, main() leaves exceptions uncaught so that they arrive here without unwinding the
+ * stack. Unwinding would run destructors and models' finalize(), which may wait in MPI calls on the other processes
+ * while they are still running the simulation, and then Python atexit handlers, which may do the same.
+ */
+[[noreturn]] void terminate_run() noexcept {
+    if (std::exception_ptr error = std::current_exception()) {
+        log_fatal_exception(error);
+    } else {
+        try {
+            LOG(LogLevel::FATAL, std::string("Terminated without an exception"));
+        }
+        catch (...) {
+        }
+    }
+    std::cout.flush();
+    std::cerr.flush();
+    std::fflush(nullptr);
+#if NGEN_WITH_MPI
+    int mpi_initialized = 0;
+    int mpi_finalized = 0;
+    if (MPI_Initialized(&mpi_initialized) == MPI_SUCCESS && mpi_initialized
+        && MPI_Finalized(&mpi_finalized) == MPI_SUCCESS && !mpi_finalized) {
+        MPI_Abort(MPI_COMM_WORLD, 1);
+    }
+#endif // NGEN_WITH_MPI
+    std::abort();
+}
+
+#ifdef WRITE_PID_FILE_FOR_GDB_SERVER
+/**
+ * Write this process's PID to ./.ngen_pid, with the MPI rank appended in MPI builds, then wait for up to 3 minutes,
+ * until the file is removed, for a debugger to attach.
+ */
+void write_pid_file_for_gdb_server([[maybe_unused]] int mpi_rank) {
+    std::string pid_file_name = "./.ngen_pid";
+#if NGEN_WITH_MPI
+    pid_file_name += "." + std::to_string(mpi_rank);
+#endif // NGEN_WITH_MPI
+    std::ofstream outfile;
+    outfile.open(pid_file_name, std::ios::out | std::ios::trunc);
+    outfile << getpid();
+    outfile.close();
+    int total_time = 0;
+    while (utils::FileChecker::file_is_readable(pid_file_name) && total_time < 180) {
+        total_time += 30;
+        sleep(30);
+    }
+}
+#endif // WRITE_PID_FILE_FOR_GDB_SERVER
+
+} // namespace
+
 /**
  * This function acts as a wrapper around the main executing body of NGEN.
  * Currently, the end of the `run_ngen` triggers the destruction of the catchment BMIs.
@@ -713,6 +781,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
  * so they can be finalized explicitly instead of when their `shared_ptr` reference count goes to zero.
  */
 int main(int argc, char* argv[]) {
+    // Before any I/O, since calling it afterward has implementation-defined effects
+    std::ios::sync_with_stdio(false);
+
     std::cout << "NGen Framework " << ngen_VERSION_MAJOR << "."
               << ngen_VERSION_MINOR << "."
               << ngen_VERSION_PATCH << std::endl;
@@ -731,6 +802,9 @@ int main(int argc, char* argv[]) {
     MPI_Comm_size(MPI_COMM_WORLD, &mpi_num_procs);
 #endif
 
+    // Log whatever ends the run through std::terminate, and with MPI end the whole job then
+    std::set_terminate(terminate_run);
+
 #if NGEN_WITH_PYTHON
     // Holds the Python interpreter while the simulation runs, so that it can be released, running any Python
     // atexit handlers, before MPI_Finalize
@@ -744,6 +818,10 @@ int main(int argc, char* argv[]) {
             return 0;
         }
         NgenArgs& args = *parsed;
+#ifdef WRITE_PID_FILE_FOR_GDB_SERVER
+        // Only for a simulation run, so that usage and --info don't wait for a debugger
+        write_pid_file_for_gdb_server(mpi_rank);
+#endif // WRITE_PID_FILE_FOR_GDB_SERVER
 #if NGEN_WITH_MPI
         // Narrow the subsets to this process's part of the hydrofabric
         ngen::partitioning::read_partition_data(args.catchment_data_path, args.nexus_data_path, args.partition_path,
@@ -757,39 +835,20 @@ int main(int argc, char* argv[]) {
         return run_ngen(args, mpi_num_procs, mpi_rank);
     };
 
-    // Not guarded by any #if
-    try {
+    if (mpi_num_procs > 1) {
+        // Leave exceptions uncaught, so that terminate_run() ends the whole job without unwinding the stack, which
+        // could wait forever on the other processes
         result = run();
-    }
-
-#if NGEN_WITH_PYTHON
-    catch (pybind11::error_already_set &e) {
-        // If the error comes from python,
-        // we cannot rethrow the execption after destroying the interpreter (doing so sometimes caused MPI runs to hang)
-        // First, copy the python error message so it an be reraised as a runtime_error
-        std::string error_msg = std::string("Uncaught python error: ") + e.what();
-        // Log as a fatal error since it will end the program.
-        // This may result in double logging, but better to make sure it gets logged.
-        LOG(LogLevel::FATAL, error_msg);
-        // restore python's state to ensure it can do any necessary shutdown
-        e.restore();
-        PyErr_Clear();
-        // destroy the interpreter to let python atexit actions trigger
-        interp.reset();
-        // throw the copied error to ensure MPI acknowledges the termination
-        throw std::runtime_error(error_msg);
-    }
-#endif // NGEN_WITH_PYTHON
-
-    catch (...) {
-#if NGEN_WITH_PYTHON
-        // If any uncaught exception happens,
-        // explictly destroy the interpreter to ensure any
-        // python atexit registered actions will trigger.
-        interp.reset();
-#endif // NGEN_WITH_PYTHON
-        // Then, throw the original error.
-        throw;
+    } else {
+        // With only this process, unwinding the stack finalizes the models, and the Python atexit handlers run as
+        // the interpreter is released below
+        try {
+            result = run();
+        }
+        catch (...) {
+            log_fatal_exception(std::current_exception());
+            result = 1;
+        }
     }
 
 #if NGEN_WITH_PYTHON
