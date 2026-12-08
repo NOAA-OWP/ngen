@@ -173,6 +173,7 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
         catch (UnitsHelper::unit_conversion_exception& uce) {
             uce.provider_model_name = "CsvPerFeatureProvider";
             uce.provider_var_name = output_name;
+            uce.unconverted_values = {value};
             throw;
         }
     }

@@ -2,13 +2,16 @@
 #define NGEN_BMI_MULTI_FORMULATION_HPP
 
 #include <map>
+#include <set>
+#include <type_traits>
 #include <vector>
 #include "Bmi_Formulation.hpp"
 #include "Bmi_Module_Formulation.hpp"
 #include "realizations/config/properties.hpp"
 #include "bmi.hpp"
 #include "GenericDataProvider.hpp"
-#include "OptionalWrappedDataProvider.hpp"
+#include "WrappedDataProvider.hpp"
+#include "LookbackProvider.hpp"
 #include "ConfigurationException.hpp"
 #include "ExternalIntegrationException.hpp"
 #include "utilities/logging_utils.h"
@@ -16,9 +19,17 @@
 
 
 class Bmi_Multi_Formulation_Test;
+class Bmi_Nested_Multi_Formulation_Test;
 class Bmi_Cpp_Multi_Array_Test;
 
 namespace realization {
+
+// Declared rather than included: only a signature below names it, and module_tree.hpp is a
+// large header for a file this widely included. @see realizations/config/module_tree.hpp
+namespace config { namespace multi {
+    struct ModuleMetaData; struct MultiModule; class ModuleTree; struct Oracle; struct Bound;
+} }
+
 
     /**
      * Abstraction of a formulation with multiple backing model object that implements the BMI.
@@ -163,6 +174,30 @@ namespace realization {
             availableData[var_name] = std::move(provider);
         }
 
+        /**
+         * A composition has no model of its own, so there is nothing to set.
+         *
+         * Unreachable through a configuration, since the transfer phase refuses a parameter
+         * named on a composition. Present because every formulation answers this interface.
+         */
+        void set_bmi_parameter(const std::string &name, const detail::Bmi_Values &) override {
+            throw realization::ConfigurationException(
+                    get_formulation_type() + " cannot be given a '" + name
+                    + "' parameter: it composes other modules rather than running a model.");
+        }
+
+        /**
+         * @copydoc set_bmi_parameter(const std::string&,const detail::Bmi_Values&)
+         *
+         * A fan-out stated on a composition is spread to the modules beneath it before it
+         * reaches anything, so what arrives here is never the composition itself.
+         */
+        void set_bmi_parameter(const std::string &name, const geojson::JSONProperty &) override {
+            throw realization::ConfigurationException(
+                    get_formulation_type() + " cannot be given a '" + name
+                    + "' parameter: it composes other modules rather than running a model.");
+        }
+
         const time_t &get_bmi_model_start_time_forcing_offset_s() const override;
 
         /**
@@ -269,17 +304,17 @@ namespace realization {
          */
 
         time_t get_variable_time_begin(const std::string &variable_name) const {
-            std::string var_name = variable_name;
             // when unspecified, assume all data is available for the same range.
-            // If no var_name, use forcing ...
-            if(var_name == "*" || var_name == ""){
+            // If no variable_name, use forcing ...
+            if (variable_name == "*" || variable_name.empty()) {
                 return forcing->get_data_start_time();
             }
             // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
+            const auto held = availableData.find(variable_name);
+            if (held == availableData.end()) {
                 throw std::runtime_error(get_formulation_type() + " cannot get output time for unknown \"" + variable_name + "\"");
             }
-            return availableData.at(var_name)->get_data_start_time();
+            return held->second->get_data_start_time();
         }
 
         /**
@@ -309,40 +344,39 @@ namespace realization {
         //time_t get_forcing_output_time_end(const std::string &forcing_name) {
         time_t get_variable_time_end(const std::string &variable_name) const {
             // when unspecified, assume all data is available for the same range.
-            // If no var_name, use forcing ...
-            std::string var_name = variable_name;
-            if(var_name == "*" || var_name == ""){
+            // If no variable_name, use forcing ...
+            if (variable_name == "*" || variable_name.empty()) {
                 return forcing->get_data_stop_time();
             }
             // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
+            const auto held = availableData.find(variable_name);
+            if (held == availableData.end()) {
                 throw std::runtime_error(get_formulation_type() + " cannot get output time for unknown \"" + variable_name + "\"");
             }
-            return availableData.at(var_name)->get_data_stop_time();
+            return held->second->get_data_stop_time();
         }
 
         long record_duration() const override
         {
             std::string var_name;
-            for(auto iter = availableData.begin(); iter != availableData.end(); ++iter)
+            for (const auto &provider : availableData)
             {
-                var_name = iter->first;
+                var_name = provider.first;
                 //TODO: Find a probably more performant way than trial and exception here.
                 try {
-                    time_t rv = availableData.at(var_name)->record_duration();
-                    return rv;
+                    return provider.second->record_duration();
                 }
                 catch (...){
                     continue;
                 }
-                break;
             }
 
             // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
+            const auto held = availableData.find(var_name);
+            if (held == availableData.end()) {
                 throw std::runtime_error(get_formulation_type() + " cannot get output record duration for unknown \"" + var_name + "\"");
             }
-            return availableData.at(var_name)->record_duration();
+            return held->second->record_duration();
         }
 
         std::string get_formulation_type() const override {
@@ -384,6 +418,38 @@ namespace realization {
          * by reusing the submodules' own output fields.
          */
         std::vector<utils::OutputField> get_output_fields() const override;
+
+        /** What keys a BMI Multi realization config block requires. */
+        const std::vector<std::string> &get_required_parameters() const override {
+            return REQUIRED_PARAMETERS;
+        }
+
+        /**
+         * Find the module providing the main output for this composition.
+         * 
+         * Descends the last configured module until a a non-multi is reached.
+         *
+         * @see Bmi_Formulation::main_output_source
+         */
+        std::pair<std::shared_ptr<Bmi_Formulation>, std::string> main_output_source(
+                const std::shared_ptr<Bmi_Formulation> &) const override {
+            if (modules.empty()) return {nullptr, {}};
+            const nested_module_ptr &last = modules.back();
+            return last->main_output_source(last);
+        }  
+    
+        /**
+         * Identifiers for everything in @ref routable_runoff, which is everything this
+         * answers with. A composition routing nothing by name has one entry carrying this
+         * formulation's own identity.
+         */
+        std::vector<ngen::FormulationNameRegistry::Id> response_ids() const override {
+            std::vector<ngen::FormulationNameRegistry::Id> names;
+            names.reserve(routable_runoff.size());
+            for (const RoutableRunoff &routable : routable_runoff)
+                names.push_back(routable.id());
+            return names;
+        }
 
         Responses get_response(time_step_t t_index, time_step_t t_delta) override;
 
@@ -428,21 +494,21 @@ namespace realization {
          */
         double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override
         {
-            std::string output_name = selector.get_variable_name();
             // If not found ...
-            if (availableData.empty() || availableData.find(output_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output value for unknown " + output_name + SOURCE_LOC);
+            const auto held = availableData.find(selector.get_variable_name());
+            if (held == availableData.end()) {
+                throw std::runtime_error(get_formulation_type() + " cannot get output value for unknown " + selector.get_variable_name() + SOURCE_LOC);
             }
-            return availableData[output_name]->get_value(selector, m);
+            return held->second->get_value(unqualified_selector(selector), m);
         }
 
         std::vector<double> get_values(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override
         {
-            std::string output_name = selector.get_variable_name();
-            if (availableData.empty() || availableData.find(output_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output values for unknown " + output_name + SOURCE_LOC);
+            const auto held = availableData.find(selector.get_variable_name());
+            if (held == availableData.end()) {
+                throw std::runtime_error(get_formulation_type() + " cannot get output values for unknown " + selector.get_variable_name() + SOURCE_LOC);
             }
-            return availableData[output_name]->get_values(selector, m);
+            return held->second->get_values(unqualified_selector(selector), m);
         }
 
         /**
@@ -456,6 +522,18 @@ namespace realization {
             const auto held = availableData.find(variable);
             if (held == availableData.end()) return std::nullopt;
             return held->second->units_of(Bmi_Formulation::unqualified(variable));
+        }
+
+        /**
+         * @p selector with its variable name unqualified. @see Bmi_Formulation::unqualified
+         */
+        CatchmentAggrDataSelector unqualified_selector(
+                const CatchmentAggrDataSelector &selector) const {
+            return CatchmentAggrDataSelector(selector.get_id(),
+                                             unqualified(selector.get_variable_name()),
+                                             selector.get_init_time(),
+                                             selector.get_duration_secs(),
+                                             selector.get_output_units());
         }
 
         bool is_bmi_input_variable(const std::string &var_name) const override;
@@ -495,11 +573,12 @@ namespace realization {
          * @return Whether the property's value is an aggregate sum.
          */
         bool is_property_sum_over_time_step(const std::string &name) const override {
-            if (availableData.empty() || availableData.find(name) == availableData.end()) {
+            const auto held = availableData.find(name);
+            if (held == availableData.end()) {
                 throw std::runtime_error(
                         get_formulation_type() + " cannot get whether unknown property " + name + " is summation");
             }
-            return availableData.at(name)->is_property_sum_over_time_step(name);
+            return held->second->is_property_sum_over_time_step(name);
         }
 
         /**
@@ -533,36 +612,6 @@ namespace realization {
             }
         }
 
-        /** 
-         * Check that the output variable names in the global bmi_multi are valid names
-         */
-        void check_output_var_names() {
-            // variable already checked
-            if (is_out_vars_from_last_mod) {
-                return;
-            }
-
-            // get bmi_multi global output variable names
-            const std::vector<std::string> &output_var_names = get_output_variable_names();
-
-            // store variable names in avaialbleData in the valid output variable name list
-            std::vector<std::string> available_var_names;
-            std::string var_name;
-            for(std::map<std::string,std::shared_ptr<data_access::GenericDataProvider>>::iterator iter = availableData.begin(); iter != availableData.end(); ++iter)
-            {
-                var_name = iter->first;
-                available_var_names.push_back(var_name);
-            }
-
-            // check if an output variable listed in the bmi_multi global is a valid variable
-            for (int i = 0; i < output_var_names.size(); ++i) {
-                auto it = std::find(available_var_names.begin(), available_var_names.end(), output_var_names[i]);
-                if (it == available_var_names.end()) {
-                    throw std::runtime_error(output_var_names[i] + " does not exist in the output name list" + SOURCE_LOC);
-                }
-            }
-        }
-
         void update(time_step_t t_index, time_step_t t_delta) override;
 
     protected:
@@ -578,50 +627,6 @@ namespace realization {
         void create_multi_formulation(geojson::PropertyMap properties, bool needs_param_validation);
 
         /**
-         * Initialize the deferred associations with the providers in @ref deferredProviders.
-         *
-         * During nested formulation creation, when a nested formulation requires as input some output expected from
-         * soon-to-be-created (i.e., later in execution order) formulation (e.g., in a look-back scenario to an earlier
-         * time step), then a deferred provider gets registered with the nested module and has a reference added to
-         * the @ref deferredProviders member.  This function goes through all such the deferred providers, ensures there
-         * is something available that can serve as the backing wrapped provider, and associates them.
-         */
-        inline void init_deferred_associations() {
-            for (int d = 0; d < deferredProviders.size(); ++d) {
-                std::shared_ptr<data_access::OptionalWrappedDataProvider> &deferredProvider  = deferredProviders[d];
-                // Skip doing anything for any deferred provider that already has its backing provider set
-                if (deferredProvider->isWrappedProviderSet())
-                    continue;
-
-                // TODO: improve this later; since defaults can be used, it is technically possible to grab something
-                //  valid when something more appropriate would later be available
-                // Iterate through available data providers and set association once a sufficient one is found
-                std::map<std::string, std::shared_ptr<data_access::GenericDataProvider>>::iterator avail_it;
-                for (avail_it = availableData.begin(); avail_it != availableData.end(); avail_it++) {
-                    // If this satisfies everything this deferred provider needs to provide, and thus can be/was set ...
-                    if (deferredProvider->setWrappedProvider(avail_it->second.get())) {
-                        break;
-                    }
-                }
-
-                // If none of the available data providers could be used for this deferred one, throw exception
-                if (!deferredProvider->isWrappedProviderSet()) {
-                    // TODO: this probably needs to be some kind of custom configuration exception
-                    std::string msg = "Multi BMI formulation cannot be created from config: cannot find available data "
-                                      "provider to satisfy set of deferred provisions for nested module at index "
-                                      + std::to_string(deferredProviderModuleIndices[d]) + ": {";
-                    // There must always be at least 1; get manually to help with formatting
-                    msg += deferredProvider->get_available_variable_names()[0];
-                    // And here make sure to start at 1 instead of 0
-                    for (int i = 1; i < deferredProvider->get_available_variable_names().size(); ++i)
-                        msg += ", " + deferredProvider->get_available_variable_names()[i];
-                    msg += "}";
-                    throw realization::ConfigurationException(msg);
-                }
-            }
-        }
-
-        /**
          * Initialize a nested formulation from the given properties and update multi formulation metadata.
          *
          * This function creates a new formulation, processes the mapping of BMI variables, and adds outputs to the outer
@@ -631,20 +636,30 @@ namespace realization {
          * potentially updated to perform per-feature pattern substitution for certain property element values.
          *
          * @tparam T The particular type for the nested formulation object.
-         * @param mod_index The index for the new formulation in this instance's collection of nested formulations.
-         * @param identifier The id of for the represented feature.
+         * @param identity What this level calls the new formulation and the model type at
+         *        it, which together are what it is known by across runs. Given rather than
+         *        read back, since @ref place is what puts it on the formulation.
+         * @param locator Where this module sits for the length of the run, which is the
+         *        level above's own locator with this one's position on the end. Positional
+         *        and so not an identity. @see Formulation::get_id
          * @param properties A COPY of the nested module config properties for the nested formulation of interest.
          * @return
          */
         template<class T>
-        std::shared_ptr<T> init_nested_module(int mod_index, std::string identifier, geojson::PropertyMap properties) {
+        std::shared_ptr<T> init_nested_module(const Bmi_Formulation::NamedFormulation &identity,
+                                              std::string locator,
+                                              geojson::PropertyMap properties) {
             std::shared_ptr<data_access::GenericDataProvider> wfp = std::make_shared<data_access::WrappedDataProvider>(this);
-            std::shared_ptr<T> mod = std::make_shared<T>(identifier, wfp);
+            std::shared_ptr<T> mod = std::make_shared<T>(locator, wfp);
 
             // A module's locator names where it sits, not what it models, so give it the
             // subject this formulation models. Set before create_formulation, like the compound
             // id below, so the module is never configured against the wrong one.
             mod->set_feature_id(get_feature_id());
+
+            // Need to know if mod is a composer, or composee
+            if constexpr (std::is_base_of_v<Bmi_Multi_Formulation, T>)
+                mod->is_nested = true;
 
             // Since this is a nested formulation, support usage of the '{{id}}' syntax for init
             // config file paths. The subject, not this formulation's locator: a config writes
@@ -655,43 +670,11 @@ namespace realization {
             // Place the module BEFORE create_formulation runs, so it is configured already
             // knowing where it sits: its name, its identity and its path are set together,
             // from the place this formulation settled for it when the configuration was read.
-            place(*mod, module_placements[mod_index].name,
-                  module_placements[mod_index].model_type);
+            place(*mod, identity.name, identity.model_type);
 
             // Call create_formulation to perform the rest of the typical initialization steps for the formulation.
             mod->create_formulation(properties);
 
-            // Set this up for placing in the module_variable_maps member variable
-            std::shared_ptr<std::map<std::string, std::string>> var_aliases;
-            var_aliases = std::make_shared<std::map<std::string, std::string>>(std::map<std::string, std::string>());
-            for (const std::string &var_name : mod->get_bmi_input_variables()) {
-                std::string framework_alias = mod->get_config_mapped_variable_name(var_name);
-                (*var_aliases)[framework_alias] = var_name;
-                // If framework_name is not yet in collection from which we have available data sources ...
-                if (availableData.count(framework_alias) != 1) {
-                    setup_nested_deferred_provider(var_name, framework_alias, mod, mod_index);
-                }
-                else {
-                    // if no alias exists, the second call simply replaces with the same provider
-                    mod->set_input_provider(var_name, availableData[framework_alias]);
-                    mod->set_input_provider(framework_alias, availableData[framework_alias]);
-                }
-            }
-
-            // Also add the output variable aliases
-            for (const std::string &var_name : mod->get_bmi_output_variables()) {
-                std::string framework_alias = mod->get_config_mapped_variable_name(var_name);
-                (*var_aliases)[framework_alias] = var_name;
-                if (availableData.count(framework_alias) > 0) {
-                    throw std::runtime_error(
-                            "Multi BMI cannot be created with module " + mod->get_model_type_name() +
-                            " with output variable " + framework_alias +
-                            (var_name == framework_alias ? "" : " (an alias of BMI variable " + var_name + ")") +
-                            " because a previous module is using this output variable name/alias.");
-                }
-                availableData[framework_alias] = mod;
-            }
-            module_variable_maps[mod_index] = var_aliases;
             return mod;
         }
 
@@ -707,94 +690,286 @@ namespace realization {
 
     private:
 
+        /** Refuse keys not valid for a bmi multi. */
+        void refuse_keys(const geojson::PropertyMap &properties) const;
+
         /**
-         * Setup a deferred provider for a nested module, tracking the class as needed.
+         * @p from's @p variable for the step it is on, as the depth a runoff is.
          *
-         * Create an optional wrapped provider for use with a nested module and some required variable it needs
-         * provided. Track this and the index of the nested modules in the member collections necessary for later
-         * initializing associations to backing providers that were originally deferred.  Then, assign the created
-         * deferred wrapper provider as the provider for the variable in the nested module.
+         * A composition reads a runoff in two places -- whichever module answers for its main
+         * output, and each module producing something it routes -- and they differ only in
+         * which module and which name. Private because it is this class's two call sites that
+         * justify it: a module reads its own main output inline, and nothing is served by a
+         * shared read that every formulation must then be told the quantity for.
          *
-         * @tparam T
-         * @param bmi_input_var_name The name of the required input variable a nested module needs provided.
-         * @param framework_output_name The framework alias of the required output variable that will be provided to the
-         *                              aforementioned input variable (which may be the same as ``bmi_input_var_name``).
-         * @param mod The nested module requiring a deferred wrapped provider for a variable.
-         * @param mod_index The index of the given nested module in the ordering of all this instance's nested modules.
+         * Metres are asked for and a depth is what comes back, said together. Where the
+         * producing model declares units that cannot be converted from, @ref
+         * unconverted_or_refuse decides whether the run stops or carries on with the model's
+         * own value.
          */
-        template<class T>
-        void setup_nested_deferred_provider(const std::string &bmi_input_var_name,
-                                            const std::string &framework_output_name,
-                                            std::shared_ptr<T> mod,
-                                            int mod_index) {
-            // TODO: probably don't actually need bmi_input_var_name, and just can deal with framework_output_name
-            // Create deferred, optional provider for providing this
-            // Only include BMI variable name, as that's what'll be visible when associating to backing provider
-            // It's "deferred" in that we'll set the backing later.
-            // It's "optional" in that it waits to use backing provider, using the default some number of times
-            std::shared_ptr<data_access::OptionalWrappedDataProvider> provider;
-            // TODO: make sure only alias is needed
-            auto defs_it = default_output_values.find(framework_output_name);
-            if (defs_it != default_output_values.end()) {
-                // TODO: consider also reading wait count from config
-                provider = std::make_shared<data_access::OptionalWrappedDataProvider>(framework_output_name, defs_it->second, 1);
-            }
-            else {
-                provider = std::make_shared<data_access::OptionalWrappedDataProvider>(framework_output_name);
+        ngen::Response read_runoff(data_access::GenericDataProvider &from,
+                                                      const std::string &variable) const;
+
+        /** One entry of `runoff_depth_variables`, settled to what produces it. */
+        struct RoutableRunoff {
+            /**
+             * What this runoff reaches the nexus as, registered.
+             *
+             * The producing module's path within this feature with the variable on the end,
+             * because a formulation routing two of its own variables contributes each
+             * separately and the path alone would name both the same.
+             */
+            std::string routed_as;
+
+            /** The module producing the depth; never null once construction has finished. */
+            nested_module_ptr from;
+
+            /** The variable, as that module publishes it, which is how it is addressed. */
+            std::string variable;
+
+            /**
+             * @ref routed_as as the registry numbers it, resolved once on first use.
+             *
+             * Not resolved when this is built: @ref ngen::FormulationNameRegistry::sync
+             * renumbers every id until the registry is sealed, which happens after the
+             * formulations are. Every read of this comes after that.
+             */
+            ngen::FormulationNameRegistry::Id id() const {
+                if (!resolved) resolved = ngen::FormulationNameRegistry::id_of(routed_as);
+                return *resolved;
             }
 
-            // Add deferred to collection and module index to collection
-            deferredProviders.push_back(provider);
-            deferredProviderModuleIndices.push_back(mod_index);
-            // Assign as provider within module
-            // TODO: per TODO at top, probably can replace bmi_input_var_name here with framework_output_name
-            mod->set_input_provider(bmi_input_var_name, provider);
-        }
+            /** Empty until @ref id is first asked for. */
+            mutable std::optional<ngen::FormulationNameRegistry::Id> resolved;
+        };
+
+        /**
+         * The runoff this composition contributes, one entry per value, in configured order.
+         *
+         * NEVER empty. A composition routing nothing by name still contributes one runoff --
+         * its main output variable, under this formulation's own identity.
+         * Populated once at construction (see @ref handle_routing)
+         */
+        std::vector<RoutableRunoff> routable_runoff;
+
+        /**
+         * The windows to fill at a step boundary, each for a read answered with the
+         * start-of-step value.
+         *
+         * Where the producer runs later, what it holds has not been recomputed yet and already
+         * IS the start-of-step value; where it runs first, that value is gone unless something
+         * kept it. So the keeping is done at the BOUNDARY, before any module of the step has
+         * run, which is the one point every module is in the same known state whatever order
+         * the middle of the step takes.
+         *
+         * Held by the root alone. A nested composition's own update begins after its earlier
+         * siblings have run, which is not the boundary, so the root takes these for the whole
+         * tree before anything in it runs.
+         */
+        std::vector<std::shared_ptr<data_access::LookbackProvider>> lookback_providers;
+
+        /**
+         * The period the step last computed covers, on the forcing's clock.
+         *
+         * A module's variable answers with whatever its model last computed, whatever period
+         * is asked for; a forcing is a series, and the period is what picks a record out of
+         * it. So a field reading a forcing has to be read over the step it is reported for,
+         * and that is the step @ref update has just finished rather than the one the models
+         * now stand at the start of.
+         *
+         * Recorded by @ref update, which is the only thing that sees the models before they
+         * move and is told how far they are to move.
+         */
+        struct StepPeriod {
+            /**
+             * Where the step starts, as @ref get_bmi_model_start_time_forcing_offset_s puts
+             * model time on the clock the forcing is indexed by.
+             */
+            time_t start_s = 0;
+            /** How long it is: the delta @ref update was given, not an assumed hour. */
+            time_step_t duration_s = 0;
+        };
+
+        /**
+         * @name The passes a step is made of
+         *
+         * A step OPENS, then RUNS its modules. The opening is a boundary: every module has
+         * ended the previous step and none has begun this one, so work done there is the same
+         * whatever order the running pass takes, and whether it takes an order at all.
+         *
+         * The running pass is the only one carrying an order, and the order it carries is a
+         * real constraint: a read asking for what its producer computed this step needs that
+         * producer to have gone first.
+         *
+         * A step has a CLOSING boundary as well -- every module having ended this step -- and
+         * nothing is done at it right now. When that hook is needed, a
+         * `close_the_step(const StepPeriod& step)` should be added here, given the same step
+         * @ref open_the_step was given and called AFTER @ref run_the_modules returns.
+         *
+         * @see update, which is these and the step counter.
+         * @{
+         */
+
+        /**
+         * Take what every @ref lookback_providers holds over @p step, which is what a read
+         * declared a step behind answers with for the whole of it.
+         */
+        void open_the_step(const StepPeriod& step);
+
+        /**
+         * Move every module across @p step, in the configured order. The one pass with an
+         * order, and what completing a step is.
+         */
+        void run_the_modules(time_step_t step, time_step_t t_delta);
+
+        ///@}
+
+        /** @copydoc StepPeriod */
+        StepPeriod step_last_computed;
 
         /** The set of available "forcings" (output variables, plus their mapped aliases) this instance can provide. */
         std::vector<std::string> available_forcings;
         /**
-         * Any configured default values for outputs, keyed by framework alias (or var name if this is globally unique).
-         */
-        std::map<std::string, double> default_output_values;
-        /**
-         * A collection of wrappers to nested formulations providing some output to an earlier nested formulation.
+         * What a level resolves against, borrowed for the length of one resolve.
          *
-         * During formulation creation, when a nested formulation requires as input some output from a later formulation
-         * (e.g., in a look-back scenario to an earlier time step), then an "optimistic" wrapper gets put into place.
-         * It assumes that the necessary provider will be available and associated once all nested formulations have
-         * been created.  This member tracks these so that this deferred association can be done.
+         * The four things every phase below reads: the tree this level built, what it was
+         * configured with, what the framework forcing offers, and which formulation each
+         * path reaches. Held by reference -- it outlives nothing.
          */
-        std::vector<std::shared_ptr<data_access::OptionalWrappedDataProvider>> deferredProviders;
+        struct Context {
+            const realization::config::multi::ModuleTree &tree;
+            const realization::config::multi::MultiModule &configured;
+            const realization::config::multi::Oracle &oracle;
+            const std::map<std::string, nested_module_ptr> &at_path;
+        };
+
+        /** What this level writes, and the headings over it. */
+        void handle_outputs(const Context &context);
+
+        /** What this level contributes to a nexus, and the one value it answers with where
+            it routes nothing by name. */
+        void handle_routing(const Context &context);
+
+        /** Values taken from one module into another, applied before anything runs. */
+        void handle_parameters(const Context &context,
+                               const realization::config::ParameterPolicy &policy);
+
+        /** What answers each module's reads, and what is kept at the step boundary for a
+            read declared a step behind. */
+        void handle_providers(const Context &context,
+                              const realization::config::multi::Bound &settled,
+                              const std::shared_ptr<data_access::WrappedDataProvider>
+                                      &forcing_provider);
 
         /**
-         * The module indices for the modules associated with each item in @ref deferredProviders.
+         * What the configuration asked for, settled against what the modules turned out to
+         * have.
          *
-         * E.g., the value in this vector at index ``0`` is the index of a module within @ref modules.  That module is
-         * what required the deferred provider in the @ref deferredProviders collection at its index ``0``.
+         * Every read, every selection and every transfer is decided from what the phases in
+         * here return, and a configuration none of them settles is refused rather than run.
+         * Only the outermost composition does this. @see is_nested
          */
-        std::vector<int> deferredProviderModuleIndices;
+        void resolve_configuration(
+                const realization::config::multi::ModuleTree &tree,
+                const realization::config::multi::MultiModule &configured,
+                const std::map<std::string, nested_module_ptr> &formulation_at_path,
+                const realization::config::ParameterPolicy &policy,
+                const std::shared_ptr<data_access::WrappedDataProvider> &forcing_provider);
+
         /**
-         * Whether the @ref Bmi_Formulation::output_variable_names value is just the analogous value from this
-         * instance's final nested module.
+         * Which module answers each output @p tree holds.
+         *
+         * A leaf is registered under its identifier -- the alias the configuration gave it,
+         * or the model's own name when it gave none -- and under the model's name, each
+         * qualified by the path reaching the module. The bare identifier is registered as
+         * well when one leaf alone answers to it; when more than one does, a read has to say
+         * which by qualifying it.
+         *
+         * Every identifier is advertised as a variable this composition provides, including
+         * the contested ones a bare read is not answered for.
          */
-        bool is_out_vars_from_last_mod = false;
+        void register_data(
+                const realization::config::multi::ModuleTree &tree,
+                const std::map<std::string, nested_module_ptr> &formulation_at_path);
+
+        /**
+         * @name Walking what this composition holds
+         *
+         * A walk that accumulates into ONE container takes it as @p into, since that is how a
+         * single container survives the recursion -- returning would mean merging at every
+         * level. Where a public entry wraps such a walk it returns the container instead, so a
+         * caller never names the type. @ref realization::config::multi::ModuleTree splits
+         * `variables` and its own `gather` the same way.
+         *
+         * A walk building a result per LEVEL returns it directly: nothing accumulates across
+         * siblings, so there is no container to carry down.
+         */
+        ///@{
+
+        /**
+         * What every model beneath @p level declares, shaped as the tree reads it.
+         *
+         * A composition holds rather than runs, so it has no slots of its own to report; what
+         * it offers upward is every output leaf beneath it, which the tree works out. Only the
+         * names @p asked_about are put to a model, since a parameter is anything it answers
+         * for that is neither an input nor an output, and the configuration decides which
+         * names could be meant.
+         */
+        static std::vector<realization::config::multi::ModuleMetaData> collect_metadata(
+                Bmi_Multi_Formulation &level, const std::set<std::string> &asked_about);
+
+        /**
+         * Every module beneath @p level, at the path that reaches it.
+         *
+         * Keyed by the path @p level builds, which is relative to IT: a module held by `l1` is
+         * `producer` to `l1` and `l1/producer` to the level above. A formulation's own
+         * @ref Bmi_Formulation::place is absolute within the feature instead, composed from the
+         * whole chain of composers. The two coincide only at the outermost level and must not
+         * be used for each other.
+         */
+        static std::map<std::string, nested_module_ptr> collect_modules_by_path(
+                Bmi_Multi_Formulation &level);
+
+        /**
+         * @copybrief collect_modules_by_path
+         *
+         * @param prefix The path reaching @p level, empty at the outermost.
+         * @param into Where each module found is recorded.
+         */
+        static void gather_by_path(const std::string &prefix, Bmi_Multi_Formulation &level,
+                                   std::map<std::string, nested_module_ptr> &into);
+
+        ///@} // Walking what this composition holds
+
         /** The nested BMI modules composing this multi-module formulation, in their order of execution. */
         std::vector<nested_module_ptr> modules;
         std::vector<std::string> module_types;
-        /** What @ref Bmi_Formulation::place is given per module, ordered as in @ref modules. */
-        std::vector<Bmi_Formulation::NamedFormulation> module_placements;
+
         /**
-         * Per-module maps (ordered as in @ref modules) of configuration-mapped names to BMI variable names.
+         * Whether a composition holds this one, in which case it does not resolve.
+         *
+         * @see init_nested_module, which sets it before the nested composition is configured.
          */
-        // TODO: confirm that we actually need this for something
-        std::vector<std::shared_ptr<std::map<std::string, std::string>>> module_variable_maps;
-        /** Index value (0-based) of the time step that will be processed by the next update of the model. */
+        bool is_nested = false;
+        /**
+         * The step this composition computes next, 0-based, surviving between calls.
+         *
+         * Where @ref update has GOT TO, against the `t_index` a caller asks it to reach:
+         * a cursor and a destination, and the steps between them are what one call runs.
+         * The two meet only in that loop's condition, which is why a caller naming a step
+         * already computed moves nothing and a second call with the same index is harmless.
+         *
+         * Each module keeps a cursor of its own and they advance together, so this one
+         * speaks for the composition rather than for any module in it.
+         */
         int next_time_step_index = 0;
         /** The index of the "primary" nested module, used when functionality is deferred to a particular module's behavior. */
         int primary_module_index = -1;
 
+        static const std::vector<std::string> REQUIRED_PARAMETERS;
+
         friend Bmi_Multi_Formulation_Test;
+        friend class ::Bmi_Nested_Multi_Formulation_Test;
         friend class ::Bmi_Cpp_Multi_Array_Test;
 
     };

@@ -64,27 +64,20 @@ namespace realization{
      * @param feature Hydrofabric feature with properties to assign to formulation
      *                model params
      */
-    void link_external(geojson::Feature feature){
 
-        if(type == "bmi_multi"){
-            std::vector<geojson::JSONProperty> tmp;
-            for(auto& n : nested){
-                //Iterate and link any nested modules with this feature
-                if(n.parameters.count("model_params")){
-                    n.link_external(feature);
-                }
-                //Need a temporary map to hold the updated formulation properties in
-                geojson::PropertyMap map = {};
-                map.emplace("name", geojson::JSONProperty("name", n.type));
-                map.emplace("params", geojson::JSONProperty("", n.parameters));
-                tmp.push_back(geojson::JSONProperty("", map));
-            }
-            //Reset the bmi_multi modules with the now linked module definitions
-            parameters.at("modules") = geojson::JSONProperty("modules", tmp);
-            return;
-        }
-        //Short circut
+    /**
+     * Replace this formulation's own hydrofabric-sourced `model_params` with the feature's
+     * values for them.
+     *
+     * A composition has these too. What one says there is not a parameter of its own -- it has
+     * no model -- but one every module beneath it holding that parameter takes, which is
+     * settled once the modules are loaded and known. @see MultiModule::parameters
+     */
+    void link_own_params(geojson::Feature feature) {
         if(parameters.count("model_params") < 1 ) return;
+        // A block holding nothing arrives as a string, since a property tree cannot tell `{}`
+        // from `""`. There is nothing in it to link.
+        if (parameters.at("model_params").get_type() != geojson::PropertyType::Object) return;
         //Have some model params, check to see if any should be linked to the hyrdofabric feature
         geojson::PropertyMap attr = parameters.at("model_params").get_values();
         for (decltype(auto) param : attr) {
@@ -93,12 +86,16 @@ namespace realization{
                 attr.emplace(param.first, param.second);
                 continue;
             }
-        
+
             decltype(auto) param_source = param.second.at("source");
             decltype(auto) param_source_name = param_source.as_string();
+            // A module source is resolved once every module exists, which is after this runs,
+            // so the entry is left exactly as it was written.
+            if (param_source_name == "module") {
+                continue;
+            }
             if (param_source_name != "hydrofabric") {
-                // TODO: temporary until the logic for alternative sources is designed
-                throw std::logic_error("ERROR: 'model_params' source `" + param_source_name + "` not currently supported. Only `hydrofabric` is supported.");
+                throw std::logic_error("ERROR: 'model_params' source `" + param_source_name + "` not currently supported. Only `hydrofabric` and `module` are supported.");
             }
 
             // Property name in the feature properties is either
@@ -127,6 +124,32 @@ namespace realization{
             }
         }
         parameters.at("model_params") = geojson::JSONProperty("model_params", attr);
+    }
+
+    void link_external(geojson::Feature feature){
+
+        if(type == "bmi_multi"){
+            link_own_params(feature);
+            std::vector<geojson::JSONProperty> tmp;
+            for(auto& n : nested){
+                // Iterate and link any nested modules with this feature. A composition is
+                // descended into whether or not it has `model_params` of its own, since what
+                // its params carry is `modules`, and a module needing linking may sit any
+                // number of levels down.
+                if(n.type == "bmi_multi" || n.parameters.count("model_params")){
+                    n.link_external(feature);
+                }
+                //Need a temporary map to hold the updated formulation properties in
+                geojson::PropertyMap map = {};
+                map.emplace("name", geojson::JSONProperty("name", n.type));
+                map.emplace("params", geojson::JSONProperty("", n.parameters));
+                tmp.push_back(geojson::JSONProperty("", map));
+            }
+            //Reset the bmi_multi modules with the now linked module definitions
+            parameters.at("modules") = geojson::JSONProperty("modules", tmp);
+            return;
+        }
+        link_own_params(feature);
     }
   };
 

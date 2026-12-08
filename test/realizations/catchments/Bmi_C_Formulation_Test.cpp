@@ -963,12 +963,14 @@ protected:
      *  model_params are applied via SetValue before the restore runs. */
     std::unique_ptr<Bmi_C_Formulation> make_formulation(const std::string& start, const std::string& end,
                                                         const std::string& serialization = "",
-                                                        const std::string& model_params = "") {
+                                                        const std::string& model_params = "",
+                                                        const std::string& init_config_path = "") {
         std::string json =
             "{"
             "  \"model_type_name\": \"test_bmi_c\","
             "  \"library_file\": \"" + lib_file[0] + "\","
-            "  \"init_config\": \"" + init_config[0] + "\","
+            "  \"init_config\": \""
+            + (init_config_path.empty() ? init_config[0] : init_config_path) + "\","
             "  \"main_output_variable\": \"OUTPUT_VAR_2\","
             "  \"registration_function\": \"register_bmi\","
             "  \"uses_forcing_file\": false,"
@@ -1066,6 +1068,32 @@ protected:
 
     std::string checkpoint;
 };
+
+/**
+ * A configured parameter outranks what a checkpoint restored into the same variable.
+ *
+ * The two are applied in a fixed order -- the state is written back, then the parameters
+ * beside it -- so a `model_params` entry means the same thing whether or not the run restores,
+ * and whether or not the module is held by a composition.
+ *
+ * Asserted against the value the checkpoint actually carries, so this fails if the restore
+ * stops happening as well as if the ordering goes back.
+ */
+TEST_F(Bmi_C_Formulation_Restore_Clock_Test, AConfiguredParameterOutranksARestoredValue) {
+    const double saved_output = save_first_half().back();
+    // Written exactly as it is read back: a value needing more digits than the configuration
+    // carries would fail on the rounding rather than on the ordering.
+    const double STATED = 42.5;
+
+    auto restored = make_formulation(MIDDAY, DAY_END, restore_block(),
+                                     "{\"OUTPUT_VAR_2\": 42.5}");
+
+    ASSERT_NE(STATED, saved_output)
+            << "the stated value matches the checkpoint, so this would pass either way";
+    EXPECT_DOUBLE_EQ(get_friend_var_value_as_double(*restored, "OUTPUT_VAR_2"), STATED)
+            << "the checkpoint's value survived a parameter the configuration stated for the "
+               "same variable";
+}
 
 /** Resume where the saving run stopped (start == the restored state's time). */
 TEST_F(Bmi_C_Formulation_Restore_Clock_Test, RestoredClock_StartAtSavePoint) {

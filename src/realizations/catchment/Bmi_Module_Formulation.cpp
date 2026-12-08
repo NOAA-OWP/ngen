@@ -3,11 +3,71 @@
 #include <UnitsHelper.hpp>
 
 #include <atomic>
+#include <mutex>
+#include <set>
+#include <cmath>
+#include <optional>
+#include <type_traits>
 
 namespace realization {
 
         using models::bmi::get_value_as_type;
         using models::bmi::get_values_as_type;
+
+namespace detail {
+
+    /**
+     * Check if the @p model already holds @p values for @p name.
+     *
+     * If the @p name cannot be read, then this function does nothing.
+     */
+    template <typename T>
+    void warn_on_replace(models::bmi::Bmi_Adapter &model, const std::string &model_type,
+                            const std::string &name, models::bmi::primitive_type type,
+                            const std::vector<T> &values) {
+        try {
+            models::bmi::with_primitive_type(type, [&]<typename M>() {
+                const std::vector<M> model_values = models::bmi::GetValue<M>(model, name);
+                if (model_values.size() != values.size()) return;
+                if (std::equal(model_values.begin(), model_values.end(), values.begin(),
+                               [](M from_model, T to_model) {
+                                   return from_model == static_cast<M>(to_model);
+                               }))
+                    return;
+                // values differ, apply the warning
+                const auto listed = [](auto first, auto last) {
+                    std::string msg;
+                    for (; first != last; ++first)
+                        msg += (msg.empty() ? "" : ", ") + std::to_string(static_cast<M>(*first));
+                    return msg;
+                };
+                logging::warning(("'" + model_type + "' already held "
+                                  + listed(model_values.begin(), model_values.end())
+                                  + " for '" + name
+                                  + "' and the configuration sets it to "
+                                  + listed(values.begin(), values.end()) + ".\n").c_str());
+            });
+        } catch (const std::exception &) {}
+    }
+
+    /**
+     * Say, or refuse, that @p name could not be set -- whichever @p strict asks for.
+     *
+     * @p why is what could not be done, said in the message either way.
+     *
+     * Whether carrying on without the value leaves a run that means anything is the caller's
+     * to answer, not this function's, so @p strict arrives already decided.
+     *
+     * @throws realization::ConfigurationException Where @p strict refuses.
+     */
+    inline void warn_or_refuse(bool strict, const std::string &model_type,
+                               const std::string &name, const std::string &why) {
+        const std::string msg = "Failed to set '" + name + "' on '" + model_type + "': " + why;
+        if (strict) throw realization::ConfigurationException(msg);
+        logging::warning((msg + "\n").c_str());
+    }
+
+}  // namespace detail
 
         std::set<Bmi_Var_Details> Bmi_Module_Formulation::known_bmi_input_vars;
 
@@ -91,10 +151,38 @@ namespace realization {
             while (next_time_step_index <= t_index) {
                 double model_initial_time = get_bmi_model()->GetCurrentTime();
                 set_model_inputs_prior_to_update(model_initial_time, t_delta);
+                const double asked_to_reach = model_initial_time + t_delta_model_units;
                 if (t_delta_model_units == get_bmi_model()->GetTimeStep())
                     get_bmi_model()->Update();
                 else
-                    get_bmi_model()->UpdateUntil(model_initial_time + t_delta_model_units);
+                    get_bmi_model()->UpdateUntil(asked_to_reach);
+
+                // Where the model says it now stands, against where it was asked to be.
+                //
+                // BMI leaves it to a model what `UpdateUntil` does with a time that is not
+                // its own step: it may take sub-steps to reach it, advance a whole step of
+                // its own past it, or do nothing. Nothing here could tell those apart, and
+                // the framework reads this clock to work out the period its outputs cover
+                // -- so a model landing elsewhere means results reported against a period
+                // nothing computed, which is this framework asserting something false
+                // rather than a model behaving oddly.
+                //
+                // Stopped rather than carried on, for the same reason a converted value
+                // that cannot land is refused: what follows would be wrong and would not
+                // say so. The tolerance is a millionth of the step, which lets the rounding
+                // of a model keeping time in floating point pass and catches a step missed,
+                // doubled, or silently ignored.
+                const double landed_at = get_bmi_model()->GetCurrentTime();
+                const double adrift = std::fabs(landed_at - asked_to_reach);
+                if (adrift > std::fabs(t_delta_model_units) * 1e-6) {
+                    throw std::runtime_error(
+                            "'" + get_model_type_name() + "' was asked to reach model time "
+                            + std::to_string(asked_to_reach) + " and stands at "
+                            + std::to_string(landed_at) + " instead, a step of "
+                            + std::to_string(t_delta_model_units)
+                            + " in its own units. The framework reads this clock to say what "
+                              "period its outputs cover, so it cannot report this step.");
+                }
                 // TODO: again, consider whether we should store any historic response, ts_delta, or other var values
                 next_time_step_index++;
             }
@@ -102,26 +190,20 @@ namespace realization {
 
         Responses Bmi_Module_Formulation::get_response(time_step_t t_index, time_step_t t_delta) {
             update(t_index, t_delta);
+            // A module is a single model, so its main output is the whole response.
+            const std::string &variable = get_bmi_main_output_var();
             double var_value;
-            try{
-                var_value = get_value(CatchmentAggrDataSelector(this->get_feature_id(), get_bmi_main_output_var(), 0, 0, "m"),MEAN);
+            try {
+                var_value = get_value(
+                        CatchmentAggrDataSelector(get_feature_id(), variable, 0, 0, "m"),
+                        data_access::MEAN);
             }
-            catch(UnitsHelper::unit_conversion_exception &uce){
-                bool new_error = UnitsHelper::record_unit_conversion_fault(uce, "Bmi_Module_Formulation::get_response", get_bmi_main_output_var());
-                if (new_error) {
-                    std::stringstream ss;
-                    ss << "Unit conversion failure:"
-                        << " requester {'Get Response (Module Formulation)"
-                        << "' catchment '" << get_feature_id()
-                        << "' variable '" << get_bmi_main_output_var()
-                        << "' units 'm'}"
-                        << " provider {'" << uce.provider_model_name
-                        << "' source variable '" << uce.provider_var_name << "'"
-                        << " raw value " << uce.unconverted_values[0] << "}"
-                        << " message \"" << uce.what() << "\"";
-                    logging::warning(ss.str().c_str()); ss.str("");
-                }
-                var_value = uce.unconverted_values[0];
+            catch (UnitsHelper::unit_conversion_exception &uce) {
+                // One value is wanted, so the first of what the policy allowed through.
+                const std::vector<double> unconverted = unconverted_or_refuse(
+                        uce, get_formulation_type() + "::get_response", variable,
+                        uce.unconverted_values);
+                var_value = unconverted.front();
             }
             // create the response vector with a single response, in meters (depth)
             return {registered_id(), {ngen::Quantity::depth, var_value}};
@@ -258,7 +340,8 @@ namespace realization {
                 catch (UnitsHelper::unit_conversion_exception& uce){
                     uce.provider_model_name = get_bmi_model()->get_model_name();
                     uce.provider_var_name = bmi_var_name;
-                    throw;
+                    uce.unconverted_values = {value};
+                    throw; // let caller's handle refusal policy
                 }
             }
 
@@ -340,6 +423,10 @@ namespace realization {
         }
 
         void Bmi_Module_Formulation::inner_create_formulation(geojson::PropertyMap properties, bool needs_param_validation) {
+            // get this formulation's policy configurations
+            parameter_policy_ = realization::config::parameter_policy_in(properties)
+                                        .value_or(realization::config::ParameterPolicy{});
+            unit_conversions_ = realization::config::unit_conversion_in(properties);
             if (needs_param_validation) {
                 validate_parameters(properties);
             }
@@ -386,10 +473,8 @@ namespace realization {
             // Do this next, since after checking whether other input variables are present in the properties, we can
             // now construct the adapter and init the model
             set_bmi_model(construct_model(properties));
-
-            //Check if any parameter values need to be set on the BMI model,
-            //and set them before it is run
-            set_initial_bmi_parameters(properties);
+            // set parameters, don't worry about replacement, we want them replaced here...
+            set_initial_bmi_parameters(properties, /*warn_on_replace*/ false);
 
             // Make sure that this is able to interpret model time and convert to real time, since BMI model time is
             // usually starting at 0 and just counting up
@@ -438,6 +523,7 @@ namespace realization {
             model_initialized = get_bmi_model()->is_model_initialized();
 
             // Get output variable names
+            bool restored = false;
             if (model_initialized) {
                 for (const std::string &output_var_name : get_bmi_model()->GetOutputVarNames()) {
                     available_forcings.push_back(output_var_name);
@@ -468,7 +554,10 @@ namespace realization {
                     /*timestamp*/         "create_model",
                     /*id*/                compound_id()
                 };
-                (void) bmi_protocols.run(models::bmi::protocols::Protocol::DESERIALIZATION, restore_ctx);
+                const auto status = bmi_protocols.run(
+                        models::bmi::protocols::Protocol::DESERIALIZATION, restore_ctx);
+                restored = status.has_value()
+                        && *status == models::bmi::protocols::RunStatus::finished;
 
                 // Deserialization *may* restore the internal model clock to its saved state.
                 // Re-compute the forcing offset so the restored model time
@@ -480,95 +569,107 @@ namespace realization {
                         forcing->get_data_start_time() - convert_model_time(get_bmi_model()->GetCurrentTime()));
                 }
             }
+            // A config restoring a run may have changed the configured parameters as well...
+            // so we set them again, this time warning if they diverged, since that may or may
+            // not be what the modeler actually intended...
+            if (restored) {
+                // on a 4 module test with SLoTH, making this second call can cost up to ~5% of
+                // the initializization time, particularly with warn_on_replace, so its guarded
+                // only when a restore is known to have run, and the parameters need re-applied.
+                set_initial_bmi_parameters(properties, /*warn_on_replace*/ true);
+            }
+            // Nothing reads a model's variable metadata until the first fill, so a parameter
+            // written above that re-sized a slot is reflected rather than cached stale.
+            // with all modules loaded and types availble, we can warn about potential lossy conversions
+            warn_on_type_conversions();
         }
-        void Bmi_Module_Formulation::set_initial_bmi_parameters(geojson::PropertyMap properties) {
+        void Bmi_Module_Formulation::set_initial_bmi_parameters(geojson::PropertyMap properties,
+                                                                bool warn_on_replace) {
             auto model = get_bmi_model();
             if( model == nullptr ) return;
             //Now that the model is ready, we can set some intial parameters passed in the config
             auto model_params = properties.find("model_params");
+            if (model_params == properties.end()) return;
 
-            if (model_params != properties.end() ){
-
-                geojson::PropertyMap params = model_params->second.get_values();
-                //Declare/init the possible vectors here
-                //reuse them for each loop iteration, make sure to clear them
-                std::vector<long> long_vec;
-                std::vector<double> double_vec;
-                //not_supported
-                //std::vector<std::string> str_vec;
-                //std::vector<bool> bool_vec;
-                std::shared_ptr<void> value_ptr;
-                for (auto& param : params) {
-                    //Get some basic BMI info for this param
-                    int totalBytes = get_bmi_model()->GetVarNbytes(param.first);
-
-                    //Figure out the c++ type to convert data to
-                    const models::bmi::primitive_type type = models::bmi::resolve_var_type(*get_bmi_model(), param.first);
-                    //TODO might consider refactoring as_vector and get_values_as_type
-                    //(and by extension, as_c_array) into the JSONProperty class
-                    //then instead of the PropertyVariant visitor filling vectors
-                    //it could fill the c-like array and avoid another copy.
-                     switch( param.second.get_type() ){
-                        case geojson::PropertyType::Natural:
-                            param.second.as_vector(long_vec);
-                            value_ptr = get_values_as_type(type, long_vec.begin(), long_vec.end());
-                            break;
-                        case geojson::PropertyType::Real:
-                            param.second.as_vector(double_vec);
-                            value_ptr = get_values_as_type(type, double_vec.begin(), double_vec.end());
-                            break;
-                        /* Not currently supporting string parameter values
-                        case geojson::PropertyType::String:
-                            param.second.as_vector(str_vec);
-                            value_ptr = get_values_as_type(type, long_vec.begin(), long_vec.end());
-                        */
-                        /* Not currently supporting native bool (true/false) parameter values (use int 0/1)
-                        case geojson::PropertyType::Boolean:
-                            param.second.as_vector(bool_vec);
-                            //data_ptr = bool_vec.data();
-                        */
-                        case geojson::PropertyType::List:
-                            //In this case, only supporting numeric lists
-                            //will retrieve as double (longs will get casted)
-                            //TODO consider some additional introspection/optimization for this?
-                            param.second.as_vector(double_vec);
-                            if(double_vec.size() == 0){
-                                logging::warning(("Cannot pass non-numeric lists as a BMI parameter, skipping "+param.first+"\n").c_str());
-                                continue;
-                            }
-                            value_ptr = get_values_as_type(type, double_vec.begin(), double_vec.end());
-                            break;
-                        default:
-                            logging::warning(("Cannot pass parameter of type "+geojson::get_propertytype_name(param.second.get_type())+" as a BMI parameter, skipping "+param.first+"\n").c_str());
-                            continue;
-                    }
-                    try{
-
-                        // Finally, use the value obtained to set the model param
-                        get_bmi_model()->SetValue(param.first, value_ptr.get());
-                    }
-                    catch (const std::exception &e)
-                    {
-                        logging::warning((std::string("Exception setting parameter value: ")+e.what()).c_str());
-                        logging::warning(("Skipping parameter: "+param.first+"\n").c_str());
-                    }
-                    catch (...)
-                    {
-                        logging::warning((std::string("Unknown Exception setting parameter value: \n")).c_str());
-                        logging::warning(("Skipping parameter: "+param.first+"\n").c_str());
-                    }
-                    long_vec.clear();
-                    double_vec.clear();
-                    //Not supported
-                    //str_vec.clear();
-                    //bool_vec.clear();
-                }
-
+            for (auto& param : model_params->second.get_values()) {
+                set_bmi_parameter(param.first, param.second, warn_on_replace);
             }
-            //TODO use SetValue(name, vector<t>) overloads???
-            //implment the overloads in each adapter
-            //ensure proper type is prepared before setting value
         }
+
+        void Bmi_Module_Formulation::set_bmi_parameter(const std::string &name,
+                                                   const detail::Bmi_Values &values) {
+            const bool strict = parameter_policy_.refuses;
+            std::optional<Bmi_Var_Details> var_info;
+            try {
+                var_info.emplace(Bmi_Var_Details::from_model(*get_bmi_model(), name, name));
+            } catch (const std::exception &e) {
+                detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                       std::string("the model does not report usable details"
+                                                   " for it (") + e.what() + ")");
+                return;
+            }
+            
+            models::bmi::with_primitive_type(values.type, [&]<typename T>() {
+                set_bmi_variable(*var_info, values.as<T>(), values.units.value_or(""),
+                                 /*warn_on_replace*/ true, strict);
+            });
+        }
+
+        void Bmi_Module_Formulation::set_bmi_parameter(const std::string &name,
+                                                   const geojson::JSONProperty &value) {
+            set_bmi_parameter(name, value, /*warn_on_replace*/ false);
+        }
+
+        void Bmi_Module_Formulation::set_bmi_parameter(const std::string &name,
+                                                   const geojson::JSONProperty &value,
+                                                   bool warn_on_replace) {
+            const bool strict = parameter_policy_.refuses;
+
+            std::optional<Bmi_Var_Details> var_info;
+            try {
+                var_info.emplace(Bmi_Var_Details::from_model(*get_bmi_model(), name, name));
+            } catch (const std::exception &e) {
+                detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                       std::string("the model does not report usable details"
+                                                   " for it (") + e.what() + ")");
+                return;
+            }
+
+            std::vector<long> long_vec;
+            std::vector<double> double_vec;
+            switch (value.get_type()) {
+                case geojson::PropertyType::Natural:
+                    value.as_vector(long_vec);
+                    set_bmi_variable(*var_info, std::move(long_vec), std::string{},
+                                     warn_on_replace, strict);
+                    return;
+                case geojson::PropertyType::Real:
+                    value.as_vector(double_vec);
+                    set_bmi_variable(*var_info, std::move(double_vec), std::string{},
+                                     warn_on_replace, strict);
+                    return;
+                case geojson::PropertyType::List:
+                    // if the elements can't convert to double, the vector will be empty
+                    value.as_vector(double_vec);
+                    if (double_vec.empty()) {
+                        detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                "a non-numeric list cannot be passed as a BMI parameter");
+                        return;
+                    }
+                    set_bmi_variable(*var_info, std::move(double_vec), std::string{},
+                                     warn_on_replace, strict);
+                    return;
+                /* Not currently supporting string parameter values, nor native bool
+                   (true/false) parameter values -- use int 0/1 for the latter. */
+                default:
+                    detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                           "a parameter of type "
+                                           + geojson::get_propertytype_name(value.get_type())
+                                           + " cannot be passed as a BMI parameter");
+                    return;
+            }
+        }
+
         bool Bmi_Module_Formulation::is_bmi_model_time_step_fixed() const {
             return bmi_model_time_step_fixed;
         }
@@ -630,34 +731,27 @@ namespace realization {
 
         void Bmi_Module_Formulation::do_bmi_sets_with_full_refetch(const time_t& src_data_start, const time_step_t& t_delta) {
             for (std::string & var_name : get_bmi_model()->GetInputVarNames()) {
-                int item_size = get_bmi_model()->GetVarItemsize(var_name);
                 std::string mapped_alias = get_config_mapped_variable_name(var_name);
-
-                // Create a local Bmi_Var_Details object for this variable
-                Bmi_Var_Details var_details(
-                    var_name,
-                    mapped_alias,
-                    item_size,
-                    get_bmi_model()->GetVarNbytes(var_name) / item_size,
-                    models::bmi::resolve_var_type(*get_bmi_model(), var_name),
-                    get_bmi_model()->GetVarUnits(var_name)
-                );
+                Bmi_Var_Details var_details =
+                        Bmi_Var_Details::from_model(*get_bmi_model(), var_name, mapped_alias);
 
                 perform_set(src_data_start, t_delta, get_provider_for_input_var(var_name, mapped_alias), &var_details);
             }
         }
 
         std::shared_ptr<data_access::GenericDataProvider>& Bmi_Module_Formulation::get_provider_for_input_var(const std::string& var_name, const std::string& mapped_alias) {
-            auto alias_iter = input_forcing_providers.find(mapped_alias);
-            if (alias_iter != input_forcing_providers.end())
-                return alias_iter->second;
+            // there is a subtlty that makes looking up the model name first more correct.
+            // especially under a nesting/resolution scenario.
+            auto name_iter = input_forcing_providers.find(var_name);
+            if (name_iter != input_forcing_providers.end())
+                return name_iter->second;
 
             if (mapped_alias == var_name)
                 return forcing;
 
-            auto name_iter = input_forcing_providers.find(var_name);
-            if (name_iter != input_forcing_providers.end())
-                return name_iter->second;
+            auto alias_iter = input_forcing_providers.find(mapped_alias);
+            if (alias_iter != input_forcing_providers.end())
+                return alias_iter->second;
 
             return forcing;
         }
@@ -669,79 +763,198 @@ namespace realization {
             bmi_input_var_details = std::make_unique<std::vector<Bmi_Var_Details*>>();
             bmi_input_providers = std::make_unique<std::vector<std::shared_ptr<data_access::GenericDataProvider>>>();
             for (std::string & var_name : get_bmi_model()->GetInputVarNames()) {
-                int item_size = get_bmi_model()->GetVarItemsize(var_name);
                 std::string mapped_alias = get_config_mapped_variable_name(var_name);
 
                 // First in pair will be iterator either to inserted item or to existing that prevents insert duplicate
                 std::pair<std::set<Bmi_Var_Details>::iterator, bool> iter_and_result =
                     known_bmi_input_vars.insert(
-                        Bmi_Var_Details(var_name,
-                                          mapped_alias,
-                                          item_size,
-                                          get_bmi_model()->GetVarNbytes(var_name) / item_size,
-                                          models::bmi::resolve_var_type(*get_bmi_model(), var_name),
-                                          get_bmi_model()->GetVarUnits(var_name)));
+                        Bmi_Var_Details::from_model(*get_bmi_model(), var_name, mapped_alias));
 
                 bmi_input_var_details->push_back(const_cast<Bmi_Var_Details*>(&(*(iter_and_result.first))));
                 bmi_input_providers->push_back(get_provider_for_input_var(var_name, mapped_alias));
             }
         }
 
+        void Bmi_Module_Formulation::warn_on_type_conversions() const {
+#ifndef NGEN_QUIET
+            // What a slot holds is a property of the MODEL, not of the feature this
+            // formulation runs for, so saying it once covers every catchment using that model.
+            // Keyed by both, since a model has several slots and a run has several models.
+            static std::mutex lock;
+            // only need to check each model+slot pair once
+            static std::set<std::string> checked;
+
+            for (std::string &var_name : get_bmi_model()->GetInputVarNames()) {
+                std::unique_lock<std::mutex> hold(lock);
+                if (!checked.insert(get_model_type_name() + ":" + var_name).second) continue;
+                hold.unlock();
+
+                // Asked of the TYPE, because there are no values here to validate. A value
+                // this run actually loses is refused where the conversion happens; this only
+                // says the slot is one where that can happen. @see set_bmi_variable
+                const models::bmi::primitive_type held_as =
+                        Bmi_Var_Details::from_model(*get_bmi_model(), var_name,
+                                                    get_config_mapped_variable_name(var_name))
+                                .get_type();
+                const bool whole_only = models::bmi::is_integral(held_as);
+                const bool narrower = models::bmi::size_of(held_as) < sizeof(double);
+                if (whole_only || narrower) {
+                    logging::warning(
+                            ("'" + get_model_type_name() + "' holds '" + var_name + "' as '"
+                             + std::string(models::bmi::to_string(held_as))
+                             + "', and it is filled from a provider, from a double. "
+                             + (whole_only
+                                        ? "A value that is not whole will truncate, losing "
+                                          "the fraction."
+                                        : "A value carrying more digits than that type keeps "
+                                          "will lose them.")
+                             + "\n").c_str());
+                }
+            }
+#endif // NGEN_QUIET
+        }
+
         void Bmi_Module_Formulation::perform_set(const time_t& src_data_start,
                                                  const time_step_t& t_delta,
                                                  const std::shared_ptr<data_access::GenericDataProvider>& provider,
                                                  const Bmi_Var_Details* var_details) const {
-            std::shared_ptr<void> value_ptr;
-            if (var_details->get_num_items() != 1) {
-                //more than a single value needed for var_name
-                std::vector<data_type> values = provider->get_values(
-                    CatchmentAggrDataSelector(get_feature_id(), var_details->get_mapped_alias(), src_data_start,
-                                              t_delta, var_details->get_units())
-                );
-                //need to marshal data types to the receiver as well
-                //this could be done a little more elegantly if the provider interface were
-                //"type aware", but for now, this will do (but requires yet another copy)
-                if (values.size() == 1) {
-                    //FIXME this isn't generic broadcasting, but works for scalar implementations
-                    #ifndef NGEN_QUIET
-                    std::cerr << "WARN: broadcasting variable '" << var_details->get_name() <<
-                        "' from scalar to expected array\n";
-                    #endif
-                    values.resize(var_details->get_num_items(), values[0]);
+            // ask the provider for the name it knows the variable by,
+            // and convert to the units the model expects.
+            const std::string& alias = var_details->get_mapped_alias();
+            const CatchmentAggrDataSelector asking(get_feature_id(), alias, src_data_start,
+                                                   t_delta, var_details->get_units());
+
+            std::vector<double> values;
+            try {
+                // get a single value or an array of values
+                if (var_details->get_num_items() == 1) {
+                    values.push_back(provider->get_value(asking));
+                } else {
+                    values = provider->get_values(asking);
                 }
-                else if (values.size() != var_details->get_num_items()) {
-                    throw std::runtime_error(
-                        "Mismatch in item count for variable '" + var_details->get_name() + "': model expects "
-                        + std::to_string(var_details->get_num_items()) + ", provider returned "
-                        + std::to_string(values.size()) + " items\n");
-                }
-                value_ptr = get_values_as_type(var_details->get_type(), values.begin(), values.end());
+            } catch (UnitsHelper::unit_conversion_exception &uce) {
+                // handle unit conversion per the configured policy
+                values = unconverted_or_refuse(uce, "Bmi_Module_Formulation::perform_set",
+                                               alias, uce.unconverted_values);
             }
-            else {
+            // Set the BMI variable, don't pass units here since they were either already converted
+            // or are unconvertable anyways...
+            set_bmi_variable(*var_details, std::move(values));
+        }
+
+        // All callers are in this translation unit at the moment, so this can live here.  It may need
+        // to move to the header if its ever needed outside this TU to keep the linker happy.
+        template <typename T>
+        bool Bmi_Module_Formulation::set_bmi_variable(const Bmi_Var_Details &var_info,
+                                                      std::vector<T> values,
+                                                      const std::string &from_units,
+                                                      bool warn_on_replace, bool strict) const
+        {
+            const std::string &name = var_info.get_name();
+
+            // is it even settable???
+            const std::size_t items = static_cast<std::size_t>(var_info.get_num_items());
+            if (items == 0) {
+                detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                       "the model reports no storage for it");
+                return false;
+            }
+
+            // Broadcast a single scalar into an array, log the action.
+            if (values.size() == 1 && items > 1) {
+                logging::info(("broadcasting '" + name
+                                  + "' from scalar to expected array\n").c_str());
+                const T one = values.front();
+                values.assign(items, one);
+            }
+            // any other mis-matched shape is not settable
+            if (values.size() != items)
+            {
+                detail::warn_or_refuse(strict, get_model_type_name(), name, "it holds " + std::to_string(items) + " value(s) and "
+                                       + std::to_string(values.size()) + " were given");
+                return false;
+            }
+
+            // The converted values are kept in a buffer of their own rather than written back
+            // over @p values, because a vector<T> holds only what T holds and converting is
+            // what makes that lossy: 5 millimetres stored as an int is 0.005 metres once
+            // converted, and 0 once that is put back in a vector<int>. The value would be
+            // gone before the cast to this model's type, even where it wanted a double.
+            const auto type = var_info.get_type();
+            const std::string var_units = var_info.get_units();
+            std::optional<std::vector<double>> in_model_units;
+            if (!from_units.empty() && !var_units.empty()) {
+                std::vector<double> as_read(values.begin(), values.end());
+                std::vector<double> converted(as_read.size());
                 try {
-                    //scalar value
-                    double value = provider->get_value(CatchmentAggrDataSelector(
-                        this->get_feature_id(), var_details->get_mapped_alias(), src_data_start, t_delta,
-                        var_details->get_units()));
-                    value_ptr = get_value_as_type(var_details->get_type(), value);
+                    const UnitsHelper::normalized_units units(from_units, var_units);
+                    UnitsHelper::convert_values(units, as_read.data(), converted.data(),
+                                                as_read.size());
                 } catch (UnitsHelper::unit_conversion_exception &uce) {
-                    bool new_error = UnitsHelper::record_unit_conversion_fault(
-                        uce, "Bmi_Module_Formulation::perform_set", var_details->get_mapped_alias());
-                    if (new_error) {
-                        std::stringstream ss;
-                        ss << "Unit conversion failure:"
-                           << " requester {'" << get_bmi_model()->get_model_name() << "' catchment '" << get_feature_id()
-                           << "' variable '" << var_details->get_name() << "'"
-                           << " (alias '" << var_details->get_mapped_alias() << "')"
-                           << " units '" << var_details->get_units() << "'}"
-                           << " provider {'" << uce.provider_model_name << "' source variable '" << uce.provider_var_name << "'"
-                           << " raw value " << uce.unconverted_values[0] << "}"
-                           << " message \"" << uce.what() << "\"\n";
-                        logging::warning(ss.str().c_str()); ss.str("");
-                    }
-                    value_ptr = get_value_as_type(var_details->get_type(), uce.unconverted_values[0]);
+                    // enrich the error, pass along to unconverted_or_refuse
+                    uce.provider_units = from_units;
+                    uce.to_units = var_units;
+                    converted = unconverted_or_refuse(
+                            uce, get_formulation_type() + "::set_bmi_variable", name,
+                            std::move(as_read));
                 }
+                // Need to check if we inadvetently changed a result by doing unit conversion via
+                // a double buffer, e.g. "5001 mm" -> "m" has a value of "5.001" after conversion,
+                // and giving that to the model may be incorrect.  This may need a configurable policy
+                // at some point, for now it just always refuses to continue the run.
+                const auto refuse = [&](const std::string &said) {
+                    detail::warn_or_refuse(
+                            /*strict, always*/ true, get_model_type_name(), name,
+                            "converting '" + from_units + "' to '" + var_units + "' " + said
+                                    + ". The model takes this variable as '"
+                                    + std::string(models::bmi::to_string(type)) + "'");
+                    return false;
+                };
+                switch (models::bmi::conversion_loss(type, converted.begin(),
+                                                     converted.end())) {
+                    case models::bmi::loss_type::none:
+                        break;
+                    case models::bmi::loss_type::out_of_range:
+                        return refuse("would fall outside what that type holds");
+                    case models::bmi::loss_type::not_whole:
+                        return refuse("would truncate the resulting value(s)");
+                    case models::bmi::loss_type::precision:
+                        return refuse("would drop precision that type does not keep");
+                }
+
+                in_model_units = std::move(converted);
             }
-            get_bmi_model()->SetValue(var_details->get_name(), value_ptr.get());
+
+            // converted values are always in <double>, unonverted are in model native type
+            // write whichever buffer holds the values to send to the model.
+            const auto write = [&](auto &use) {
+                using V = typename std::decay_t<decltype(use)>::value_type;
+                if (warn_on_replace) {
+                    detail::warn_on_replace(*get_bmi_model(), get_model_type_name(), name, type,
+                                            use);
+                }
+                try {
+                    if (type == models::bmi::primitive_type_of<V>()) {
+                        // no type casting needed
+                        get_bmi_model()->SetValue(name, use.data());
+                    } else {
+                        const std::shared_ptr<void> casted =
+                                models::bmi::get_values_as_type(type, use.begin(), use.end());
+                        get_bmi_model()->SetValue(name, casted.get());
+                    }
+                } catch (const std::exception &e) {
+                    detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                           std::string("failed to SetValue (") + e.what()
+                                           + ")");
+                    return false;
+                } catch (...) {
+                    detail::warn_or_refuse(strict, get_model_type_name(), name,
+                                           "failed to SetValue");
+                    return false;
+                }
+                return true;
+            };
+
+            return in_model_units ? write(*in_model_units) : write(values);
         }
 }

@@ -47,7 +47,7 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
     // later merged into every formulation's params via
     // `realization::config::apply_config`. Per-formulation
     // entries still win — the parsed block is a default.
-    for (auto which : { realization::config::GlobalConfigKey::SERIALIZATION }) {
+    for (auto which : realization::config::every_global_config_key) {
         const char* key = realization::config::to_key_string(which);
         auto possible_block = tree.get_child_optional(key);
         if (possible_block) {
@@ -202,7 +202,7 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
 }
 
 void Formulation_Manager::add_formulation(std::shared_ptr<Formulation> formulation) {
-    this->formulations.emplace(formulation->get_id(), formulation);
+    this->formulations.emplace(formulation->get_locator(), formulation);
 }
 
 std::shared_ptr<Formulation> Formulation_Manager::get_formulation(std::string id) const {
@@ -313,7 +313,7 @@ std::shared_ptr<Formulation> Formulation_Manager::construct_formulation_from_con
                                               BMI_REALIZATION_CFG_PARAM_REQ__INIT_CONFIG, "{{id}}",
                                               identifier);
 
-    for (auto which : { realization::config::GlobalConfigKey::SERIALIZATION }) {
+    for (auto which : realization::config::every_global_config_key) {
         realization::config::apply_config(
             catchment_formulation.formulation.parameters, global_configs, which);
     }
@@ -339,7 +339,7 @@ std::shared_ptr<Formulation> Formulation_Manager::construct_missing_formulation(
     //Make a copy of the global configuration so parameters don't clash when linking to external data
     auto formulation =  realization::config::Formulation(global_copy.formulation);
     formulation.link_external(feature);
-    for (auto which : { realization::config::GlobalConfigKey::SERIALIZATION }) {
+    for (auto which : realization::config::every_global_config_key) {
         realization::config::apply_config(formulation.parameters, global_configs, which);
     }
     missing_formulation->create_formulation(formulation.parameters);

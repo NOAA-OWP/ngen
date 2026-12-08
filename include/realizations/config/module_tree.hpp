@@ -102,7 +102,7 @@ struct ModelMetaData {
      * read. An @ref outputs entry may be one.
      *
      * Not every parameter it has: only the names the configuration mentioned that this model
-     * turned out to answer to. @see realization::Bmi_Formulation::answers_to_parameter
+     * turned out to answer to. @see realization::Bmi_Formulation::is_bmi_parameter
      */
     std::vector<std::string> parameters;
 };
@@ -219,12 +219,22 @@ struct ModuleNode {
      */
     std::map<std::string, std::string> publishes;
 
-    /** Which value of the step fills @p slot.
+    /**
+     * What the configuration states should fill @p slot, or null where it states nothing.
+     */
+    const InputSlot *slot_for(const std::string &slot) const {
+        const auto configured = filled_by.find(slot);
+        return configured == filled_by.end() ? nullptr : &configured->second;
+    }
+
+    /** 
+     * Which value of the step fills @p slot.
+     * 
      * Defaults to WithStep::current_step if not provided by configuration.
      */
     WithStep timing_for(const std::string &slot) const {
-        const auto configured = filled_by.find(slot);
-        return configured == filled_by.end() ? WithStep::current_step : configured->second.with;
+        const InputSlot *const configured = slot_for(slot);
+        return configured == nullptr ? WithStep::current_step : configured->with;
     }
 
     /**
@@ -271,6 +281,17 @@ class ModuleTree {
 
     /** The node at @p path, or null where nothing is there. */
     const ModuleNode *at(const std::string &path) const { return find_node(node_, path); }
+
+    /**
+     * What the configuration states should fill @p slot of the module at @p path.
+     *
+     * Null where either is absent, so a caller asking about one slot of one module answers
+     * both questions at once. @see ModuleNode::slot_for
+     */
+    const InputSlot *slot_for(const std::string &path, const std::string &slot) const {
+        const ModuleNode *const node = at(path);
+        return node == nullptr ? nullptr : node->slot_for(slot);
+    }
 
     /** Every output variable beneath the root.  */
     std::vector<LeafVariable> output_variables() const {

@@ -361,6 +361,27 @@ TEST(Select_Test, ARoutedRunoffIsNamedForItsProducerAndItsVariable) {
             << "two instances of one model would reach the nexus as the same contribution";
 }
 
+/**
+ * A `main_output_variable` naming nothing beneath the level is refused.
+ *
+ * Read where routing is settled: with nothing routed by name, the main output is the one
+ * runoff a composition contributes, so it is looked up there rather than with what it writes.
+ */
+TEST(Select_Test, AMainOutputOfSomethingNoModuleOffersIsRefused) {
+    auto [configured, tree] = a_composition({{"first", {"OUT_1"}}});
+    configured.main_output_variable = "ABSENT";
+    configured.main_output_stated = true;
+
+    const auto routing_settled = select_routed_outputs(tree, Oracle{}, configured);
+
+    ASSERT_FALSE(routing_settled.has_value())
+            << "a main output nothing beneath offers was settled anyway";
+    EXPECT_EQ(routing_settled.error().first().kind,
+              Fault::nothing_beneath_offers_the_main_output);
+    EXPECT_EQ(routing_settled.error().first().tokens,
+              (std::vector<std::string>{"ABSENT", ""}));
+}
+
 /** A composition routing nothing, holding nothing that routes, routes nothing. */
 TEST(Select_Test, ACompositionThatNamesNoneRoutesNothing) {
     const auto [configured, tree] = a_composition({{"producer", {"OUT_1"}}});
