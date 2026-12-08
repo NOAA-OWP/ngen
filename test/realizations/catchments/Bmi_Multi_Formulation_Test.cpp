@@ -53,12 +53,6 @@ protected:
         return formulation.get_bmi_main_output_var();
     }
 
-    static const std::vector<std::shared_ptr<data_access::OptionalWrappedDataProvider>> &get_friend_deferred_providers(
-            const Bmi_Multi_Formulation& formulation)
-    {
-        return formulation.deferredProviders;
-    }
-
     static std::string get_friend_nested_module_main_output_variable(const Bmi_Multi_Formulation& formulation,
                                                                      const int nested_index) {
         return formulation.modules[nested_index]->get_bmi_main_output_var();
@@ -68,6 +62,29 @@ protected:
     static std::shared_ptr<Bmi_Formulation> get_friend_nested_module(
             const Bmi_Multi_Formulation& formulation, const int nested_index) {
         return formulation.modules[nested_index];
+    }
+
+    /**
+     * Give the grids of every nested model that has one a shape.
+     *
+     * The Fortran and Python test models declare GRID_VAR_1 among their inputs, and a
+     * variable on a grid reports no storage until that grid is sized. A module fills every
+     * input its model declares before it updates, so one with nowhere to put a value stops
+     * the run. @see Bmi_Module_Formulation::perform_set
+     *
+     * One level, which is as deep as the examples here compose: each holds modules, none
+     * holds another composition.
+     */
+    static void size_the_test_grids(Bmi_Multi_Formulation& formulation) {
+        for (const auto& module : formulation.modules) {
+            const auto nested = std::dynamic_pointer_cast<Bmi_Module_Formulation>(module);
+            if (nested == nullptr || !nested->is_bmi_input_variable("GRID_VAR_1")) continue;
+            const auto model = nested->get_bmi_model();
+            std::vector<int> shape = {2, 3};
+            model->SetValue("grid_1_shape", shape.data());
+            shape = {2, 2, 3};
+            model->SetValue("grid_2_shape", shape.data());
+        }
     }
 
     template <class N>
@@ -249,6 +266,23 @@ private:
                 "                                \"library_file\": \"" + nested_module_file_lists[ex_index][nested_index] + "\",\n"
                 "                                \"registration_function\": \"" + nested_registration_function_lists[ex_index][nested_index] + "\",\n"
 
+                // Example 3 has this module read an output of the module configured AFTER
+                // it, which is a value from the previous step. That is a real exchange and
+                // not a mistake, so it is declared rather than left to be inferred: each slot
+                // says it takes the value its producer held at the START of the step.
+                //
+                // Both slots read the one identifier, which is the shape a record keyed by
+                // the reader and the identifier could not address. Keyed by the slot it needs
+                // nothing extra -- a module cannot declare two inputs of one name.
+                + ((ex_index == 3 && nested_index == 0)
+                       ? "                                \"inputs\": {\n"
+                         "                                    \"INPUT_VAR_1\": { \"from\": \""
+                             + input_var_alias + "\", \"with\": \"last_step\" },\n"
+                         "                                    \"GRID_VAR_1\": { \"from\": \""
+                             + input_var_alias + "\", \"with\": \"last_step\" }\n"
+                         "                                },\n"
+                       : "") +
+
                 "                                \"variables_names_map\": {\n"
                 "                                    \"OUTPUT_VAR_3\": \"OUTPUT_VAR_3__" + nested_index_str + "\",\n"
                 "                                    \"INPUT_VAR_3\": \"" + std::string(CSDMS_STD_NAME_SURFACE_TEMP) + "\",\n"
@@ -364,18 +398,19 @@ private:
                 "                {\n"
                 "                    \"name\": \"" + std::string(BMI_MULTI_TYPE) + "\",\n"
                 "                    \"params\": {\n"
+                // What a composition states: what it calls itself, and what it holds. The
+                // loading keys, the forcing settings and `main_output_variable` are refused
+                // here -- a composition loads nothing, reads no forcing file of its own, and
+                // answers a nexus with its LAST module's main output, which is what
+                // `main_output_variables` holds and what the assertions below still expect.
                 "                        \"model_type_name\": \"bmi_multi_test\",\n"
-                "                        \"forcing_file\": \"\",\n"
-                "                        \"init_config\": \"\",\n"
                 "                        \"allow_exceed_end_time\": true,\n"
-                "                        \"main_output_variable\": \"" + main_output_variables[ex_index] + "\",\n"
                 "                        \"modules\": [\n";
         for (int i = 0; i < nested_count - 1; ++i) {
             config += buildExampleNestedModuleSubConfig(ex_index, i) + ",\n";
         }
         config += buildExampleNestedModuleSubConfig(ex_index, nested_count - 1) + "\n";
-        config += "                        ],\n"
-                "                        \"uses_forcing_file\": false\n"
+        config += "                        ]"
                 + buildExampleOutputVariablesSubConfig(ex_index) + "\n"
                 "                    }\n"
                 "                }\n"
@@ -565,16 +600,6 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_a) {
     ASSERT_EQ(get_friend_bmi_main_output_var(formulation), main_output_variables[ex_index]);
 }
 
-/** Test to make sure the model config from example 0 initializes no deferred providers. */
-TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_b) {
-    int ex_index = 0;
-
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-
-    ASSERT_EQ(get_friend_deferred_providers(formulation).size(), 0);
-}
-
 /** Simple test to make sure the model config from example 1 initializes. */
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_a) {
     int ex_index = 1;
@@ -587,16 +612,6 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_a) {
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 0), nested_module_main_output_variables[ex_index][0]);
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 1), nested_module_main_output_variables[ex_index][1]);
     ASSERT_EQ(get_friend_bmi_main_output_var(formulation), main_output_variables[ex_index]);
-}
-
-/** Test to make sure the model config from example 1 initializes no deferred providers. */
-TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_b) {
-    int ex_index = 1;
-
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-
-    ASSERT_EQ(get_friend_deferred_providers(formulation).size(), 0);
 }
 
 /** Simple test to make sure the model config from example 2 does not initialize because of a bad config alias. */
@@ -618,30 +633,6 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_a) {
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 0), nested_module_main_output_variables[ex_index][0]);
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 1), nested_module_main_output_variables[ex_index][1]);
     ASSERT_EQ(get_friend_bmi_main_output_var(formulation), main_output_variables[ex_index]);
-}
-
-/** Test to make sure the model config from example 3 initializes expected number of deferred providers. */
-TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_b) {
-    int ex_index = 3;
-
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-
-    ASSERT_GT(get_friend_deferred_providers(formulation).size(), 0);
-}
-
-/** Test to make sure the model config from example 3 initializes wrapepd provider of deferred providers properly. */
-TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_c) {
-    int ex_index = 3;
-
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-
-    const std::vector<std::shared_ptr<data_access::OptionalWrappedDataProvider>> deferred = get_friend_deferred_providers(
-            formulation);
-    for (size_t i = 0; i < deferred.size(); ++i) {
-        ASSERT_TRUE(deferred[i]->isWrappedProviderSet());
-    }
 }
 
 /** With output_header_fields set (matching the output_variables count), the output header uses those
@@ -676,7 +667,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_4_Fails) {
 
     EXPECT_THROW({
         formulation.create_formulation(config_prop_ptree[ex_index]);
-    }, std::runtime_error);
+    }, realization::ConfigurationException);
 }
 
 /** Test to make sure that a remapped variable name is not allowed in `output_variables` (see issue #535)
@@ -690,7 +681,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_5_Fails) {
 
     EXPECT_THROW({
         formulation.create_formulation(config_prop_ptree[ex_index]);
-    }, std::runtime_error);
+    }, realization::ConfigurationException);
 }
 
 /**
@@ -705,6 +696,7 @@ TEST_F(Bmi_Multi_Formulation_Test, AdvanceFormulation) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     realization::Formulation& as_generic = formulation;
     ASSERT_NO_THROW(as_generic.update(0, 3600));
@@ -719,6 +711,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
@@ -732,6 +725,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_b) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response;
     for (int i = 0; i < 39; i++) {
@@ -749,6 +743,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
@@ -762,6 +757,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_b) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response;
     for (int i = 0; i < 39; i++) {
@@ -779,6 +775,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
@@ -792,6 +789,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response;
     for (int i = 0; i < 39; i++) {
@@ -815,6 +813,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
 
         Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
         formulation.create_formulation(config_prop_ptree[ex_index]);
+        size_the_test_grids(formulation);
 
         double response, mod_0_input_1, mod_1_output_2;
         for (int i = 0; i < 39; i++) {
@@ -842,6 +841,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
@@ -856,6 +856,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_b) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     int i = 0;
     while (i < 542)
@@ -876,6 +877,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
     //Init the test grids #FIXME do this better...highly volitile if example changes...
     //This only works if the python module is at index 1 in the multi BMI layers, and would need repeated
     //if for whatever reason there were more than one of the python test modles in the stack (which is possible...)
@@ -903,6 +905,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_b) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
     //Init the test grids #FIXME do this better...highly volitile if example changes...
     //This only works if the python module is at index 1 in the multi BMI layers, and would need repeated
     //if for whatever reason there were more than one of the python test modles in the stack (which is possible...)
@@ -930,6 +933,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_3_a) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     int i = 0;
     while (i < 542)
@@ -960,7 +964,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetIdAndCatchmentId) {
 
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
-    ASSERT_EQ(formulation.get_id(), "cat-27");
+    ASSERT_EQ(formulation.get_locator(), "cat-27");
     ASSERT_EQ(get_friend_catchment_id(formulation), "cat-27");
     #if NGEN_WITH_BMI_FORTRAN
     ASSERT_EQ(get_friend_nested_catchment_id<Bmi_Fortran_Formulation>(formulation, 0), "cat-27");

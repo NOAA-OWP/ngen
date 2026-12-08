@@ -95,6 +95,23 @@ namespace models {
             return 0;
         }
 
+        /** @brief Whether @p type holds whole numbers only. */
+        constexpr bool is_integral(primitive_type type)
+        {
+            switch (type) {
+                case primitive_type::i8:  case primitive_type::u8:
+                case primitive_type::i16: case primitive_type::u16:
+                case primitive_type::i32: case primitive_type::u32:
+                case primitive_type::i64: case primitive_type::u64:
+                    return true;
+                case primitive_type::f32: case primitive_type::f64:
+                case primitive_type::long_double: case primitive_type::f128:
+                    return false;
+            }
+            return false;
+        }
+
+
         /**
          * @brief The primitive_type of the C++ arithmetic type @tparam T.
          *

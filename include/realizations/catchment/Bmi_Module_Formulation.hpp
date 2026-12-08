@@ -1,8 +1,11 @@
 #ifndef NGEN_BMI_MODULE_FORMULATION_H
 #define NGEN_BMI_MODULE_FORMULATION_H
 
+#include "ConfigurationException.hpp"
+#include "utilities/logging_utils.h"
 #include <utility>
 #include <memory>
+#include <optional>
 #include "Bmi_Formulation.hpp"
 #include "UnitsHelper.hpp"
 #include "Bmi_Adapter.hpp"
@@ -18,6 +21,7 @@ using data_access::SUM;
 // Forward declaration to provide access to protected items in testing
 class Bmi_Formulation_Test;
 class Bmi_Multi_Formulation_Test;
+class Bmi_Nested_Multi_Formulation_Test;
 class Bmi_C_Formulation_Test;
 class Bmi_Cpp_Formulation_Test;
 class Bmi_C_Pet_IT;
@@ -43,6 +47,27 @@ namespace realization {
                                          std::to_string(models::bmi::size_of(this->type)) +
                                          " bytes, but its items are " + std::to_string(item_size) + " bytes.");
             }
+        }
+
+        /**
+         * Everything @p model reports about @p name, handed to the constructor.
+         *
+         * Units may be empty if the model does not report them.
+         *
+         * @throws std::exception whatever @p model raises for a name it does not have.
+         */
+        static Bmi_Var_Details from_model(models::bmi::Bmi_Adapter& model, const std::string& name,
+                                          const std::string& alias) {
+            const int item_size = model.GetVarItemsize(name);
+            std::string units;
+            try {
+                units = model.GetVarUnits(name);
+            } catch (const std::exception&) {
+                units.clear();
+            }
+            return Bmi_Var_Details(name, alias, item_size,
+                                   item_size > 0 ? model.GetVarNbytes(name) / item_size : 0,
+                                   models::bmi::resolve_var_type(model, name), std::move(units));
         }
 
         Bmi_Var_Details(const Bmi_Var_Details& source) = default;
@@ -169,13 +194,8 @@ namespace realization {
             std::vector<utils::OutputField> fields;
             fields.reserve(variables.size());
             for (std::size_t i = 0; i < variables.size(); ++i) {
-                std::optional<std::string> units;
-                try {
-                    units = get_bmi_model()->GetVarUnits(variables[i]);
-                } catch (...) {
-                    units = std::nullopt;
-                }
-                fields.emplace_back(variables[i], headers[i], std::move(units));
+                // collec the OutputField using the variable's native units
+                fields.emplace_back(variables[i], headers[i], units_of(variables[i]));
             }
             return fields;
         }
@@ -212,7 +232,8 @@ namespace realization {
          *
          * @param t_index The index of the time step for which to run model calculations.
          * @param t_delta The duration, in seconds, of the time step for which to run model calculations.
-         * @return The total discharge of the model for the given time step.
+         * @return The model's discharge for the step. A module runs one model, so this is
+         *         always one contribution, under this formulation's @ref registered_id
          */
         Responses get_response(time_step_t t_index, time_step_t t_delta) override;
 
@@ -275,6 +296,12 @@ namespace realization {
          * @return Either the internal equivalent variable name, or the provided name if there is not a mapping entry.
          */
         const std::string &get_config_mapped_variable_name(const std::string &model_var_name) const override;
+
+        /** @copydoc Bmi_Formulation::set_identifier */
+        void set_identifier(const std::string &model_var_name,
+                            const std::string &identifier) override {
+            bmi_var_names_map[model_var_name] = identifier;
+        }
 
         /**
          * Get the index of the forcing time step that contains the given point in time.
@@ -359,6 +386,66 @@ namespace realization {
         const std::vector<std::string> get_bmi_input_variables() const override;
         const std::vector<std::string> get_bmi_output_variables() const override;
 
+        /** @copydoc Bmi_Formulation::get_bmi_parameter */
+        detail::Bmi_Values get_bmi_parameter(const std::string &name) const override {
+            // Read in the type the model declares
+            const models::bmi::primitive_type type =
+                    models::bmi::resolve_var_type(*get_bmi_model(), name);
+            return models::bmi::with_primitive_type(type, [&]<typename T>() -> detail::Bmi_Values {
+                const auto held = std::make_shared<std::vector<T>>(
+                        models::bmi::GetValue<T>(*get_bmi_model(), name));
+                if (held->empty())
+                    throw std::runtime_error(get_model_type_name() + " holds no value for '"
+                                             + name + "'" + SOURCE_LOC);
+                // Aliasing: the void pointer keeps the vector alive, and frees it with the
+                // last copy of this value.
+                return {type, std::shared_ptr<void>(held, held->data()), held->size(),
+                        data_access::reported_units(get_bmi_model()->GetVarUnits(name))};
+            });
+        }
+
+        /** @copydoc Bmi_Formulation::is_bmi_parameter */
+        bool is_bmi_parameter(const std::string &name) const override {
+            const auto takes = get_bmi_input_variables();
+            if (std::find(takes.begin(), takes.end(), name) != takes.end()) return false;
+            try {
+                // use GetVarUnits, because GerVarItemsize, GetVarNbytes and
+                // GetVarType, may "create" variables on demand (Thanks, SLoTH...)
+                // Convention requires a parameter reports *some* unit
+                (void) get_bmi_model()->GetVarUnits(name);
+                return true;
+            } catch (...) {
+                return false;
+            }
+        }
+
+        /**
+         * @copydoc Bmi_Formulation::set_bmi_parameter
+         *
+         * Set a bmi parameter using the provided values and units.
+         * @see set_bmi_variable
+         */
+        void set_bmi_parameter(const std::string &name,
+                           const detail::Bmi_Values &values) override;
+
+        /**
+         * @copydoc Bmi_Formulation::set_bmi_parameter(const std::string&,const geojson::JSONProperty&)
+         *
+         * One written value, read into values the model can be given, and set. Replaces
+         * whatever the model held without reporting it; @see the overload taking
+         * @p warn_on_replace for the case where that is worth knowing.
+         */
+        void set_bmi_parameter(const std::string &name,
+                           const geojson::JSONProperty &value) override;
+
+        /**
+         * @copydoc set_bmi_parameter(const std::string&,const geojson::JSONProperty&)
+         *
+         * @param warn_on_replace Whether to report a value the model already held.
+         */
+        void set_bmi_parameter(const std::string &name, const geojson::JSONProperty &value,
+                           bool warn_on_replace);
+
         /**
          * Keep @p provider as the source for this module's @p var_name, replacing whatever
          * was registered under that name before.
@@ -370,8 +457,11 @@ namespace realization {
         }
 
         virtual void check_mass_balance(const int& iteration, const int& total_steps, const std::string& timestamp) const override {
+            // By identity, not locator: a report names the module rather than where it
+            // happened to sit this run. Context keeps the reference, which compound_id
+            // settles once and holds. @see Bmi_Formulation::compound_id
             //Create the protocol context, each member is const, and cannot change during the check
-            models::bmi::protocols::Context ctx{iteration, total_steps, timestamp, id};
+            models::bmi::protocols::Context ctx{iteration, total_steps, timestamp, compound_id()};
             (void) bmi_protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, ctx);
         }
 
@@ -462,17 +552,51 @@ namespace realization {
         void inner_create_formulation(geojson::PropertyMap properties, bool needs_param_validation);
 
         /**
-         * @brief Check configuration properties for `model_params` and attempt to set them in the bmi model.
-         * 
-         * This checks for a key named `model_params` in the parsed properties, and for each property
-         * it will attempt to call `SetValue` using the property's key as the BMI variable
-         * and the property's value as the value to set.
-         * 
-         * This function should only be called once @p bmi_model is properly constructed.
-         * If @p bmi_model is a nullptr, this function becomes a no-op.
-         * 
+         * Set the variable @p var_info describes in the held BMI model to @p values.
+         *
+         * The one entry point to SetValue on a bmi model.
+         *
+         * @p values are cast into the primitive type @p var_info reports. Must have a single value,
+         * or a count of values equal to the model's item count.
+         *
+         * A single value provided for a model variable that takes multiple is broadcast to all items,
+         * and a log entry is emitted for that broadcast.
+         *
+         * @param var_info What the held model reports about the variable to set. Must be a
+         *        variable of THIS model: its name, type and item count are what the model is
+         *        asked with, cast to, and sized against.
+         * @param from_units What @p values are in; empty where they are already in the units
+         *        @p var_info reports, which is the only case nothing is converted.
+         * @param warn_on_replace Whether to report a value the model already held.
+         * @param strict Whether a value that cannot be set terminates.  True by default.
+         * @return Whether the SetValue operation was attempted and successful.
+         * @throws realization::ConfigurationException under @ref strict.
          */
-        void set_initial_bmi_parameters(geojson::PropertyMap properties);
+        template <typename T>
+        bool set_bmi_variable(const Bmi_Var_Details &var_info, std::vector<T> values,
+                              const std::string &from_units = "",
+                              bool warn_on_replace = false, bool strict = true) const;
+
+        /**
+         * Checks for `model_params` in the parsed properties, and hands each
+         * entry to @ref set_bmi_parameter.
+         *
+         * Does nothing where no backing model has been set.
+         */
+        void set_initial_bmi_parameters(geojson::PropertyMap properties,
+                                        bool warn_on_replace = false);
+
+        /**
+         * Check the input/output connection types for possible conversion loss.
+         *
+         * Said at construction, after every parameter has been written, so it describes the
+         * model the run will see. Silent under NGEN_QUIET, and fires once per model type and
+         * slot rather than once per feature -- the slot is a property of the model, so a run
+         * over a hydrofabric would otherwise repeat it for every catchment.
+         *
+         * @see set_bmi_variable for the refusal, and models::bmi::conversion_loss
+         */
+        void warn_on_type_conversions() const;
 
         /**
          * Test whether backing model has fixed time step size.
@@ -544,6 +668,7 @@ namespace realization {
         friend class ::Bmi_Formulation_Test;
         friend class ::Bmi_C_Formulation_Test;
         friend class ::Bmi_Multi_Formulation_Test;
+        friend class ::Bmi_Nested_Multi_Formulation_Test;
         friend class ::Bmi_Cpp_Formulation_Test;
         friend class ::Bmi_Cpp_Multi_Array_Test;
 
@@ -708,6 +833,11 @@ namespace realization {
          * This will populate the @ref bmi_input_var_details member.  As metadata is gathered into @ref Bmi_Var_Details
          * objects, these will be inserted into to the @ref known_bmi_input_vars static member.  Pointers to the values
          * in that set are then added to @ref bmi_input_var_details.
+         *
+         * Should not be called before construction has finished writing parameters.
+         * After this function is called, any further change to the backing model's
+         * metadata won't be reflected in the cached details, and the cache cannot currently
+         * be refreshed.
          */
         void initialize_bmi_input_var_metadata();
 
@@ -726,69 +856,6 @@ namespace realization {
                          const std::shared_ptr<data_access::GenericDataProvider>& provider,
                          const Bmi_Var_Details *var_details) const;
     };
-/*
-    template<class M>
-    void Bmi_Formulation<M>::create_formulation(boost::property_tree::ptree &config, geojson::PropertyMap *global) {
-        geojson::PropertyMap options = this->interpret_parameters(config, global);
-        inner_create_formulation(options, false);
-    }
-
-    template<class M>
-    void Bmi_Formulation<M>::create_formulation(geojson::PropertyMap properties) {
-        inner_create_formulation(properties, true);
-    }
-
-    template<class M>
-    void Bmi_Formulation<M>::inner_create_formulation(geojson::PropertyMap properties, bool needs_param_validation) {
-        if (needs_param_validation) {
-            validate_parameters(properties);
-        }
-        // Required parameters first
-        set_bmi_init_config(properties.at(BMI_REALIZATION_CFG_PARAM_REQ__INIT_CONFIG).as_string());
-        set_bmi_main_output_var(properties.at(BMI_REALIZATION_CFG_PARAM_REQ__MAIN_OUT_VAR).as_string());
-        set_model_type_name(properties.at(BMI_REALIZATION_CFG_PARAM_REQ__MODEL_TYPE).as_string());
-
-        // Then optional ...
-
-        if (properties.find(BMI_REALIZATION_CFG_PARAM_OPT__ALLOW_EXCEED_END) != properties.end()) {
-            set_allow_model_exceed_end_time(
-                    properties.at(BMI_REALIZATION_CFG_PARAM_OPT__ALLOW_EXCEED_END).as_boolean());
-        }
-
-        // Do this next, since after checking whether other input variables are present in the properties, we can
-        // now construct the adapter and init the model
-        set_bmi_model(construct_model(properties));
-
-        // Output variable subset and order, if present
-        auto out_var_it = properties.find(BMI_REALIZATION_CFG_PARAM_OPT__OUT_VARS);
-        if (out_var_it != properties.end()) {
-            std::vector<geojson::JSONProperty> out_vars_json_list = out_var_it->second.as_list();
-            std::vector<std::string> out_vars(out_vars_json_list.size());
-            for (int i = 0; i < out_vars_json_list.size(); ++i) {
-                out_vars[i] = out_vars_json_list[i].as_string();
-            }
-            set_output_variable_names(out_vars);
-        }
-            // Otherwise, just take what literally is provided by the model
-        else {
-            set_output_variable_names(get_bmi_model()->GetOutputVarNames());
-        }
-
-        // Output header fields, if present
-        auto out_headers_it = properties.find(BMI_REALIZATION_CFG_PARAM_OPT__OUT_HEADER_FIELDS);
-        if (out_headers_it != properties.end()) {
-            std::vector<geojson::JSONProperty> out_headers_json_list = out_var_it->second.as_list();
-            std::vector<std::string> out_headers(out_headers_json_list.size());
-            for (int i = 0; i < out_headers_json_list.size(); ++i) {
-                out_headers[i] = out_headers_json_list[i].as_string();
-            }
-            set_output_header_fields(out_headers);
-        }
-        else {
-            set_output_header_fields(get_output_variable_names());
-        }
-    }
-    */
 
 }
 

@@ -54,6 +54,14 @@ std::vector<double> Bmi_Formulation::unconverted_or_refuse(
                 + "\" } ] }`.");
     }
 
+    // Allowed to carry on -- but only where there is something to carry on with. A provider
+    // that reported no value leaves nothing to use, whatever the policy says about the pair.
+    if (unconverted.empty()) {
+        throw ConfigurationException(
+                "Unit conversion failure, and the provider reported no value to carry on with,"
+                " so there is nothing to use:" + described());
+    }
+
     // Allowed, and recorded once per requester and variable
     if (UnitsHelper::record_unit_conversion_fault(uce, requester, variable))
         logging::warning(("Unit conversion failure, allowed by unit_conversion:" + described() + "\n").c_str());

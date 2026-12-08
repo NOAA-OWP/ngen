@@ -34,12 +34,6 @@ protected:
         return formulation.get_bmi_main_output_var();
     }
 
-    static const std::vector<std::shared_ptr<data_access::OptionalWrappedDataProvider>> &get_friend_deferred_providers(
-            const Bmi_Multi_Formulation& formulation)
-    {
-        return formulation.deferredProviders;
-    }
-
     static std::string get_friend_nested_module_main_output_variable(const Bmi_Multi_Formulation& formulation,
                                                                      const int nested_index) {
         return formulation.modules[nested_index]->get_bmi_main_output_var();
@@ -215,16 +209,14 @@ private:
                 "                {\n"
                 "                    \"name\": \"" + std::string(BMI_MULTI_TYPE) + "\",\n"
                 "                    \"params\": {\n"
+                // A composition states what it calls itself and what it holds. @see
+                // Bmi_Multi_Formulation::get_required_parameters
                 "                        \"model_type_name\": \"bmi_multi_test\",\n"
-                "                        \"forcing_file\": \"\",\n"
-                "                        \"init_config\": \"\",\n"
                 "                        \"allow_exceed_end_time\": true,\n"
-                "                        \"main_output_variable\": \"" + main_output_variables[ex_index] + "\",\n"
                 "                        \"modules\": [\n"
                 + buildNested(ex_index, 0) + ",\n"
                 + buildNested(ex_index, 1) + "\n"
-                "                        ],\n"
-                "                        \"uses_forcing_file\": false\n"
+                "                        ]\n"
                 "                    }\n"
                 "                }\n"
                 "            ],\n"
@@ -315,16 +307,6 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, Initialize_0_a) {
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 0), nested_module_main_output_variables[ex_index][0]);
     ASSERT_EQ(get_friend_nested_module_main_output_variable(formulation, 1), nested_module_main_output_variables[ex_index][1]);
     ASSERT_EQ(get_friend_bmi_main_output_var(formulation), main_output_variables[ex_index]);
-}
-
-/** Test to make sure the model config from example 0 initializes no deferred providers. */
-TEST_F(Bmi_Cpp_Multi_Array_Test, Initialize_0_b) {
-    int ex_index = 0;
-
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-
-    ASSERT_EQ(get_friend_deferred_providers(formulation).size(), 0);
 }
 
 /**

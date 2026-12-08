@@ -13,6 +13,9 @@
 #include "GenericDataProvider.hpp"
 #include "utilities/serialization/id_predicates.hpp"
 #include "core/FormulationNameRegistry.hpp"
+#include "utilities/bmi_primitive_type.hpp"
+#include <optional>
+#include <stdexcept>
 
 // Define the configuration parameter names used in the realization/formulation config JSON file
 // First the required:
@@ -54,6 +57,32 @@ class Bmi_C_Formulation_Test;
 class Bmi_C_Pet_IT;
 
 namespace realization {
+  namespace detail {
+    /** A type erased view of BMI values for moving across interface boundaries */
+    struct Bmi_Values {
+        models::bmi::primitive_type type;  //!< what @ref data points at
+        std::shared_ptr<void> data;        //!< @ref count items of @ref type
+        std::size_t count;                 //!< how many items @ref data holds
+        std::optional<std::string> units;  //!< model's units, when available
+
+        /**
+         * The data as the typed vector.
+         *
+         * @throws std::logic_error Where @p T is not what @ref type says @ref data holds.
+         */
+        template <typename T>
+        std::vector<T> as() const {
+            if (models::bmi::primitive_type_of<T>() != type)
+                throw std::logic_error(
+                        std::string("Cannot get values as ")
+                        + models::bmi::to_string(models::bmi::primitive_type_of<T>())
+                        + ": the model reports the type as "
+                        + models::bmi::to_string(type) + ".");
+            const T *const first = static_cast<const T *>(data.get());
+            return {first, first + count};
+        }
+    };
+  } // namespace detail
 
     /**
      * Abstraction of formulation with backing model object(s) that implements the BMI.
@@ -118,6 +147,45 @@ namespace realization {
         virtual void set_input_provider(const std::string &var_name,
                                         std::shared_ptr<data_access::GenericDataProvider> provider) = 0;
 
+        /**
+         * Set @p name to @p values, where the values come from another model.
+         *
+         * The values arrive in the producing model's own type and units; both are converted
+         * into this model's here.
+         */
+        virtual void set_bmi_parameter(const std::string &name,
+                                   const detail::Bmi_Values &values) = 0;
+
+        /**
+         * Set @p name to @p value, extracted from the configuration.
+         *
+         * Nothing is converted: a configured value is assumed to have correct units.
+         *
+         * @p value is a number, or an array of them.
+         */
+        virtual void set_bmi_parameter(const std::string &name,
+                                   const geojson::JSONProperty &value) = 0;
+
+        /**
+         * Get the values for the parameter @p name.
+         *
+         * @return The values, and the units the model reports for them where it reports any.
+         * @throws std::logic_error Where this formulation runs no model of its own.
+         */
+        virtual detail::Bmi_Values get_bmi_parameter(const std::string &name) const {
+            throw std::logic_error(get_formulation_type() + " holds no value of its own for '"
+                                   + name + "'");
+        }
+
+        /**
+         * Whether @p name is a parameter of the model this formulation runs.
+         *
+         * A parameter is a variable the model answers for and does not list as an input: an
+         * input is refilled from its provider before every update. BMI enumerates only
+         * inputs and outputs, so we query the model for a @ref name it may recognize.
+         */
+        virtual bool is_bmi_parameter(const std::string &name) const { return false; }
+
         const std::string &get_bmi_main_output_var() const {
             return bmi_main_output_var;
         }
@@ -133,6 +201,19 @@ namespace realization {
          * @return Either the translated equivalent variable name, or the provided name if there is not a mapping entry.
          */
         virtual const std::string &get_config_mapped_variable_name(const std::string &model_var_name) const = 0;
+
+        /**
+         * Record that this formulation's @p model_var_name is known as @p identifier.
+         *
+         * @throws std::logic_error Where this formulation runs no model, and so has no
+         *         variable to name.
+         */
+        virtual void set_identifier(const std::string &model_var_name,
+                                    const std::string &identifier) {
+            throw std::logic_error(
+                    get_formulation_type() + " holds no model, and thus no variables. Variable '" + model_var_name
+                    + "' cannot be identified as '" + identifier + "'");
+        }
 
         /**
          * Get the current time for the backing BMI model in its native format and units.
@@ -182,12 +263,16 @@ namespace realization {
          * feature and a `@`, and a composing formulation's identity is a prefix of every
          * identity beneath it.
          *
+         * Created on first use and held for the lifetime of the formulation.
+         *
          * @return This formulation's compound identity.
          */
-        std::string compound_id() const {
-            if (!compound_id_.empty()) return compound_id_;
+        const std::string &compound_id() const {
             // No existing compound id, so encode from the base components.
-            return encode_compound_id(id, get_instance_name(), model_type_name);
+            if (compound_id_.empty())
+                compound_id_ = encode_compound_id(locator, get_instance_name(),
+                                                  model_type_name);
+            return compound_id_;
         }
 
         /**
@@ -221,17 +306,29 @@ namespace realization {
          * Consult the unit conversion policy this formulation was configured with, and either
          * return @p unconverted or throw, where the conversion failed.
          *
-         * @p unconverted is passed rather than read off @p uce because only some providers put
-         * the raw values on the exception: one converting a whole buffer in a single call does
-         * not, so the caller is the one that knows what it was holding.
+         * @p unconverted is passed rather than read off @p uce because only some providers
+         * put the raw values on the exception: one converting a whole buffer in a single call
+         * does not, so the caller is the one that knows what it was holding.
          *
          * @return @p unconverted, where the configuration allows this conversion.
-         * @throws realization::ConfigurationException Where it does not.
+         * @throws realization::ConfigurationException when the policy is `strict`, 
+         * or when no values are present to attempt converting.
          */
         std::vector<double> unconverted_or_refuse(const UnitsHelper::unit_conversion_exception &uce,
                                      const std::string &requester,
                                      const std::string &variable,
                                      std::vector<double> unconverted) const;
+
+        /**
+         * This formulation's identity with a level appended: @p instance running @p model_type.
+         *
+         * @ref nest_compound_id is the same append, taking the base identity as an argument
+         * instead of using this formulation's own.
+         */
+        std::string compose_identity(const std::string& instance,
+                                     const std::string& model_type) const {
+            return nest_compound_id(compound_id(), instance, model_type);
+        }
 
         /**
          * Separates the feature from the formulation identity that runs on it.
@@ -258,9 +355,9 @@ namespace realization {
         /**
          * @p scope and @p name joined by the level separator: `ens` and `Q` give `ens/Q`.
          *
-         * An empty scope yields @p name alone. This is how a path into a composition is
-         * built, so every one of them is the same shape and can be taken apart again by
-         * @ref unqualified.
+         * An empty scope yields @p name alone. This is how every path in a composition is
+         * built -- an availableData key, a formulation's @ref registered_path -- so they are
+         * all the same shape and can be taken apart again by @ref unqualified.
          */
         static std::string qualified(const std::string &scope, const std::string &name) {
             return scope.empty() ? name
@@ -427,6 +524,17 @@ namespace realization {
             return REQUIRED_PARAMETERS;
         }
 
+        /**
+         * What formulation contains the main output variable, and its variable name
+         *
+         * A formulation running a model answers with itself and its own main output.
+         * Only a formulation with no model of its own needs to override.
+         */
+        virtual std::pair<std::shared_ptr<Bmi_Formulation>, std::string> main_output_source(
+                const std::shared_ptr<Bmi_Formulation> &self) const {
+            return {self, get_bmi_main_output_var()};
+        }
+
         virtual bool is_bmi_input_variable(const std::string &var_name) const = 0;
 
         /**
@@ -448,6 +556,14 @@ namespace realization {
         void update(time_step_t t_index, time_step_t t_delta) override = 0;
 
     protected:
+
+        /**
+         * What this formulation does with a parameter it cannot set.
+         *
+         * Protected because the subtype that reads the configuration is the one that sets it.
+         * @see realization::config::ParameterPolicy
+         */
+        realization::config::ParameterPolicy parameter_policy_;
 
         /**
          * What this formulation does with a value whose units are not convertible.
@@ -500,7 +616,7 @@ namespace realization {
         void place(Bmi_Formulation &child, const std::string &name,
                    const std::string &model_type) const {
             child.set_instance_name(name);
-            child.set_compound_id(nest_compound_id(compound_id(), name, model_type));
+            child.set_compound_id(compose_identity(name, model_type));
             child.set_registered_path(qualified(registered_path(), name));
         }
 
@@ -571,9 +687,18 @@ namespace realization {
 
         /** @see get_instance_name */
         std::string instance_name;
-        /** Explicit compound identity override. Empty string signals the default
-         *  `<id>@<instance_name>:<model_type_name>`; @see compound_id. */
-        std::string compound_id_;
+        /**
+         * What this formulation answers as its identity, settled once and kept.
+         *
+         * Empty until either @ref set_compound_id, or the FIRST call to
+         * @ref compound_id which may provide a default identity:
+         * `<locator>@<instance_name>:<model_type_name>`
+         *
+         * `mutable` so compound_id can lazily derive on first call. This is the only
+         * const violation, so reaching a FIRST call from more than one thread is
+         * what would need guarding.
+         */
+        mutable std::string compound_id_;
         /** The empty path until a composer places this formulation. @see registered_id */
         std::string registered_path_;
         /**
