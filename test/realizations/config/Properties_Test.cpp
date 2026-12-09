@@ -26,7 +26,7 @@ namespace {
 
 // Patterns of every length must be replaced in full, regardless of how
 // long a `char*` is on the build platform.
-TEST(Properties_Test, PatternSubstitution)
+TEST(ConfigProperties_Test, PatternSubstitution)
 {
     const Case cases[] =
     {
@@ -46,7 +46,7 @@ TEST(Properties_Test, PatternSubstitution)
     }
 }
 
-TEST(Properties_Test, PatternSubstitutionMissingKey)
+TEST(ConfigProperties_Test, PatternSubstitutionMissingKey)
 {
     geojson::PropertyMap properties;
     properties.emplace("other", geojson::JSONProperty("other", std::string("{{id}}")));
@@ -55,7 +55,7 @@ TEST(Properties_Test, PatternSubstitutionMissingKey)
     EXPECT_EQ(properties.at("other").as_string(), "{{id}}");
 }
 
-TEST(Properties_Test, PatternSubstitutionNonString)
+TEST(ConfigProperties_Test, PatternSubstitutionNonString)
 {
     geojson::PropertyMap properties;
     properties.emplace("key", geojson::JSONProperty("key", 42));
