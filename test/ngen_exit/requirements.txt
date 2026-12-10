@@ -1,0 +1,5 @@
+# Python packages test_ngen_exit.sh uses: those of the Python test model it runs, and, for the cases
+# with --mpi whose Python atexit handlers use MPI, mpi4py, built from source against the MPI ngen uses.
+-r ../../extern/test_bmi_py/requirements.txt
+--no-binary mpi4py
+mpi4py

@@ -118,6 +118,16 @@ runs:
             sudo apt-get install -y --fix-missing libopenmpi-dev openmpi-bin openmpi-common
           shell: bash
 
+        - name: Setup Intel oneAPI Compilers
+          # Exports the oneAPI environment to the rest of the job (Linux only; the action fails elsewhere). Here,
+          # with the Install MPI step, before the Python packages, so one built from source against MPI (mpi4py)
+          # finds Intel MPI as it finds Open MPI.
+          if: steps.compiler.outputs.name == 'intel'
+          uses: ./.github/actions/setup-oneapi
+          with:
+            fortran: ${{ inputs.bmi_fortran == 'ON' }}
+            mpi: ${{ inputs.use_mpi != 'OFF' }}
+
         - name: Install NetCDF
           run: |
             if [ ${{ runner.os }} == 'Linux' ]
@@ -222,14 +232,6 @@ runs:
             echo "C_INCLUDE_PATH=$(brew --prefix)/include" >> $GITHUB_ENV
             echo "CPLUS_INCLUDE_PATH=$(brew --prefix)/include" >> $GITHUB_ENV
           shell: bash
-
-        - name: Setup Intel oneAPI Compilers
-          # Exports the oneAPI environment to the rest of the job (Linux only; the action fails elsewhere).
-          if: steps.compiler.outputs.name == 'intel'
-          uses: ./.github/actions/setup-oneapi
-          with:
-            fortran: ${{ inputs.bmi_fortran == 'ON' }}
-            mpi: ${{ inputs.use_mpi != 'OFF' }}
 
         - name: Cmake Initialization
           id: cmake_init
