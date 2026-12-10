@@ -414,6 +414,8 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     manager->read(simulation_time_config, catchment_collection);
 
     hy_features::HY_Features features = hy_features::HY_Features(nexus_collection, manager);
+    nexus_collection.reset();
+    catchment_collection.reset();
 
     //validate dendritic connections
     features.validate_dendritic();
@@ -456,25 +458,16 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                 manager->get_output_config(), std::move(descriptors));
         }
     }
-    // TODO don't really need catchment_collection once catchments are added to nexus collection
-    // Still using  catchments for geometry at the moment, fix this later
-    // catchment_collection.reset();
 
     // T-ROUTE data storage
     std::unordered_map<std::string, int> nexus_indexes;
 #if NGEN_WITH_ROUTING
     int nexus_index = 0;
-    for (int i = 0; i < nexus_collection->get_size(); ++i) {
-        auto feature = nexus_collection->get_feature(i);
-        std::string feature_id = feature->get_id();
-        if (hy_features::identifiers::isNexus(feature_id.substr(0, 3))) {
-            nexus_indexes[feature_id] = nexus_index;
-            ++nexus_index;
-        }
+    for (std::string const& feature_id : features.nexuses()) {
+        nexus_indexes[feature_id] = nexus_index;
+        ++nexus_index;
     }
 #endif // NGEN_WITH_ROUTING
-
-    nexus_collection.reset();
 
     std::shared_ptr<utils::NexusOutputsMgr> nexus_outputs_mgr;
     const auto& nexus_output = manager->get_output_config().nexus;
@@ -608,11 +601,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // T-ROUTE data storage
     std::unordered_map<std::string, int> catchment_indexes;
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    size_t catchment_collection_size = catchment_collection->get_size();
-    for (int i = 0; i < catchment_collection_size; ++i) {
-        auto feature = catchment_collection->get_feature(i);
-        std::string feature_id = feature->get_id();
-        catchment_indexes[feature_id] = i;
+    int catchment_index = 0;
+    for (std::string const& feature_id : features.catchments()) {
+        catchment_indexes[feature_id] = catchment_index;
+        ++catchment_index;
     }
 #endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
