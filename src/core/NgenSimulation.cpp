@@ -4,6 +4,7 @@
 #if NGEN_WITH_ROUTING
 #include "bmi/Bmi_Py_Adapter.hpp"
 #include "routing/Routing_Py_Adapter.hpp"
+#include "HY_Features_Ids.hpp"
 #endif // NGEN_WITH_ROUTING
 
 #include "parallel_utils.h"
