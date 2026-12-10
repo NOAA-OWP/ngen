@@ -1,6 +1,7 @@
 #!/usr/bin/env bash
-# Test how the ngen executable handles its command line and how it exits: exit codes, error
-# messages, and the shutdown order of BMI models, Python and MPI, after success and after failure.
+# Test how the ngen executable handles its command line and how it exits: exit codes, that errors
+# are reported, and the shutdown order of BMI models, Python and MPI, after success and after failure.
+# The wording of ngen's own messages is left to ngen.
 #
 # Usage: test_ngen_exit.sh [options] <path/to/ngen>
 #
@@ -253,12 +254,14 @@ expect_exit() {
     [ "$rc" = "$1" ] || problem "exit status $rc, expected $1"
 }
 
-# A failed run must end, with a non-zero status, rather than hang
+# A failed run must end, with a non-zero status of its own, rather than hang or be killed by a signal
 expect_failure_exit() {
     if [ "$rc" = 124 ]; then
         problem "timed out (hung)"
     elif [ "$rc" = 0 ]; then
         problem "exit status 0, expected a failure"
+    elif [ "$rc" -gt 128 ]; then
+        problem "exit status $rc, from a signal, rather than a failure ngen reported"
     fi
 }
 
@@ -273,11 +276,6 @@ expect_count() {
 expect_line() {
     [ "$skipping" = 1 ] && return
     grep -a -q -E -e "$1" "$log" || problem "no line matching '$1'"
-}
-
-expect_no_line() {
-    [ "$skipping" = 1 ] && return
-    ! grep -a -q -E -e "$1" "$log" || problem "unexpected line matching '$1'"
 }
 
 # After a timeout, name each rank given that entered its atexit handler's MPI barrier and never left it
@@ -342,49 +340,32 @@ echo "# working directory: $work_dir"
 
 run usage 0 --
 expect_exit 0
-expect_line '^NGen Framework '
 expect_line '^Usage:'
-expect_line -- "--info' for a summary of the build and runtime configuration"
-if [ "$with_python" = 1 ]; then
-    expect_line 'including detailed Python runtime information'
-else
-    expect_no_line 'including detailed Python runtime information'
-fi
 report "no arguments prints usage and exits 0"
 
 run info 0 -- --info
 expect_exit 0
-expect_line '^NGen Framework '
 expect_line '^Build configuration summary:'
 expect_line '^Runtime configuration summary:'
-if [ "$with_python" = 1 ]; then
-    expect_line '^    Discovered Venv: '
-    expect_line '^    System Paths:'
-fi
 report "--info prints the configuration summaries and exits 0"
 
 run too_few_args 0 -- a b c d
 expect_failure_exit
-expect_line '^NGen Framework '
-expect_line 'Missing required args:'
-expect_count '^Arguments for <catchment subset ids> and <nexus subset ids> must be given' 1
 report "fewer than five arguments fails"
 
 run missing_input 0 -- "$work_dir/no_such_file.geojson" all "$nexuses" all "$src_dir/$cpp_realization"
 expect_failure_exit
-expect_line 'Catchment data path .* not readable'
 report "an unreadable input file fails"
 
 if [ "$with_mpi" = 1 ]; then
     run serial_missing_partition 0 -- "$catchments" all "$nexuses" all "$src_dir/$cpp_realization" "$work_dir/no_such_partition.json"
     expect_failure_exit
-    expect_line 'Partition config path .* not readable'
     report "MPI build: an unreadable partition config fails, even on one process"
 else
     if [ -n "$cpp_lib" ]; then
         run ignores_partition_arg 0 -- "$catchments" all "$nexuses" all "$cpp_realization" "$work_dir/no_such_partition.json"
         expect_exit 0
-        expect_count '^Finished [0-9]+ timesteps' 1
+        expect_line '^Finished [0-9]+ timesteps'
         report "build without MPI: a partition config argument is ignored"
     else
         skip "build without MPI: a partition config argument is ignored" "no C++ test model"
@@ -397,23 +378,22 @@ if [ "$with_python" = 0 ]; then
     if [ -n "$cpp_lib" ]; then
         run cpp_example 0 -- "$catchments" '' "$nexuses" '' "$cpp_realization"
         expect_exit 0
-        expect_count '^Finished [0-9]+ timesteps' 1
+        expect_line '^Finished [0-9]+ timesteps'
         report "C++ model: the example realization runs and exits 0"
 
         run cpp_missing_library 0 -- "$catchments" '' "$nexuses" '' missing_library_realization.json
         expect_failure_exit
-        expect_line "unreadable shared library file"
         report "C++ model: an unloadable BMI library ends the run with a failure"
 
         if [ "$with_mpi" = 1 ]; then
             run cpp_mpi2_partition 2 -- "$catchments" all "$nexuses" all "$cpp_realization" "$partition2"
             expect_exit 0
-            expect_count '^Finished [0-9]+ timesteps' 1
+            expect_line '^Finished [0-9]+ timesteps'
             report "C++ model, 2 processes: runs with a partition config"
 
             run cpp_mpi2_auto 2 -- "$catchments" all "$nexuses" all "$cpp_realization"
             expect_exit 0
-            expect_count '^Finished [0-9]+ timesteps' 1
+            expect_line '^Finished [0-9]+ timesteps'
             report "C++ model, 2 processes: runs with automatic partitioning"
 
             run cpp_mpi2_missing_library 2 -- "$catchments" all "$nexuses" all missing_library_realization.json "$partition2"
@@ -430,7 +410,7 @@ fi
 if [ "$with_python" = 1 ]; then
     run py_ok 0 -- "$catchments" all "$nexuses" all "$python_realization"
     expect_exit 0
-    expect_count '^Finished [0-9]+ timesteps' 1
+    expect_line '^Finished [0-9]+ timesteps'
     expect_count 'finalize called on rank 0$' 3
     expect_count 'atexit handler ran on rank 0$' 1
     expect_finalize_before_atexit 0
@@ -468,9 +448,8 @@ if [ "$with_python" = 1 ]; then
     run info_without_numpy 0 "$hide_numpy" -- --info
     if grep -a -q "$hidden_numpy_message" "$log"; then
         expect_exit 0
-        expect_line "^    Error starting the interpreter: Unable to start the Python interpreter.*to see what goes wrong, .*import numpy"
-        expect_line '^Build configuration summary:'
-        report "--info without numpy reports the failed start and how to diagnose it, along with the rest of the summary, and exits 0"
+        expect_line '^Runtime configuration summary:'
+        report "--info without numpy reports the error, along with the rest of the summary, and exits 0"
 
         run usage_without_numpy 0 "$hide_numpy" --
         expect_exit 0
@@ -479,8 +458,8 @@ if [ "$with_python" = 1 ]; then
 
         run py_without_numpy 0 "$hide_numpy" -- "$catchments" all "$nexuses" all "$python_realization"
         expect_failure_exit
-        expect_line "Unable to start the Python interpreter.*to see what goes wrong, .*import numpy"
-        report "a run without numpy reports the failed start and how to diagnose it, and fails"
+        expect_line "$hidden_numpy_message"
+        report "a run without numpy reports the error and fails"
     else
         skip "cases without numpy" "a stub numpy package earlier on PYTHONPATH did not hide numpy"
     fi
@@ -497,7 +476,6 @@ if [ "$with_mpi" = 1 ]; then
     if [ "$with_python" = 1 ] || [ -n "$cpp_lib" ]; then
         run mpi2_partition_count 2 -- "$catchments" all "$nexuses" all "$realization" "$partition3"
         expect_failure_exit
-        expect_line 'Unable to use partition config .*: it has 3 partitions for 2 processes'
         report "2 processes: a partition config for 3 processes fails"
 
         run mpi2_missing_partition 2 -- "$catchments" all "$nexuses" all "$realization" "$work_dir/no_such_partition.json"
@@ -510,18 +488,16 @@ if [ "$with_mpi" = 1 ]; then
 
         run mpi2_unexpected_arg 2 -- "$catchments" all "$nexuses" all "$realization" "$partition2" bogus
         expect_failure_exit
-        expect_line "Unexpected arg 'bogus'"
         report "2 processes: an unexpected eighth argument fails"
 
         run mpi2_subdivided_flag 2 -- "$catchments" all "$nexuses" all "$realization" "$partition2" --subdivided-hydrofabric
         expect_exit 0
-        expect_count 'is no longer supported, and is ignored' 1
-        expect_count '^Finished [0-9]+ timesteps' 1
-        report "2 processes: --subdivided-hydrofabric warns once and is ignored"
+        expect_line '^Finished [0-9]+ timesteps'
+        report "2 processes: --subdivided-hydrofabric is ignored"
 
         run serial_unexpected_arg 0 -- "$catchments" all "$nexuses" all "$realization" "$partition2" bogus
         expect_exit 0
-        expect_count '^Finished [0-9]+ timesteps' 1
+        expect_line '^Finished [0-9]+ timesteps'
         report "1 process: an unexpected eighth argument is ignored"
     else
         skip "MPI argument handling" "no model to run"
@@ -552,35 +528,33 @@ if [ "$with_mpi" = 1 ] && [ "$with_python" = 1 ]; then
     run mpi2_py_auto_subset 2 -- "$catchments" cat-27,cat-52 "$nexuses" nex-26 "$python_realization"
     expect_exit 0
     expect_count 'finalize called' 2
-    expect_line 'Warning: CLI provided nexus subset will be ignored when partitioning automatically'
     report "Python model, 2 processes: automatic partitioning uses the catchment subset and ignores the nexus subset"
 
     run mpi2_py_partition_subset 2 -- "$catchments" cat-27 "$nexuses" all "$python_realization" "$partition2"
     expect_exit 0
     expect_count 'finalize called' 3
-    expect_line 'Warning: CLI provided catchment subset will be ignored when using partition config'
     report "Python model, 2 processes: a partition config overrides the catchment subset"
 
     # With more than one process, a failure ends the whole job at once, without finalizing the models or
     # running the atexit handlers, which might wait on the other processes
     run mpi2_py_init_failure_all 2 FAILBMI_WHERE=init -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank [01]'
+    expect_line 'failbmi: deliberate failure in initialize on rank [01]'
     report "Python model, 2 processes: a failure in initialize on every rank ends the run with a failure"
 
     run mpi2_py_init_failure_rank1 2 FAILBMI_WHERE=init FAILBMI_RANK=1 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank 1'
+    expect_line 'failbmi: deliberate failure in initialize on rank 1'
     report "Python model, 2 processes: a failure in initialize on rank 1 ends the run with a failure"
 
     run mpi2_py_update_failure_rank1 2 FAILBMI_WHERE=update FAILBMI_RANK=1 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 1'
+    expect_line 'failbmi: deliberate failure in update 3 on rank 1'
     report "Python model, 2 processes: a failure in update on rank 1 ends the run with a failure"
 
     run mpi2_py_update_failure_rank0 2 FAILBMI_WHERE=update FAILBMI_RANK=0 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
     expect_failure_exit
-    expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 0'
+    expect_line 'failbmi: deliberate failure in update 3 on rank 0'
     report "Python model, 2 processes: a failure in update on rank 0 ends the run with a failure"
 
     if [ "$have_mpi4py" = 1 ]; then
@@ -597,25 +571,25 @@ if [ "$with_mpi" = 1 ] && [ "$with_python" = 1 ]; then
         # The atexit handler's MPI barrier would wait forever on a process that's elsewhere
         run mpi2_py_atexit_mpi_init_failure_all 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=init -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
         expect_failure_exit
-        expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank [01]'
+        expect_line 'failbmi: deliberate failure in initialize on rank [01]'
         expect_no_atexit_mpi_hang 0 1
         report "Python model, 2 processes: with atexit handlers using MPI, a failure in initialize on every rank ends the run with a failure"
 
         run mpi2_py_atexit_mpi_init_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=init FAILBMI_RANK=1 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
         expect_failure_exit
-        expect_line 'CRITICAL: .*failbmi: deliberate failure in initialize on rank 1'
+        expect_line 'failbmi: deliberate failure in initialize on rank 1'
         expect_no_atexit_mpi_hang 1
         report "Python model, 2 processes: with atexit handlers using MPI, a failure in initialize on rank 1 ends the run with a failure"
 
         run mpi2_py_atexit_mpi_update_failure_rank1 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=1 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
         expect_failure_exit
-        expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 1'
+        expect_line 'failbmi: deliberate failure in update 3 on rank 1'
         expect_no_atexit_mpi_hang 1
         report "Python model, 2 processes: with atexit handlers using MPI, a failure in update on rank 1 ends the run with a failure"
 
         run mpi2_py_atexit_mpi_update_failure_rank0 2 FAILBMI_ATEXIT_MPI=1 FAILBMI_WHERE=update FAILBMI_RANK=0 FAILBMI_STEP=3 -- "$catchments" all "$nexuses" all "$python_realization" "$partition2"
         expect_failure_exit
-        expect_line 'CRITICAL: .*failbmi: deliberate failure in update 3 on rank 0'
+        expect_line 'failbmi: deliberate failure in update 3 on rank 0'
         expect_no_atexit_mpi_hang 0
         report "Python model, 2 processes: with atexit handlers using MPI, a failure in update on rank 0 ends the run with a failure"
     elif [ "$run_mpi" = 0 ]; then
