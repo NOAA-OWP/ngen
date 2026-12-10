@@ -109,15 +109,15 @@ jobs:
           compiler: ${{ matrix.compiler }}
           use_mpi: 'ON'
           use_python: 'ON'
-          # For the Python test model that test_ngen_exit.sh runs
-          additional_python_requirements: 'extern/test_bmi_py/requirements.txt'
+          # For the Python test model that test_ngen_exit.sh runs, and mpi4py for its --mpi cases
+          additional_python_requirements: 'test/ngen_exit/requirements.txt'
           bmi_c: 'ON'
           bmi_fortran: 'ON'
 
       - name: Test ngen Arguments and Exits
         run: |
           . .venv/bin/activate
-          ./test/ngen_exit/test_ngen_exit.sh ./cmake_build/ngen
+          ./test/ngen_exit/test_ngen_exit.sh --mpi ./cmake_build/ngen
         timeout-minutes: 15
 
       - name: Clean Up
