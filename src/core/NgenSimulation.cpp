@@ -5,6 +5,11 @@
 #include "bmi/Bmi_Py_Adapter.hpp"
 #include "routing/Routing_Py_Adapter.hpp"
 #include "HY_Features_Ids.hpp"
+
+#include <algorithm>
+#include <limits>
+#include <stdexcept>
+#include <unordered_map>
 #endif // NGEN_WITH_ROUTING
 
 #include "parallel_utils.h"
@@ -225,22 +230,25 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
         int64_t nexus_count = routing_nexus_indexes->size();
         py_troute.SetValue("land_surface_water_source__volume_flow_rate__count", &nexus_count);
         py_troute.SetValue("land_surface_water_source__id__count", &nexus_count);
-        // set up nexus id indexes
+        // set up nexus id indexes, identifying each nexus to T-route by the number in its ID alone
         std::vector<int> nexus_df_index(nexus_count);
+        std::unordered_map<int, std::string const*> nexus_by_number;
         for (const auto& key_value : *routing_nexus_indexes) {
-            int id_index = key_value.second;
-
-            // Convert string ID into numbers for T-route index
-            int id_as_int = -1;
-            size_t sep_index = key_value.first.find(hy_features::identifiers::separator);
-            if (sep_index != std::string::npos) {
-                std::string numbers = key_value.first.substr(sep_index + hy_features::identifiers::separator.length());
-                id_as_int = std::stoi(numbers);
+            const std::string& nexus_id = key_value.first;
+            const long long number = hy_features::identifiers::id_number(nexus_id);
+            if (number > std::numeric_limits<int>::max()) {
+                throw std::out_of_range("Nexus ID '" + nexus_id + "' has a number too large for T-route");
             }
-            if (id_as_int == -1) {
-                throw std::runtime_error("Cannot convert the nexus ID to an integer: " + key_value.first);
+            const auto [seen, inserted] = nexus_by_number.emplace(static_cast<int>(number), &nexus_id);
+            if (!inserted) {
+                // Ordered, so that the message doesn't depend on the order of the indexes
+                const auto& [first, second] = std::minmax(*seen->second, nexus_id);
+                throw std::runtime_error(
+                    "Nexus IDs '" + first + "' and '" + second + "' have the same number, " +
+                    std::to_string(number) + ", which is all that identifies a nexus to T-route"
+                );
             }
-            nexus_df_index[id_index] = id_as_int;
+            nexus_df_index[key_value.second] = static_cast<int>(number);
         }
         py_troute.SetValue("land_surface_water_source__id", nexus_df_index.data());
         for (int i = 0; i < number_of_timesteps; ++i) {
