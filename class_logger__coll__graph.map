@@ -1,0 +1,9 @@
+<map id="Logger" name="Logger">
+<area shape="rect" id="Node000001" title="Process&#45;wide logger for framework messages." alt="" coords="13,393,148,602"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="5,264,155,330"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="83,330,83,376,78,376,78,330"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="28,135,132,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="83,215,83,264,78,264,78,215"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="71,5,90,72"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="83,71,83,118,78,118,78,71"/>
+</map>

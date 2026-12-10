@@ -493,91 +493,85 @@ $(function(){initNavTree('_bmi___py___adapter_8hpp_source.html',''); initResizab
 <div class="line"><a id="l00553" name="l00553"></a><span class="lineno">  553</span>                    bmi_model = std::make_shared&lt;py::object&gt;(bmi_py_class());</div>
 <div class="line"><a id="l00554" name="l00554"></a><span class="lineno">  554</span>                    bmi_model-&gt;attr(<span class="stringliteral">&quot;initialize&quot;</span>)(bmi_init_config);</div>
 <div class="line"><a id="l00555" name="l00555"></a><span class="lineno">  555</span>                }</div>
-<div class="line"><a id="l00556" name="l00556"></a><span class="lineno">  556</span>                <span class="keywordflow">catch</span> (std::runtime_error&amp; e){ <span class="comment">//Catch specific exception types so the type/message don&#39;t get erased</span></div>
-<div class="line"><a id="l00557" name="l00557"></a><span class="lineno">  557</span>                    <span class="keywordflow">throw</span> e;</div>
-<div class="line"><a id="l00558" name="l00558"></a><span class="lineno">  558</span>                }</div>
-<div class="line"><a id="l00559" name="l00559"></a><span class="lineno">  559</span>                <span class="comment">// Record the exception message before re-throwing to handle subsequent function calls properly</span></div>
-<div class="line"><a id="l00560" name="l00560"></a><span class="lineno">  560</span>                <span class="comment">// TODO: handle exceptions in better detail, without losing type information</span></div>
-<div class="line"><a id="l00561" name="l00561"></a><span class="lineno">  561</span>                <span class="keywordflow">catch</span> (std::exception&amp; e) {</div>
-<div class="line"><a id="l00562" name="l00562"></a><span class="lineno">  562</span>                    init_exception_msg = std::string(e.what());</div>
-<div class="line"><a id="l00563" name="l00563"></a><span class="lineno">  563</span>                    <span class="comment">// Make sure this is non-empty to be consistent with the above logic</span></div>
-<div class="line"><a id="l00564" name="l00564"></a><span class="lineno">  564</span>                    <span class="keywordflow">if</span> (init_exception_msg.empty()) {</div>
-<div class="line"><a id="l00565" name="l00565"></a><span class="lineno">  565</span>                        init_exception_msg = <span class="stringliteral">&quot;Unknown Python model initialization exception.&quot;</span>;</div>
-<div class="line"><a id="l00566" name="l00566"></a><span class="lineno">  566</span>                    }</div>
-<div class="line"><a id="l00567" name="l00567"></a><span class="lineno">  567</span>                    <span class="comment">//This message is lost and often contains valuable info.  Either need to break up and catch </span></div>
-<div class="line"><a id="l00568" name="l00568"></a><span class="lineno">  568</span>                    <span class="comment">//other possible exceptions, wrap all these in a custom exception, or at the very least, print</span></div>
-<div class="line"><a id="l00569" name="l00569"></a><span class="lineno">  569</span>                    <span class="comment">//the original messge before it gets lost in this re-throw.</span></div>
-<div class="line"><a id="l00570" name="l00570"></a><span class="lineno">  570</span>                    std::cerr&lt;&lt;init_exception_msg&lt;&lt;std::endl;</div>
-<div class="line"><a id="l00571" name="l00571"></a><span class="lineno">  571</span>                    <span class="keywordflow">throw</span> e;</div>
-<div class="line"><a id="l00572" name="l00572"></a><span class="lineno">  572</span>                }</div>
-<div class="line"><a id="l00573" name="l00573"></a><span class="lineno">  573</span>            }</div>
-<div class="line"><a id="l00574" name="l00574"></a><span class="lineno">  574</span> </div>
-<div class="line"><a id="l00591" name="l00591"></a><span class="lineno">  591</span>            <span class="keywordtype">void</span> get_grid_coordinates(<span class="keyword">const</span> <span class="keywordtype">char</span>* name, <span class="keyword">const</span> <span class="keywordtype">int</span> grid, <span class="keyword">const</span> <span class="keywordtype">int</span> index, <span class="keywordtype">double</span>* dest){</div>
-<div class="line"><a id="l00592" name="l00592"></a><span class="lineno">  592</span>                std::string grid_type = GetGridType(grid);</div>
-<div class="line"><a id="l00593" name="l00593"></a><span class="lineno">  593</span>                <span class="keywordflow">if</span>( grid_type == <span class="stringliteral">&quot;uniform_rectilinear&quot;</span> || grid_type == <span class="stringliteral">&quot;rectilinear&quot;</span>){</div>
-<div class="line"><a id="l00594" name="l00594"></a><span class="lineno">  594</span>                    <span class="keywordtype">int</span> rank = GetGridRank(grid);</div>
-<div class="line"><a id="l00595" name="l00595"></a><span class="lineno">  595</span>                    std::vector&lt;int&gt; shape(rank);</div>
-<div class="line"><a id="l00596" name="l00596"></a><span class="lineno">  596</span>                    GetGridShape(grid, shape.data());</div>
-<div class="line"><a id="l00597" name="l00597"></a><span class="lineno">  597</span>                    get_and_copy_grid_array&lt;double&gt;(name, grid, dest, shape[rank-index-1], <span class="stringliteral">&quot;float&quot;</span>);</div>
-<div class="line"><a id="l00598" name="l00598"></a><span class="lineno">  598</span>                    <span class="keywordflow">return</span>;</div>
-<div class="line"><a id="l00599" name="l00599"></a><span class="lineno">  599</span>                }<span class="keywordflow">else</span>{</div>
-<div class="line"><a id="l00600" name="l00600"></a><span class="lineno">  600</span>                    <span class="keywordflow">throw</span> std::runtime_error(<span class="stringliteral">&quot;GetGrid&lt;X|Y|Z&gt; coordinates not yet implemented for Python BMI adapter for grid type &quot;</span>+grid_type);</div>
-<div class="line"><a id="l00601" name="l00601"></a><span class="lineno">  601</span>                }</div>
-<div class="line"><a id="l00602" name="l00602"></a><span class="lineno">  602</span> </div>
-<div class="line"><a id="l00603" name="l00603"></a><span class="lineno">  603</span>            }</div>
-<div class="line"><a id="l00604" name="l00604"></a><span class="lineno">  604</span> </div>
-<div class="line"><a id="l00613" name="l00613"></a><span class="lineno">  613</span>            <span class="keyword">inline</span> <span class="keywordtype">void</span> separate_package_and_simple_name() {</div>
-<div class="line"><a id="l00614" name="l00614"></a><span class="lineno">  614</span>                <span class="keywordflow">if</span> (!model_initialized) {</div>
-<div class="line"><a id="l00615" name="l00615"></a><span class="lineno">  615</span>                    std::vector&lt;std::string&gt; split_name;</div>
-<div class="line"><a id="l00616" name="l00616"></a><span class="lineno">  616</span>                    std::string delimiter = <span class="stringliteral">&quot;.&quot;</span>;</div>
-<div class="line"><a id="l00617" name="l00617"></a><span class="lineno">  617</span>                    std::string name_string = bmi_type_py_full_name;</div>
-<div class="line"><a id="l00618" name="l00618"></a><span class="lineno">  618</span> </div>
-<div class="line"><a id="l00619" name="l00619"></a><span class="lineno">  619</span>                    <span class="keywordtype">size_t</span> pos = 0;</div>
-<div class="line"><a id="l00620" name="l00620"></a><span class="lineno">  620</span>                    std::string token;</div>
-<div class="line"><a id="l00621" name="l00621"></a><span class="lineno">  621</span>                    <span class="keywordflow">while</span> ((pos = name_string.find(delimiter)) != std::string::npos) {</div>
-<div class="line"><a id="l00622" name="l00622"></a><span class="lineno">  622</span>                        token = name_string.substr(0, pos);</div>
-<div class="line"><a id="l00623" name="l00623"></a><span class="lineno">  623</span>                        split_name.emplace_back(token);</div>
-<div class="line"><a id="l00624" name="l00624"></a><span class="lineno">  624</span>                        name_string.erase(0, pos + delimiter.length());</div>
-<div class="line"><a id="l00625" name="l00625"></a><span class="lineno">  625</span>                    }</div>
-<div class="line"><a id="l00626" name="l00626"></a><span class="lineno">  626</span>                    <span class="keywordflow">if</span> (split_name.empty()) {</div>
-<div class="line"><a id="l00627" name="l00627"></a><span class="lineno">  627</span>                        <span class="keywordflow">throw</span> std::runtime_error(<span class="stringliteral">&quot;Cannot interpret BMI Python model type &#39;&quot;</span> + bmi_type_py_full_name</div>
-<div class="line"><a id="l00628" name="l00628"></a><span class="lineno">  628</span>                                                 + <span class="stringliteral">&quot;&#39;; expected format is &lt;python_module&gt;.&lt;python_class&gt;&quot;</span>);</div>
-<div class="line"><a id="l00629" name="l00629"></a><span class="lineno">  629</span>                    }</div>
-<div class="line"><a id="l00630" name="l00630"></a><span class="lineno">  630</span>                    <span class="comment">// What&#39;s left should be the class name</span></div>
-<div class="line"><a id="l00631" name="l00631"></a><span class="lineno">  631</span>                    bmi_type_py_class_name = std::make_shared&lt;std::string&gt;(name_string);</div>
-<div class="line"><a id="l00632" name="l00632"></a><span class="lineno">  632</span>                    <span class="comment">//split_name.pop_back();</span></div>
-<div class="line"><a id="l00633" name="l00633"></a><span class="lineno">  633</span>                    <span class="comment">// And then the split name should contain the module</span></div>
-<div class="line"><a id="l00634" name="l00634"></a><span class="lineno">  634</span>                    <span class="comment">// TODO: going to need to look at this again in the future; right now, assuming the format</span></div>
-<div class="line"><a id="l00635" name="l00635"></a><span class="lineno">  635</span>                    <span class="comment">//  &lt;python_module&gt;.&lt;python_class&gt; works fine as long as a model class is always in a top-level</span></div>
-<div class="line"><a id="l00636" name="l00636"></a><span class="lineno">  636</span>                    <span class="comment">//  module, but the current logic is going to interpret any complex parent module name as a single</span></div>
-<div class="line"><a id="l00637" name="l00637"></a><span class="lineno">  637</span>                    <span class="comment">//  top-level namespace package; e.g., ngen.namespacepackage.model works if ngen.namespacepackage is</span></div>
-<div class="line"><a id="l00638" name="l00638"></a><span class="lineno">  638</span>                    <span class="comment">//  a namespace package, but there would be problems with something like ngenpkg.innermodule1.model.</span></div>
-<div class="line"><a id="l00639" name="l00639"></a><span class="lineno">  639</span>                    bmi_type_py_module_name = std::make_shared&lt;std::string&gt;(boost::algorithm::join(split_name, delimiter));</div>
-<div class="line"><a id="l00640" name="l00640"></a><span class="lineno">  640</span>                }</div>
-<div class="line"><a id="l00641" name="l00641"></a><span class="lineno">  641</span>            }</div>
-<div class="line"><a id="l00642" name="l00642"></a><span class="lineno">  642</span> </div>
-<div class="line"><a id="l00651" name="l00651"></a><span class="lineno">  651</span>            <span class="keyword">template</span> &lt;<span class="keyword">typename</span> T&gt;</div>
-<div class="line"><a id="l00652" name="l00652"></a><span class="lineno">  652</span>            <span class="keywordtype">void</span> set_value(<span class="keyword">const</span> std::string &amp;name, T *src) {</div>
-<div class="line"><a id="l00653" name="l00653"></a><span class="lineno">  653</span>                <span class="comment">// Because all BMI arrays are flattened, we can just use the size/length in the buffer info</span></div>
-<div class="line"><a id="l00654" name="l00654"></a><span class="lineno">  654</span>                <span class="keywordtype">int</span> length = GetVarNbytes(name) / GetVarItemsize(name);</div>
-<div class="line"><a id="l00655" name="l00655"></a><span class="lineno">  655</span>                py::array_t&lt;T&gt; src_array(py::buffer_info(src, length));</div>
-<div class="line"><a id="l00656" name="l00656"></a><span class="lineno">  656</span>                bmi_model-&gt;attr(<span class="stringliteral">&quot;set_value&quot;</span>)(name, src_array);</div>
-<div class="line"><a id="l00657" name="l00657"></a><span class="lineno">  657</span>            }</div>
-<div class="line"><a id="l00658" name="l00658"></a><span class="lineno">  658</span> </div>
-<div class="line"><a id="l00659" name="l00659"></a><span class="lineno">  659</span>            <span class="comment">// For unit testing</span></div>
-<div class="line"><a id="l00660" name="l00660"></a><span class="lineno">  660</span>            <span class="keyword">friend</span> class ::Bmi_Py_Adapter_Test;</div>
+<div class="line"><a id="l00556" name="l00556"></a><span class="lineno">  556</span>                <span class="comment">// Record the exception message before re-throwing to handle subsequent function calls properly</span></div>
+<div class="line"><a id="l00557" name="l00557"></a><span class="lineno">  557</span>                <span class="keywordflow">catch</span> (std::exception&amp; e) {</div>
+<div class="line"><a id="l00558" name="l00558"></a><span class="lineno">  558</span>                    init_exception_msg = std::string(e.what());</div>
+<div class="line"><a id="l00559" name="l00559"></a><span class="lineno">  559</span>                    <span class="comment">// Make sure this is non-empty to be consistent with the above logic</span></div>
+<div class="line"><a id="l00560" name="l00560"></a><span class="lineno">  560</span>                    <span class="keywordflow">if</span> (init_exception_msg.empty()) {</div>
+<div class="line"><a id="l00561" name="l00561"></a><span class="lineno">  561</span>                        init_exception_msg = <span class="stringliteral">&quot;Unknown Python model initialization exception.&quot;</span>;</div>
+<div class="line"><a id="l00562" name="l00562"></a><span class="lineno">  562</span>                    }</div>
+<div class="line"><a id="l00563" name="l00563"></a><span class="lineno">  563</span>                    <span class="comment">// Rethrow the original, keeping its type and message, such as a Python error from importing the</span></div>
+<div class="line"><a id="l00564" name="l00564"></a><span class="lineno">  564</span>                    <span class="comment">// model, which `throw e` would reduce to a plain std::exception</span></div>
+<div class="line"><a id="l00565" name="l00565"></a><span class="lineno">  565</span>                    <span class="keywordflow">throw</span>;</div>
+<div class="line"><a id="l00566" name="l00566"></a><span class="lineno">  566</span>                }</div>
+<div class="line"><a id="l00567" name="l00567"></a><span class="lineno">  567</span>            }</div>
+<div class="line"><a id="l00568" name="l00568"></a><span class="lineno">  568</span> </div>
+<div class="line"><a id="l00585" name="l00585"></a><span class="lineno">  585</span>            <span class="keywordtype">void</span> get_grid_coordinates(<span class="keyword">const</span> <span class="keywordtype">char</span>* name, <span class="keyword">const</span> <span class="keywordtype">int</span> grid, <span class="keyword">const</span> <span class="keywordtype">int</span> index, <span class="keywordtype">double</span>* dest){</div>
+<div class="line"><a id="l00586" name="l00586"></a><span class="lineno">  586</span>                std::string grid_type = GetGridType(grid);</div>
+<div class="line"><a id="l00587" name="l00587"></a><span class="lineno">  587</span>                <span class="keywordflow">if</span>( grid_type == <span class="stringliteral">&quot;uniform_rectilinear&quot;</span> || grid_type == <span class="stringliteral">&quot;rectilinear&quot;</span>){</div>
+<div class="line"><a id="l00588" name="l00588"></a><span class="lineno">  588</span>                    <span class="keywordtype">int</span> rank = GetGridRank(grid);</div>
+<div class="line"><a id="l00589" name="l00589"></a><span class="lineno">  589</span>                    std::vector&lt;int&gt; shape(rank);</div>
+<div class="line"><a id="l00590" name="l00590"></a><span class="lineno">  590</span>                    GetGridShape(grid, shape.data());</div>
+<div class="line"><a id="l00591" name="l00591"></a><span class="lineno">  591</span>                    get_and_copy_grid_array&lt;double&gt;(name, grid, dest, shape[rank-index-1], <span class="stringliteral">&quot;float&quot;</span>);</div>
+<div class="line"><a id="l00592" name="l00592"></a><span class="lineno">  592</span>                    <span class="keywordflow">return</span>;</div>
+<div class="line"><a id="l00593" name="l00593"></a><span class="lineno">  593</span>                }<span class="keywordflow">else</span>{</div>
+<div class="line"><a id="l00594" name="l00594"></a><span class="lineno">  594</span>                    <span class="keywordflow">throw</span> std::runtime_error(<span class="stringliteral">&quot;GetGrid&lt;X|Y|Z&gt; coordinates not yet implemented for Python BMI adapter for grid type &quot;</span>+grid_type);</div>
+<div class="line"><a id="l00595" name="l00595"></a><span class="lineno">  595</span>                }</div>
+<div class="line"><a id="l00596" name="l00596"></a><span class="lineno">  596</span> </div>
+<div class="line"><a id="l00597" name="l00597"></a><span class="lineno">  597</span>            }</div>
+<div class="line"><a id="l00598" name="l00598"></a><span class="lineno">  598</span> </div>
+<div class="line"><a id="l00607" name="l00607"></a><span class="lineno">  607</span>            <span class="keyword">inline</span> <span class="keywordtype">void</span> separate_package_and_simple_name() {</div>
+<div class="line"><a id="l00608" name="l00608"></a><span class="lineno">  608</span>                <span class="keywordflow">if</span> (!model_initialized) {</div>
+<div class="line"><a id="l00609" name="l00609"></a><span class="lineno">  609</span>                    std::vector&lt;std::string&gt; split_name;</div>
+<div class="line"><a id="l00610" name="l00610"></a><span class="lineno">  610</span>                    std::string delimiter = <span class="stringliteral">&quot;.&quot;</span>;</div>
+<div class="line"><a id="l00611" name="l00611"></a><span class="lineno">  611</span>                    std::string name_string = bmi_type_py_full_name;</div>
+<div class="line"><a id="l00612" name="l00612"></a><span class="lineno">  612</span> </div>
+<div class="line"><a id="l00613" name="l00613"></a><span class="lineno">  613</span>                    <span class="keywordtype">size_t</span> pos = 0;</div>
+<div class="line"><a id="l00614" name="l00614"></a><span class="lineno">  614</span>                    std::string token;</div>
+<div class="line"><a id="l00615" name="l00615"></a><span class="lineno">  615</span>                    <span class="keywordflow">while</span> ((pos = name_string.find(delimiter)) != std::string::npos) {</div>
+<div class="line"><a id="l00616" name="l00616"></a><span class="lineno">  616</span>                        token = name_string.substr(0, pos);</div>
+<div class="line"><a id="l00617" name="l00617"></a><span class="lineno">  617</span>                        split_name.emplace_back(token);</div>
+<div class="line"><a id="l00618" name="l00618"></a><span class="lineno">  618</span>                        name_string.erase(0, pos + delimiter.length());</div>
+<div class="line"><a id="l00619" name="l00619"></a><span class="lineno">  619</span>                    }</div>
+<div class="line"><a id="l00620" name="l00620"></a><span class="lineno">  620</span>                    <span class="keywordflow">if</span> (split_name.empty()) {</div>
+<div class="line"><a id="l00621" name="l00621"></a><span class="lineno">  621</span>                        <span class="keywordflow">throw</span> std::runtime_error(<span class="stringliteral">&quot;Cannot interpret BMI Python model type &#39;&quot;</span> + bmi_type_py_full_name</div>
+<div class="line"><a id="l00622" name="l00622"></a><span class="lineno">  622</span>                                                 + <span class="stringliteral">&quot;&#39;; expected format is &lt;python_module&gt;.&lt;python_class&gt;&quot;</span>);</div>
+<div class="line"><a id="l00623" name="l00623"></a><span class="lineno">  623</span>                    }</div>
+<div class="line"><a id="l00624" name="l00624"></a><span class="lineno">  624</span>                    <span class="comment">// What&#39;s left should be the class name</span></div>
+<div class="line"><a id="l00625" name="l00625"></a><span class="lineno">  625</span>                    bmi_type_py_class_name = std::make_shared&lt;std::string&gt;(name_string);</div>
+<div class="line"><a id="l00626" name="l00626"></a><span class="lineno">  626</span>                    <span class="comment">//split_name.pop_back();</span></div>
+<div class="line"><a id="l00627" name="l00627"></a><span class="lineno">  627</span>                    <span class="comment">// And then the split name should contain the module</span></div>
+<div class="line"><a id="l00628" name="l00628"></a><span class="lineno">  628</span>                    <span class="comment">// TODO: going to need to look at this again in the future; right now, assuming the format</span></div>
+<div class="line"><a id="l00629" name="l00629"></a><span class="lineno">  629</span>                    <span class="comment">//  &lt;python_module&gt;.&lt;python_class&gt; works fine as long as a model class is always in a top-level</span></div>
+<div class="line"><a id="l00630" name="l00630"></a><span class="lineno">  630</span>                    <span class="comment">//  module, but the current logic is going to interpret any complex parent module name as a single</span></div>
+<div class="line"><a id="l00631" name="l00631"></a><span class="lineno">  631</span>                    <span class="comment">//  top-level namespace package; e.g., ngen.namespacepackage.model works if ngen.namespacepackage is</span></div>
+<div class="line"><a id="l00632" name="l00632"></a><span class="lineno">  632</span>                    <span class="comment">//  a namespace package, but there would be problems with something like ngenpkg.innermodule1.model.</span></div>
+<div class="line"><a id="l00633" name="l00633"></a><span class="lineno">  633</span>                    bmi_type_py_module_name = std::make_shared&lt;std::string&gt;(boost::algorithm::join(split_name, delimiter));</div>
+<div class="line"><a id="l00634" name="l00634"></a><span class="lineno">  634</span>                }</div>
+<div class="line"><a id="l00635" name="l00635"></a><span class="lineno">  635</span>            }</div>
+<div class="line"><a id="l00636" name="l00636"></a><span class="lineno">  636</span> </div>
+<div class="line"><a id="l00645" name="l00645"></a><span class="lineno">  645</span>            <span class="keyword">template</span> &lt;<span class="keyword">typename</span> T&gt;</div>
+<div class="line"><a id="l00646" name="l00646"></a><span class="lineno">  646</span>            <span class="keywordtype">void</span> set_value(<span class="keyword">const</span> std::string &amp;name, T *src) {</div>
+<div class="line"><a id="l00647" name="l00647"></a><span class="lineno">  647</span>                <span class="comment">// Because all BMI arrays are flattened, we can just use the size/length in the buffer info</span></div>
+<div class="line"><a id="l00648" name="l00648"></a><span class="lineno">  648</span>                <span class="keywordtype">int</span> length = GetVarNbytes(name) / GetVarItemsize(name);</div>
+<div class="line"><a id="l00649" name="l00649"></a><span class="lineno">  649</span>                py::array_t&lt;T&gt; src_array(py::buffer_info(src, length));</div>
+<div class="line"><a id="l00650" name="l00650"></a><span class="lineno">  650</span>                bmi_model-&gt;attr(<span class="stringliteral">&quot;set_value&quot;</span>)(name, src_array);</div>
+<div class="line"><a id="l00651" name="l00651"></a><span class="lineno">  651</span>            }</div>
+<div class="line"><a id="l00652" name="l00652"></a><span class="lineno">  652</span> </div>
+<div class="line"><a id="l00653" name="l00653"></a><span class="lineno">  653</span>            <span class="comment">// For unit testing</span></div>
+<div class="line"><a id="l00654" name="l00654"></a><span class="lineno">  654</span>            <span class="keyword">friend</span> class ::Bmi_Py_Adapter_Test;</div>
+<div class="line"><a id="l00655" name="l00655"></a><span class="lineno">  655</span> </div>
+<div class="line"><a id="l00656" name="l00656"></a><span class="lineno">  656</span>        <span class="keyword">protected</span>:</div>
+<div class="line"><a id="l00658" name="l00658"></a><span class="lineno">  658</span>            std::shared_ptr&lt;py::object&gt; bmi_model = <span class="keyword">nullptr</span>;</div>
+<div class="line"><a id="l00659" name="l00659"></a><span class="lineno">  659</span> </div>
+<div class="line"><a id="l00660" name="l00660"></a><span class="lineno">  660</span>        };</div>
 <div class="line"><a id="l00661" name="l00661"></a><span class="lineno">  661</span> </div>
-<div class="line"><a id="l00662" name="l00662"></a><span class="lineno">  662</span>        <span class="keyword">protected</span>:</div>
-<div class="line"><a id="l00664" name="l00664"></a><span class="lineno">  664</span>            std::shared_ptr&lt;py::object&gt; bmi_model = <span class="keyword">nullptr</span>;</div>
-<div class="line"><a id="l00665" name="l00665"></a><span class="lineno">  665</span> </div>
-<div class="line"><a id="l00666" name="l00666"></a><span class="lineno">  666</span>        };</div>
-<div class="line"><a id="l00667" name="l00667"></a><span class="lineno">  667</span> </div>
-<div class="line"><a id="l00668" name="l00668"></a><span class="lineno">  668</span>    }</div>
-<div class="line"><a id="l00669" name="l00669"></a><span class="lineno">  669</span>}</div>
-<div class="line"><a id="l00670" name="l00670"></a><span class="lineno">  670</span> </div>
-<div class="line"><a id="l00671" name="l00671"></a><span class="lineno">  671</span><span class="preprocessor">#endif </span><span class="comment">//NGEN_WITH_PYTHON</span></div>
-<div class="line"><a id="l00672" name="l00672"></a><span class="lineno">  672</span> </div>
-<div class="line"><a id="l00673" name="l00673"></a><span class="lineno">  673</span><span class="preprocessor">#endif </span><span class="comment">//NGEN_BMI_PY_ADAPTER_H</span></div>
+<div class="line"><a id="l00662" name="l00662"></a><span class="lineno">  662</span>    }</div>
+<div class="line"><a id="l00663" name="l00663"></a><span class="lineno">  663</span>}</div>
+<div class="line"><a id="l00664" name="l00664"></a><span class="lineno">  664</span> </div>
+<div class="line"><a id="l00665" name="l00665"></a><span class="lineno">  665</span><span class="preprocessor">#endif </span><span class="comment">//NGEN_WITH_PYTHON</span></div>
+<div class="line"><a id="l00666" name="l00666"></a><span class="lineno">  666</span> </div>
+<div class="line"><a id="l00667" name="l00667"></a><span class="lineno">  667</span><span class="preprocessor">#endif </span><span class="comment">//NGEN_BMI_PY_ADAPTER_H</span></div>
 <div class="ttc" id="anamespacemodels_1_1bmi_1_1protocols_html"><div class="ttname"><a href="namespacemodels_1_1bmi_1_1protocols.html">models::bmi::protocols</a></div><div class="ttdef"><b>Definition</b> deserialization.hpp:40</div></div>
 <div class="ttc" id="anamespacemodels_1_1bmi_html_a023e01b3fa0c71541bcc8e5f804b80ee"><div class="ttname"><a href="namespacemodels_1_1bmi.html#a023e01b3fa0c71541bcc8e5f804b80ee">models::bmi::GetValue</a></div><div class="ttdeci">std::vector&lt; T &gt; GetValue(Bmi_Adapter &amp;model, const std::string &amp;name)</div><div class="ttdoc">Copy values from a BMI model adapter and box them into a vector.</div><div class="ttdef"><b>Definition</b> bmi_utilities.hpp:191</div></div>
 <div class="ttc" id="anamespacemodels_1_1bmi_html_a0c2366c15ed4de750faf988535516581"><div class="ttname"><a href="namespacemodels_1_1bmi.html#a0c2366c15ed4de750faf988535516581">models::bmi::GetValuePtr</a></div><div class="ttdeci">T * GetValuePtr(Bmi_Adapter &amp;model, const std::string &amp;name)</div><div class="ttdoc">Get a pointer to a model variable's own storage, addressed as.</div><div class="ttdef"><b>Definition</b> bmi_utilities.hpp:170</div></div>
@@ -593,7 +587,7 @@ $(function(){initNavTree('_bmi___py___adapter_8hpp_source.html',''); initResizab
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li><li class="navelem"><a class="el" href="dir_7688c87f5c9cad4c135b176d94e89e38.html">bmi</a></li><li class="navelem"><b>Bmi_Py_Adapter.hpp</b></li>
-    <li class="footer">Generated on Wed Dec 9 2026 20:27:18 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Thu Dec 10 2026 18:47:57 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

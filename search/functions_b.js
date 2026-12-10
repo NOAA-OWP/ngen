@@ -13,5 +13,8 @@ var searchData=
   ['link_5ffeatures_5ffrom_5fproperty_10',['link_features_from_property',['../classgeojson_1_1_feature_collection.html#a2960e30ca88a0095edea39e4681d56f8',1,'geojson::FeatureCollection']]],
   ['list_11',['List',['../structgeojson_1_1_list.html#a42c12fa9ad6bb881589e5acb3319fe4e',1,'geojson::List']]],
   ['load_5fat_12',['load_at',['../classngen_1_1serialization_1_1_file_backend_1_1_reader.html#ad817c6260f9766e51b90c73b93d033e0',1,'ngen::serialization::FileBackend::Reader']]],
-  ['load_5flittle_5fu8_13',['load_little_u8',['../namespacemodels_1_1bmi_1_1protocols_1_1serialization_1_1byte__io.html#a8749e6c1e63f808083a5eb6807674116',1,'models::bmi::protocols::serialization::byte_io']]]
+  ['load_5flittle_5fu8_13',['load_little_u8',['../namespacemodels_1_1bmi_1_1protocols_1_1serialization_1_1byte__io.html#a8749e6c1e63f808083a5eb6807674116',1,'models::bmi::protocols::serialization::byte_io']]],
+  ['log_14',['Log',['../class_logger.html#a3a93d4639972ef35cf8132d326582d28',1,'Logger::Log(const std::string &amp;message, LogLevel messageLevel=LogLevel::INFO)'],['../class_logger.html#ad9f6d22f9704603386f6d12856263f77',1,'Logger::Log(LogLevel messageLevel, const std::string &amp;message)'],['../class_logger.html#a66f7fff2c7f971a9c88ca493ead7ce7c',1,'Logger::Log(LogLevel messageLevel, const char *format,...)']]],
+  ['log_5ffatal_5fexception_15',['log_fatal_exception',['../namespaceanonymous__namespace_02_n_gen_8cpp_03.html#aa5d90802e1fef8479f55c6d61945e7f7',1,'anonymous_namespace{NGen.cpp}']]],
+  ['logger_16',['Logger',['../class_logger.html#ac45b6ef7069b222c094da3724d1aa8fb',1,'Logger']]]
 ];

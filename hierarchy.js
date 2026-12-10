@@ -77,6 +77,7 @@ var hierarchy =
     [ "HY_HydroNexus", "class_h_y___hydro_nexus.html", [
       [ "HY_PointHydroNexus", "class_h_y___point_hydro_nexus.html", null ]
     ] ],
+    [ "Logger", "class_logger.html", null ],
     [ "models::bmi::protocols::anonymous_namespace{serialization.cpp}::ScopedCapture", "classmodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02serialization_8cpp_03_1_1_scoped_capture.html", null ],
     [ "models::bmi::protocols::Context", "structmodels_1_1bmi_1_1protocols_1_1_context.html", null ],
     [ "models::bmi::protocols::NgenBmiProtocol", "classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html", [
@@ -141,6 +142,7 @@ var hierarchy =
     [ "ngen::srs::epsg", "structngen_1_1srs_1_1epsg.html", null ],
     [ "ngen::traits::bool_pack<... >", "structngen_1_1traits_1_1bool__pack.html", null ],
     [ "ngen::traits::type_list< Ts >", "structngen_1_1traits_1_1type__list.html", null ],
+    [ "NgenArgs", "struct_ngen_args.html", null ],
     [ "NgenSimulation", "class_ngen_simulation.html", null ],
     [ "nonstd::detail::in_place_index_tag< K >", "structnonstd_1_1detail_1_1in__place__index__tag.html", null ],
     [ "nonstd::detail::in_place_type_tag< T >", "structnonstd_1_1detail_1_1in__place__type__tag.html", null ],

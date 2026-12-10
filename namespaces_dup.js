@@ -10,6 +10,10 @@ var namespaces_dup =
     [ "anonymous_namespace{GeoPackageReader.cpp}", "namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html", [
       [ "quote_identifier", "namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html#a1919d768129bf8da4670aa5c81e7a94b", null ]
     ] ],
+    [ "anonymous_namespace{NGen.cpp}", "namespaceanonymous__namespace_02_n_gen_8cpp_03.html", [
+      [ "log_fatal_exception", "namespaceanonymous__namespace_02_n_gen_8cpp_03.html#aa5d90802e1fef8479f55c6d61945e7f7", null ],
+      [ "terminate_run", "namespaceanonymous__namespace_02_n_gen_8cpp_03.html#ab155d40a82f40542d875186382f5a0e3", null ]
+    ] ],
     [ "bmi", "namespacebmi.html", "namespacebmi" ],
     [ "data_access", "namespacedata__access.html", "namespacedata__access" ],
     [ "external", "namespaceexternal.html", "namespaceexternal" ],

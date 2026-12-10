@@ -11,7 +11,7 @@ var searchData=
   ['next_5ftime_5fstep_5findex_8',['next_time_step_index',['../classrealization_1_1_bmi___module___formulation.html#a6bc0ba27e103c821f269a1f56dc906a5',1,'realization::Bmi_Module_Formulation::next_time_step_index'],['../classrealization_1_1_bmi___multi___formulation.html#a196e75e8ddd4a4a4dcde69ef6afe76b4',1,'realization::Bmi_Multi_Formulation::next_time_step_index']]],
   ['nexus_9',['nexus',['../structrealization_1_1config_1_1_output.html#aab88d0d406e1e542451a9362e3ce3d71',1,'realization::config::Output::nexus'],['../namespacehy__features_1_1identifiers.html#ab5df6247e598cd1aca30116b3aa9dbd3',1,'hy_features::identifiers::nexus']]],
   ['nexus_5fcollection_10',['nexus_collection',['../class_multi_layer_parser_test.html#ad50a645c562bdf330f0fb3060f68cabb',1,'MultiLayerParserTest']]],
-  ['nexus_5fdata_5fpath_11',['nexus_data_path',['../class_multi_layer_parser_test.html#a8ee6190260a9e8fe19abb7feef65e57d',1,'MultiLayerParserTest']]],
+  ['nexus_5fdata_5fpath_11',['nexus_data_path',['../struct_ngen_args.html#a5a32e81f7ab823b9a62d220d2d7ef5d2',1,'NgenArgs::nexus_data_path'],['../class_multi_layer_parser_test.html#a8ee6190260a9e8fe19abb7feef65e57d',1,'MultiLayerParserTest::nexus_data_path']]],
   ['nexus_5fdownstream_5fflows_5f_12',['nexus_downstream_flows_',['../class_ngen_simulation.html#a92db5bb0d32bf8ca3e65fb50c1203283',1,'NgenSimulation']]],
   ['nexus_5fid_13',['nexus_id',['../structngen_1_1partitioning_1_1details_1_1_catchment_nexus_link.html#a0c882135f254931e07509de18b4ac7b4',1,'ngen::partitioning::details::CatchmentNexusLink']]],
   ['nexus_5fid_5fcolumn_14',['NEXUS_ID_COLUMN',['../namespacengen_1_1hydrofabric.html#a25e99cb4aa9cc64e9f0b3e4d2af016ee',1,'ngen::hydrofabric']]],
@@ -22,11 +22,12 @@ var searchData=
   ['nexus_5foutputs_5fmgr_19',['nexus_outputs_mgr',['../classngen_1_1_surface_layer.html#a2a9db2399700b8dcb7c3f22ccffcca13',1,'ngen::SurfaceLayer']]],
   ['nexus_5fpath_5f_20',['nexus_path_',['../classngen_1_1hydrofabric_1_1_geo_j_s_o_n_hydrofabric_reader.html#aae74f976b37dfc52ef902424064a2c21',1,'ngen::hydrofabric::GeoJSONHydrofabricReader']]],
   ['nexus_5freader_5f_21',['nexus_reader_',['../classngen_1_1hydrofabric_1_1_geo_package_hydrofabric_reader.html#a0c32f8740f1df117b751ac96bf9f6181',1,'ngen::hydrofabric::GeoPackageHydrofabricReader']]],
-  ['nexus_5ftoid_5fcolumn_22',['NEXUS_TOID_COLUMN',['../namespacengen_1_1hydrofabric.html#ac54ab2dee199b413915a3b219ef03ae4',1,'ngen::hydrofabric']]],
-  ['nexuses_23',['nexuses',['../classngen_1_1_surface_layer.html#abc560367ec28489a1fc886905242fa09',1,'ngen::SurfaceLayer::nexuses'],['../class_network___test.html#ae789eeaf0218215360e2c2b7f3f60d8d',1,'Network_Test::nexuses']]],
-  ['nooutletreservoir_24',['NoOutletReservoir',['../class_reservoir_kernel_test.html#a7c15ea06536a086b52fe2556832885f0',1,'ReservoirKernelTest::NoOutletReservoir'],['../class_reservoir_timeless_kernel_test.html#af4bafdd80667fac7872bbe8481619ebb',1,'ReservoirTimelessKernelTest::NoOutletReservoir']]],
-  ['nooutletreservoir2_25',['NoOutletReservoir2',['../class_reservoir_kernel_test.html#a2388e5a52b338a7a655d4855b4fc84e7',1,'ReservoirKernelTest::NoOutletReservoir2'],['../class_reservoir_timeless_kernel_test.html#af20b4030e198fe3a8a66a30bac9b7ee3',1,'ReservoirTimelessKernelTest::NoOutletReservoir2']]],
-  ['nooutletreservoir3_26',['NoOutletReservoir3',['../class_reservoir_kernel_test.html#a8940d7294c4e15d00b6776719c8db958',1,'ReservoirKernelTest::NoOutletReservoir3'],['../class_reservoir_timeless_kernel_test.html#a9991d3dad1be1cc5067c574df69eb38a',1,'ReservoirTimelessKernelTest::NoOutletReservoir3']]],
-  ['num_5fitems_27',['num_items',['../classrealization_1_1_bmi___var___details.html#aee65f76a3b02cb0c9958f841b7bbf86a',1,'realization::Bmi_Var_Details']]],
-  ['number_5fof_5fdownstream_5fcatchments_28',['number_of_downstream_catchments',['../class_h_y___hydro_nexus.html#a849ee7fd94b2fd0d32a7fc7734bc3234',1,'HY_HydroNexus']]]
+  ['nexus_5fsubset_5fids_22',['nexus_subset_ids',['../struct_ngen_args.html#a7f1b5c0e99518e5bb08121fff1db7d88',1,'NgenArgs']]],
+  ['nexus_5ftoid_5fcolumn_23',['NEXUS_TOID_COLUMN',['../namespacengen_1_1hydrofabric.html#ac54ab2dee199b413915a3b219ef03ae4',1,'ngen::hydrofabric']]],
+  ['nexuses_24',['nexuses',['../classngen_1_1_surface_layer.html#abc560367ec28489a1fc886905242fa09',1,'ngen::SurfaceLayer::nexuses'],['../class_network___test.html#ae789eeaf0218215360e2c2b7f3f60d8d',1,'Network_Test::nexuses']]],
+  ['nooutletreservoir_25',['NoOutletReservoir',['../class_reservoir_kernel_test.html#a7c15ea06536a086b52fe2556832885f0',1,'ReservoirKernelTest::NoOutletReservoir'],['../class_reservoir_timeless_kernel_test.html#af4bafdd80667fac7872bbe8481619ebb',1,'ReservoirTimelessKernelTest::NoOutletReservoir']]],
+  ['nooutletreservoir2_26',['NoOutletReservoir2',['../class_reservoir_kernel_test.html#a2388e5a52b338a7a655d4855b4fc84e7',1,'ReservoirKernelTest::NoOutletReservoir2'],['../class_reservoir_timeless_kernel_test.html#af20b4030e198fe3a8a66a30bac9b7ee3',1,'ReservoirTimelessKernelTest::NoOutletReservoir2']]],
+  ['nooutletreservoir3_27',['NoOutletReservoir3',['../class_reservoir_kernel_test.html#a8940d7294c4e15d00b6776719c8db958',1,'ReservoirKernelTest::NoOutletReservoir3'],['../class_reservoir_timeless_kernel_test.html#a9991d3dad1be1cc5067c574df69eb38a',1,'ReservoirTimelessKernelTest::NoOutletReservoir3']]],
+  ['num_5fitems_28',['num_items',['../classrealization_1_1_bmi___var___details.html#aee65f76a3b02cb0c9958f841b7bbf86a',1,'realization::Bmi_Var_Details']]],
+  ['number_5fof_5fdownstream_5fcatchments_29',['number_of_downstream_catchments',['../class_h_y___hydro_nexus.html#a849ee7fd94b2fd0d32a7fc7734bc3234',1,'HY_HydroNexus']]]
 ];

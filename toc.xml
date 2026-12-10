@@ -506,6 +506,10 @@
       <topic label="anonymous_namespace{GeoPackageReader.cpp}" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html">
         <topic label="quote_identifier" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html#a1919d768129bf8da4670aa5c81e7a94b"/>
       </topic>
+      <topic label="anonymous_namespace{NGen.cpp}" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html">
+        <topic label="log_fatal_exception" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html#aa5d90802e1fef8479f55c6d61945e7f7"/>
+        <topic label="terminate_run" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html#ab155d40a82f40542d875186382f5a0e3"/>
+      </topic>
       <topic label="bmi" href="namespacebmi.html">
         <topic label="Bmi" href="classbmi_1_1_bmi.html">
           <topic label="~Bmi" href="classbmi_1_1_bmi.html#a00f64e1b8841c7a259de3aa8713597db"/>
@@ -6622,6 +6626,17 @@
         <topic label="SetUp" href="class_j_s_o_n_property___test.html#af4eecd265efb937f1c9cae81dfc4888b"/>
         <topic label="TearDown" href="class_j_s_o_n_property___test.html#a78759a99b0aa69f5157b5a5c4cf8bef7"/>
       </topic>
+      <topic label="Logger" href="class_logger.html">
+        <topic label="Logger" href="class_logger.html#ac45b6ef7069b222c094da3724d1aa8fb"/>
+        <topic label="GetLogger" href="class_logger.html#ae85cfbef8b7e6940475a5012fa1935c6"/>
+        <topic label="GetLogLevel" href="class_logger.html#ae1c472af3c5d4a8d6eef7806523259bd"/>
+        <topic label="IsLoggingEnabled" href="class_logger.html#a292777f74fd0db4cad549cd4ba4e6e13"/>
+        <topic label="Log" href="class_logger.html#a3a93d4639972ef35cf8132d326582d28"/>
+        <topic label="Log" href="class_logger.html#a66f7fff2c7f971a9c88ca493ead7ce7c"/>
+        <topic label="Log" href="class_logger.html#ad9f6d22f9704603386f6d12856263f77"/>
+        <topic label="SetLogLevel" href="class_logger.html#abf0333b112a3b9ff809c9501a387d778"/>
+        <topic label="logLevel" href="class_logger.html#a1768be0e98dbdea7840316f055b0fd77"/>
+      </topic>
       <topic label="MultiLayerParserTest" href="class_multi_layer_parser_test.html">
         <topic label="MultiLayerParserTest" href="class_multi_layer_parser_test.html#a3136aa6cef67001890fb06d043de65c3"/>
         <topic label="~MultiLayerParserTest" href="class_multi_layer_parser_test.html#a87c8ead1d2ffe2a0e2dde4eb4a03df96"/>
@@ -6678,6 +6693,14 @@
         <topic label="abridged_json_file" href="class_nexus___test.html#a0c2bd32e3eeb598c2b82455fcb4ab35b"/>
         <topic label="complete_json_file" href="class_nexus___test.html#a141e0165625e2647bbe2af0a005ac59a"/>
         <topic label="id_map_json_file" href="class_nexus___test.html#a70dffa3db4d3de7aa35fd42e7f15164c"/>
+      </topic>
+      <topic label="NgenArgs" href="struct_ngen_args.html">
+        <topic label="catchment_data_path" href="struct_ngen_args.html#ae5c3e7fdd85e26996c62fc98bcfed645"/>
+        <topic label="catchment_subset_ids" href="struct_ngen_args.html#a552a6fcdaa5351bcf40fb72d0f081ca6"/>
+        <topic label="nexus_data_path" href="struct_ngen_args.html#a5a32e81f7ab823b9a62d220d2d7ef5d2"/>
+        <topic label="nexus_subset_ids" href="struct_ngen_args.html#a7f1b5c0e99518e5bb08121fff1db7d88"/>
+        <topic label="partition_path" href="struct_ngen_args.html#aa845c7615e92cb5ca6f6cc35301e16eb"/>
+        <topic label="realization_config_path" href="struct_ngen_args.html#a2ab66085be041e34fc0a58d660e0a91f"/>
       </topic>
       <topic label="NgenSimulation" href="class_ngen_simulation.html">
         <topic label="NgenSimulation" href="class_ngen_simulation.html#a8cf729ebc31f210e9889a16f1e600f29"/>
@@ -6995,6 +7018,7 @@
       <topic label="HY_HydroNexus" href="class_h_y___hydro_nexus.html">
         <topic label="HY_PointHydroNexus" href="class_h_y___point_hydro_nexus.html"/>
       </topic>
+      <topic label="Logger" href="class_logger.html"/>
       <topic label="models::bmi::protocols::anonymous_namespace{serialization.cpp}::ScopedCapture" href="classmodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02serialization_8cpp_03_1_1_scoped_capture.html"/>
       <topic label="models::bmi::protocols::Context" href="structmodels_1_1bmi_1_1protocols_1_1_context.html"/>
       <topic label="models::bmi::protocols::NgenBmiProtocol" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html">
@@ -7059,6 +7083,7 @@
       <topic label="ngen::srs::epsg" href="structngen_1_1srs_1_1epsg.html"/>
       <topic label="ngen::traits::bool_pack&lt;... &gt;" href="structngen_1_1traits_1_1bool__pack.html"/>
       <topic label="ngen::traits::type_list&lt; Ts &gt;" href="structngen_1_1traits_1_1type__list.html"/>
+      <topic label="NgenArgs" href="struct_ngen_args.html"/>
       <topic label="NgenSimulation" href="class_ngen_simulation.html"/>
       <topic label="nonstd::detail::in_place_index_tag&lt; K &gt;" href="structnonstd_1_1detail_1_1in__place__index__tag.html"/>
       <topic label="nonstd::detail::in_place_type_tag&lt; T &gt;" href="structnonstd_1_1detail_1_1in__place__type__tag.html"/>
