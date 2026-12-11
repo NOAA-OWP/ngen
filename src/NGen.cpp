@@ -416,19 +416,42 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     //validate dendritic connections
     features.validate_dendritic();
 
+    /**
+     * Read the output configuration from the configuration file: its "output" block, or else the
+     * deprecated top-level keys it replaces
+     */
+    const realization::config::Output output_config = realization::config::Output::from_realization(realization_config);
+#if !NGEN_QUIET
+    if (output_config.from_legacy_keys) {
+        std::cerr << "WARNING: top-level 'output_root', 'disable_catchment_output', and "
+                     "'per_formulation_nexus_files' keys are deprecated; prefer an 'output' "
+                     "config block (output.root / output.catchment / output.nexus)." << std::endl;
+    }
+#endif
+    if (output_config.nexus.format == realization::config::OutputFormat::netcdf) {
+#if !NGEN_WITH_NETCDF
+        throw std::runtime_error("ERROR: nexus output format 'netcdf' requested, but NGEN was built without NetCDF support.");
+#endif
+        // For now at least, this isn't allowed
+        if (realization_config.get_child_optional("catchments")) {
+            throw std::runtime_error("ERROR: Individual catchment formulation configs are not allowed when using "
+                                     "per-formulation nexus files.");
+        }
+    }
+
     // Build the catchment output manager now that the features (and their formulations) exist: gather
     // every catchment's output columns, then construct the manager with the full set up front. 
     // Under MPI each rank's files go in a rank_<N>/ subdirectory when the domain requests it,
     // or always for per_formulation (so ranks never share a file) -- resolved once into the root here.
     std::shared_ptr<utils::CatchmentOutputsMgr> catchment_outputs_mgr;
     std::shared_ptr<utils::CatchmentOutputsMgr> domain_outputs_mgr;
-    const auto& catchment_output = manager->get_output_config().catchment;
+    const auto& catchment_output = output_config.catchment;
     if (catchment_output.enable) {
         std::vector<utils::FeatureDescriptor> descriptors;
         for (const auto& id : features.catchments()) {
             descriptors.emplace_back(id, manager->get_formulation(id)->get_output_fields());
         }
-        realization::config::Output cat_config = manager->get_output_config();
+        realization::config::Output cat_config = output_config;
         cat_config.root = realization::config::rank_output_root(
             cat_config.root, cat_config.catchment, mpi_rank, mpi_num_procs);
         catchment_outputs_mgr = realization::config::make_catchment_output_mgr(
@@ -451,7 +474,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         }
         if (!descriptors.empty()) {
             domain_outputs_mgr = realization::config::make_catchment_output_mgr(
-                manager->get_output_config(), std::move(descriptors));
+                output_config, std::move(descriptors));
         }
     }
 
@@ -481,7 +504,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 #endif // NGEN_WITH_ROUTING
 
     std::shared_ptr<utils::NexusOutputsMgr> nexus_outputs_mgr;
-    const auto& nexus_output = manager->get_output_config().nexus;
+    const auto& nexus_output = output_config.nexus;
     // Routing consumes nexus output, so a routing run with nexus output disabled cannot work.
     if (routing_config_path && !nexus_output.enable) {
         throw std::runtime_error(
@@ -511,7 +534,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         MPI_Bcast(&total_nexus_count, 1, MPI_INT, mpi_num_procs - 1, MPI_COMM_WORLD);
 
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
+        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, output_config.root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
         #endif // NGEN_WITH_NETCDF
@@ -522,7 +545,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         #else // NGEN_WITH_MPI
 
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps);
+        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, output_config.root, timesteps);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
         #endif // NGEN_WITH_NETCDF
@@ -534,7 +557,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         // rank's files go in a rank_<N>/ subdirectory to cut filesystem contention from many ranks
         // sharing a directory. Resolved once into the root here (same helper as catchment output).
         const std::string nexus_root = realization::config::rank_output_root(
-            manager->get_output_config().root, nexus_output, mpi_rank, mpi_num_procs);
+            output_config.root, nexus_output, mpi_rank, mpi_num_procs);
         nexus_outputs_mgr = std::make_shared<utils::PerNexusCsvOutputMgr>(nexus_ids, nexus_root);
     }
     // else: nexus output disabled -- nexus_outputs_mgr stays null.
