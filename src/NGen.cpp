@@ -580,7 +580,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     for (long i = 0; i < keys.size(); ++i) {
         auto& desc = layer_meta_data.get_layer(keys[i]);
-        std::vector<std::string> cat_ids;
 
         // make a new simulation time object with the layer's own time step as its output interval
         double time_step = UnitsHelper::get_converted_value(desc.time_step_units, desc.time_step, "s");
@@ -592,19 +591,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                 std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features, 0, formulation,
                                                     domain_outputs_mgr);
         } else {
-            for (std::string id : features.catchments(keys[i])) {
-                cat_ids.push_back(id);
-            }
-            // Sort catchments by their destination nexus, so that
-            // they're grouped when updating their downstream
-            // contributions
-            std::ranges::sort(cat_ids, {},
-                              [&features](auto const& cat)
-                              { return features.destination_nexuses(cat).at(0); } );
             if (keys[i] != 0) {
                 layers[i] = std::make_shared<ngen::Layer>(
                     desc,
-                    cat_ids,
                     layer_sim_time,
                     features,
                     0,
@@ -613,7 +602,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
             } else {
                 layers[i] = std::make_shared<ngen::SurfaceLayer>(
                     desc,
-                    cat_ids,
                     layer_sim_time,
                     features,
                     0,
