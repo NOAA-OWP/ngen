@@ -68,15 +68,21 @@ NgenDeserializationProtocol::NgenDeserializationProtocol()
 NgenDeserializationProtocol::~NgenDeserializationProtocol() = default;
 
 auto NgenDeserializationProtocol::run(const ModelPtr& model, const Context& ctx) const
-    -> expected<void, ProtocolError> {
+    -> expected<RunStatus, ProtocolError> {
     if (model == nullptr) {
         return make_unexpected<ProtocolError>(ProtocolError(
             Error::UNITIALIZED_MODEL,
             "Cannot run deserialization protocol with null model."
         ));
     }
-    if (!check || !supported) {
-        return {};
+    // Configuration first: `supported` is only decided once a configuration got far enough
+    // to ask the model, so an unconfigured protocol has not found the model wanting -- it was
+    // never asked.
+    if (!check) {
+        return RunStatus::disabled;
+    }
+    if (!supported) {
+        return RunStatus::not_supported;
     }
 
     try {
@@ -139,7 +145,7 @@ auto NgenDeserializationProtocol::run(const ModelPtr& model, const Context& ctx)
         );
     }
 
-    return {};
+    return RunStatus::finished;
 }
 
 auto NgenDeserializationProtocol::check_support(const ModelPtr& model)
