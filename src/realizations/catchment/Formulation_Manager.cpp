@@ -27,10 +27,6 @@ Formulation_Manager::Formulation_Manager(boost::property_tree::ptree loaded_tree
 
 void Formulation_Manager::read(simulation_time_params &simulation_time_config,
                                geojson::GeoJSON fabric) {
-    //TODO seperate the parsing of configuration options like time
-    //and routing and other non feature specific tasks from this main function
-    //which has to iterate the entire hydrofabric.
-
     auto possible_global_config = tree.get_child_optional("global");
 
     if (possible_global_config) {
