@@ -60,16 +60,6 @@ namespace realization {
             std::map<std::string, std::shared_ptr<Formulation>>::const_iterator end() const;
 
             /**
-             * @return Whether or not using routing
-             */
-            bool get_using_routing();
-
-            /**
-             * @return routing t_route_config_file_with_path
-             */
-            std::string get_t_route_config_file_with_path();
-
-            /**
              * Release any resources that should not be held as the run is shutting down
              *
              * In particular, this should be called before MPI_Finalize()
@@ -134,10 +124,6 @@ namespace realization {
 
             //Store global layer formulation pointers
             std::map<int, std::shared_ptr<Formulation> > domain_formulations;
-
-            std::shared_ptr<routing_params> routing_config;
-
-            bool using_routing = false;
 
             realization::config::Output output_config;
 

@@ -35,10 +35,6 @@
 #include "python/InterpreterUtil.hpp"
 #endif // NGEN_WITH_PYTHON
 #include "utilities/Logger.hpp"
-    
-#if NGEN_WITH_ROUTING
-#include "routing/Routing_Py_Adapter.hpp"
-#endif // NGEN_WITH_ROUTING
 
 #if NGEN_WITH_MPI
 
@@ -459,6 +455,21 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         }
     }
 
+    /**
+     * Read routing configurations from configuration file
+     */
+    std::optional<std::string> routing_config_path;
+    if (auto possible_routing_configs = realization_config.get_child_optional("routing")) {
+        //Since it is possible to build NGEN without routing support, if we see it in the config
+        //but it isn't enabled in the build, we should at least put up a warning
+#if NGEN_WITH_ROUTING
+        routing_config_path = realization::config::Routing(*possible_routing_configs).params->t_route_config_file_with_path;
+#else
+        std::cerr<<"WARNING: The configuration file contains routing configuration"
+                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
+#endif //NGEN_WITH_ROUTING
+    }
+
     // T-ROUTE data storage
     std::unordered_map<std::string, int> nexus_indexes;
 #if NGEN_WITH_ROUTING
@@ -472,7 +483,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     std::shared_ptr<utils::NexusOutputsMgr> nexus_outputs_mgr;
     const auto& nexus_output = manager->get_output_config().nexus;
     // Routing consumes nexus output, so a routing run with nexus output disabled cannot work.
-    if (manager->get_using_routing() && !nexus_output.enable) {
+    if (routing_config_path && !nexus_output.enable) {
         throw std::runtime_error(
             "Routing is enabled but nexus output is disabled (output.nexus.enable = false); "
             "the routing run has no nexus output to consume.");
@@ -647,12 +658,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     MPI_Barrier(MPI_COMM_WORLD);
 #endif
 
-    if (manager->get_using_routing()) {
-        std::string t_route_config_file_with_path = manager->get_t_route_config_file_with_path();
+    if (routing_config_path) {
 #if NGEN_WITH_ROUTING_TROUTE_BMI
-        simulation->run_routing_bmi(t_route_config_file_with_path);
+        simulation->run_routing_bmi(*routing_config_path);
 #else
-        simulation->run_routing(t_route_config_file_with_path);
+        simulation->run_routing(*routing_config_path);
 #endif // NGEN_WITH_ROUTING_TROUTE_BMI
     }
 
