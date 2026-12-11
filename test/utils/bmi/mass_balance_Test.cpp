@@ -35,6 +35,7 @@ using ::testing::MatchesRegex;
 using models::bmi::protocols::INPUT_MASS_NAME;
 using models::bmi::protocols::LEAKED_MASS_NAME;
 using models::bmi::protocols::NgenBmiProtocols;
+using models::bmi::protocols::RunStatus;
 using models::bmi::protocols::OUTPUT_MASS_NAME;
 using models::bmi::protocols::ProtocolError;
 using models::bmi::protocols::STORED_MASS_NAME;
@@ -174,6 +175,21 @@ TEST_F(Bmi_Mass_Balance_Test, default_construct) {
     EXPECT_EQ(result.error().error_code(), models::bmi::protocols::Error::UNITIALIZED_MODEL);
     std::string output = testing::internal::GetCapturedStderr();
     EXPECT_THAT(output, MatchesRegex("Error\\(Uninitialized Model\\).*\n"));
+}
+
+/**
+ * An unconfigured protocol reports that it did not run, rather than an indistinguishable
+ * success. `supported` is only decided once a configuration got far enough to ask the model,
+ * so this must not read as the model having been found wanting.
+ */
+TEST_F(Bmi_Mass_Balance_Test, unconfigured_reports_disabled) {
+    auto context = make_context(0, 2, time, model_name);
+    geojson::PropertyMap nothing;
+    auto protocols = NgenBmiProtocols(model, nothing);
+    auto result = protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, context);
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, RunStatus::disabled)
+        << "an unconfigured protocol reported that it ran, or that the model lacks it";
 }
 
 TEST_F(Bmi_Mass_Balance_Test, check) {

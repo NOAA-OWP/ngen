@@ -40,6 +40,7 @@ same path to cover the full feedback loop.
 
 using models::bmi::protocols::NgenBmiProtocols;
 using models::bmi::protocols::Protocol;
+using models::bmi::protocols::RunStatus;
 using models::bmi::protocols::ProtocolError;
 using models::bmi::protocols::SerializationRecord;
 using models::bmi::protocols::write_record;
@@ -197,7 +198,9 @@ TEST_F(Bmi_Deserialization_Test, unconfigured) {
     auto protocols = NgenBmiProtocols(model, properties);
     // No config -> protocol is silently disabled regardless of file state.
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
-    EXPECT_TRUE(result.has_value());
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, RunStatus::disabled)
+        << "an unconfigured protocol reported that it ran";
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 }
 
@@ -221,7 +224,9 @@ TEST_F(Bmi_Deserialization_Test, disabled) {
     double t_before, i1, i2, o1, o2;
     snapshot(t_before, i1, i2, o1, o2);
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
-    EXPECT_TRUE(result.has_value());
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, RunStatus::disabled)
+        << "a protocol turned off by its own configuration reported that it ran";
 
     // Disabled protocol must not have touched the model.
     double t_after;

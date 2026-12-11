@@ -113,7 +113,7 @@ class NgenDeserializationProtocol : public NgenBmiProtocol {
 
   private:
     auto run(const ModelPtr& model, const Context& ctx) const
-        -> expected<void, ProtocolError> override;
+        -> expected<RunStatus, ProtocolError> override;
     nsel_NODISCARD auto check_support(const ModelPtr& model)
         -> expected<void, ProtocolError> override;
 

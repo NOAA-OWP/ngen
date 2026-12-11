@@ -45,14 +45,17 @@ NgenMassBalance::NgenMassBalance()
 NgenMassBalance::~NgenMassBalance() = default;
 
 auto NgenMassBalance::run(const ModelPtr& model, const Context& ctx) const
-    -> expected<void, ProtocolError> {
+    -> expected<RunStatus, ProtocolError> {
     if (model == nullptr) {
         return make_unexpected<ProtocolError>(ProtocolError(
             Error::UNITIALIZED_MODEL,
             "Cannot run mass balance protocol with null model."
         ));
-    } else if (!check || !supported) {
-        return {};
+    } else if (!check) {
+        // if not checked, supported is always false, need it first
+        return RunStatus::disabled;
+    } else if (!supported) {
+        return RunStatus::not_supported;
     }
     bool check_step = false;
     // if frequency was set to -1 (or any negative), only check at the end
@@ -91,7 +94,7 @@ auto NgenMassBalance::run(const ModelPtr& model, const Context& ctx) const
             );
         }
     }
-    return {};
+    return RunStatus::finished;
 }
 
 auto NgenMassBalance::check_support(const ModelPtr& model) -> expected<void, ProtocolError> {
@@ -185,7 +188,7 @@ auto NgenMassBalance::initialize(const ModelPtr& model, const Properties& proper
     }
     if (check) {
         // Ensure the model is capable of mass balance using the protocol
-        return check_support(model).or_else(error_or_warning);
+        return check_support(model).or_else(error_or_warning<void>);
     }
     return {}; // important to return for the expected to be properly created!
 }

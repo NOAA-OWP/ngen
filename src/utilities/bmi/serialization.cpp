@@ -98,15 +98,19 @@ NgenSerializationProtocol::NgenSerializationProtocol()
 NgenSerializationProtocol::~NgenSerializationProtocol() = default;
 
 auto NgenSerializationProtocol::run(const ModelPtr& model, const Context& ctx) const
-    -> expected<void, ProtocolError> {
+    -> expected<RunStatus, ProtocolError> {
     if (model == nullptr) {
         return make_unexpected<ProtocolError>(ProtocolError(
             Error::UNITIALIZED_MODEL,
             "Cannot run serialization protocol with null model."
         ));
     }
-    if (!check || !supported) {
-        return {};
+    // if not checked, supported is always false, need it first
+    if (!check) {
+        return RunStatus::disabled;
+    }
+    if (!supported) {
+        return RunStatus::not_supported;
     }
 
     bool checkpoint_step = false;
@@ -120,7 +124,7 @@ auto NgenSerializationProtocol::run(const ModelPtr& model, const Context& ctx) c
         checkpoint_step = true;
     }
     if (!checkpoint_step) {
-        return {};
+        return RunStatus::finished;
     }
 
     int64_t size = 0;
@@ -187,7 +191,7 @@ auto NgenSerializationProtocol::run(const ModelPtr& model, const Context& ctx) c
                     << "; record stored with sentinel `simulation_timestamp` "
                     << "(restore-by-timestamp will not match). See `parse_timestamp` in "
                     << "record.hpp for accepted forms.";
-            (void)NgenBmiProtocol::error_or_warning(
+            (void)NgenBmiProtocol::error_or_warning<RunStatus>(
                 ProtocolError(Error::PROTOCOL_WARNING, warn_ss.str())
             );
         }
@@ -235,7 +239,7 @@ auto NgenSerializationProtocol::run(const ModelPtr& model, const Context& ctx) c
         );
     }
 
-    return {};
+    return RunStatus::finished;
 }
 
 auto NgenSerializationProtocol::check_support(const ModelPtr& model)

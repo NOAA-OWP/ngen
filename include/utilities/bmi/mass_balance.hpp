@@ -94,7 +94,7 @@ class NgenMassBalance : public NgenBmiProtocol {
      *         severity should be logged as warnings, but not cause the simulation to fail.
      */
     auto run(const ModelPtr& model, const Context& ctx) const
-        -> expected<void, ProtocolError> override;
+        -> expected<RunStatus, ProtocolError> override;
 
     /**
      * @brief Check if the mass balance protocol is supported by the model

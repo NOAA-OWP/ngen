@@ -14,6 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
+Version 0.4
+run() reports a RunStatus, so a caller can tell a protocol that did nothing from one that ran
+
 Version 0.3
 Remove "supported" member variable and added is_supported() method to protocol interface
 
@@ -45,6 +48,15 @@ enum class Error {
     INTEGRATION_ERROR,
     PROTOCOL_ERROR,
     PROTOCOL_WARNING
+};
+
+/**
+ * @brief Status of a non-failing protocol
+ */
+enum class RunStatus {
+    finished,       //!< the protocol ran and completed
+    disabled,       //!< the protocol wasn't configured or was turned off
+    not_supported   //!< the model does not implement the protocol
 };
 
 class ProtocolError : public std::exception {
@@ -128,13 +140,18 @@ class NgenBmiProtocol {
     /**
      * @brief Handle a ProtocolError by either throwing it or logging it as a warning
      *
+     * @tparam T The value type of the caller's own `expected`. Never materialized here, but
+     * it still has to match what the caller returns: one `expected<T, ProtocolError>` does
+     * not convert to another with a different T.
+     *
      * @param err The ProtocolError to handle
-     * @return expected<void, ProtocolError> Returns an empty expected if the error was logged as a
-     * warning, otherwise throws the ProtocolError.
+     * @return expected<T, ProtocolError> Always returns an unexpected ProtocolError, no T
+     * is ever materialized.
      *
      * @throws ProtocolError if the error is of type PROTOCOL_ERROR
      */
-    static auto error_or_warning(const ProtocolError& err) -> expected<void, ProtocolError> {
+    template <class T = void>
+    static auto error_or_warning(const ProtocolError& err) -> expected<T, ProtocolError> {
         // Log warnings, but throw errors
         switch (err.error_code()) {
         case Error::PROTOCOL_ERROR:
@@ -164,12 +181,14 @@ class NgenBmiProtocol {
      * @param model A shared pointer to a Bmi_Adapter object which should be
      * initialized before being passed to this method.
      *
-     * @return expected<void, ProtocolError> May contain a ProtocolError if
-     *         the protocol fails for any reason.  Errors of ProtocolError::PROTOCOL_WARNING
-     *         severity should be logged as warnings, but not cause the simulation to fail.
+     * @return expected<RunStatus, ProtocolError> The @ref RunStatus indicating the state of 
+     *         the protocol run which isn't a failure. Errors are the unexpected
+     *         ProtocolError if the protocol fails for any reason. Errors of
+     *         ProtocolError::PROTOCOL_WARNING severity should be logged as warnings, but not
+     *         cause the simulation to fail.
      */
     nsel_NODISCARD virtual auto run(const ModelPtr& model, const Context& ctx) const
-        -> expected<void, ProtocolError> = 0;
+        -> expected<RunStatus, ProtocolError> = 0;
 
     /**
      * @brief Check if the BMI protocol is supported by the model
