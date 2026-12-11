@@ -52,9 +52,6 @@ namespace realization {
              */
             bool is_empty();
 
-            //! The parsed output configuration block.
-            const realization::config::Output& get_output_config() const;
-
             std::map<std::string, std::shared_ptr<Formulation>>::const_iterator begin() const;
 
             std::map<std::string, std::shared_ptr<Formulation>>::const_iterator end() const;
@@ -65,14 +62,6 @@ namespace realization {
              * In particular, this should be called before MPI_Finalize()
              */
             void finalize();
-
-            /**
-             * Parse the output configuration from the realization tree (preferring
-             * the "output" block, falling back to the deprecated top-level keys),
-             * warn on deprecated usage, and validate build support. Called once at
-             * construction so output accessors are valid before read().
-             */
-            void initialize_output_config();
 
             /**
              * @brief return the layer storage used for formulations
@@ -124,8 +113,6 @@ namespace realization {
 
             //Store global layer formulation pointers
             std::map<int, std::shared_ptr<Formulation> > domain_formulations;
-
-            realization::config::Output output_config;
 
             ngen::LayerDataStorage layer_storage;
 

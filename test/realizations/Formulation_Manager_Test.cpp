@@ -1750,7 +1750,6 @@ TEST_F(Formulation_Manager_Test, basic_reading_1) {
 
     ASSERT_TRUE(manager.contains("cat-52"));
     ASSERT_TRUE(manager.contains("cat-67"));
-    ASSERT_EQ(manager.get_output_config().root, "./");
 }
 
 TEST_F(Formulation_Manager_Test, basic_reading_2) {
@@ -1773,33 +1772,6 @@ TEST_F(Formulation_Manager_Test, basic_reading_2) {
 
     ASSERT_TRUE(manager.contains("cat-52"));
     ASSERT_TRUE(manager.contains("cat-67"));
-    ASSERT_EQ(manager.get_output_config().root, "./output_dir/");
-}
-
-namespace {
-    realization::Formulation_Manager manager_from_json(const std::string& json) {
-        boost::property_tree::ptree tree;
-        std::stringstream ss(json);
-        boost::property_tree::json_parser::read_json(ss, tree);
-        return realization::Formulation_Manager(tree);
-    }
-}
-
-// Output config parsing (grouping / enable / root / legacy keys) is covered by Output_Test, and
-// the factory's config->mode selection by CatchmentOutput_Test. What remains genuinely FM's is that
-// it parses the output config at construction and validates it against build support:
-
-// netcdf nexus output maps to per-formulation files when supported, and is
-// rejected at construction when NGEN was built without NetCDF.
-TEST_F(Formulation_Manager_Test, nexus_netcdf_format_respects_build_support)
-{
-    const std::string json = R"({ "output": { "nexus": { "format": "netcdf" } } })";
-#if NGEN_WITH_NETCDF
-    auto manager = manager_from_json(json);
-    EXPECT_EQ(manager.get_output_config().nexus.format, realization::config::OutputFormat::netcdf);
-#else
-    EXPECT_THROW(manager_from_json(json), std::runtime_error);
-#endif
 }
 
 // ---------------------------------------------------------------------------
@@ -1878,7 +1850,7 @@ TEST_F(Formulation_Manager_Test, aggregated_catchment_output_writes_single_file)
             registrations.emplace_back(id, manager->get_formulation(id)->get_output_fields());
         }
         auto mgr = realization::config::make_catchment_output_mgr(
-            manager->get_output_config(), std::move(registrations));
+            realization::config::Output::from_realization(cfg), std::move(registrations));
     } // streams flush/close on destruction
 
     const std::string agg_file = out_dir + "/cat_output.csv";
