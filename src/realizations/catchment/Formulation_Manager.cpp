@@ -101,24 +101,6 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
     //TODO use the set of layer providers as input for catchments to lookup from
 
     /**
-     * Read routing configurations from configuration file
-     */
-    auto possible_routing_configs = tree.get_child_optional("routing");
-
-    if (possible_routing_configs) {
-        //Since it is possible to build NGEN without routing support, if we see it in the config
-        //but it isn't enabled in the build, we should at least put up a warning
-    #if NGEN_WITH_ROUTING
-        this->routing_config = (config::Routing(*possible_routing_configs)).params;
-        using_routing = true;
-    #else
-        using_routing = false;
-        std::cerr<<"WARNING: Formulation Manager found routing configuration"
-                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
-    #endif //NGEN_WITH_ROUTING
-     }
-
-    /**
      * Read catchment configurations from configuration file
     */
     // With the global-config map populated and the hydrofabric
@@ -240,17 +222,6 @@ std::map<std::string, std::shared_ptr<Formulation>>::const_iterator Formulation_
 
 std::map<std::string, std::shared_ptr<Formulation>>::const_iterator Formulation_Manager::end() const {
     return this->formulations.cend();
-}
-
-bool Formulation_Manager::get_using_routing() {
-    return this->using_routing;
-}
-
-std::string Formulation_Manager::get_t_route_config_file_with_path() {
-    if(this->routing_config != nullptr)
-        return this->routing_config->t_route_config_file_with_path;
-    else
-        return "";
 }
 
 void Formulation_Manager::initialize_output_config() {
