@@ -624,7 +624,7 @@ namespace config { namespace multi {
          * @throw ConfigurationException if the configuration is refused, carrying every fault
          *        the parse found rather than only the first. @see realization::config::refuse
          */
-        void create_multi_formulation(geojson::PropertyMap properties, bool needs_param_validation);
+        void create_multi_formulation(const geojson::PropertyMap &properties, bool needs_param_validation);
 
         /**
          * Initialize a nested formulation from the given properties and update multi formulation metadata.

@@ -213,7 +213,7 @@ namespace realization {
 
             virtual const std::vector<std::string>& get_required_parameters() const = 0;
             geojson::PropertyMap interpret_parameters(boost::property_tree::ptree &config, geojson::PropertyMap *global = nullptr);
-            void validate_parameters(geojson::PropertyMap options);
+            void validate_parameters(const geojson::PropertyMap &options);
 
             //! See @ref get_locator.
             std::string locator;
