@@ -570,15 +570,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // get the keys for the existing layers
     std::vector<int>& keys = layer_meta_data.get_keys();
 
-    //FIXME refactor the layer building to avoid this mess
-    std::vector<double> time_steps;
-    for(int i = 0; i < keys.size(); ++i)
-    {
-        auto& m_data = layer_meta_data.get_layer(keys[i]);
-        double c_value = UnitsHelper::get_converted_value(m_data.time_step_units,m_data.time_step,"s");
-        time_steps.push_back(c_value);
-    }
-
     // now create the layer objects
 
     // first make sure that the layer are listed in decreasing order
@@ -591,8 +582,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         auto& desc = layer_meta_data.get_layer(keys[i]);
         std::vector<std::string> cat_ids;
 
-        // make a new simulation time object with a different output interval
-        Simulation_Time layer_sim_time(*sim_time, time_steps[i]);
+        // make a new simulation time object with the layer's own time step as its output interval
+        double time_step = UnitsHelper::get_converted_value(desc.time_step_units, desc.time_step, "s");
+        Simulation_Time layer_sim_time(*sim_time, time_step);
         if (manager->has_domain_formulation(keys[i])) {
             // create a domain wide layer
             auto formulation = manager->get_domain_formulation(keys[i]);
