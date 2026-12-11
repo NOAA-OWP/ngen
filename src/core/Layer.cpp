@@ -1,5 +1,6 @@
 #include <Layer.hpp>
 
+#include <algorithm>
 #include <optional>
 
 #include <boost/type_index.hpp>
@@ -7,6 +8,37 @@
 #include <CatchmentOutputsMgr.hpp>
 
 #include "HY_Features.hpp"
+
+namespace {
+    // The catchments of features in layer lyr, sorted by their destination nexus, so that they're
+    // grouped when updating their downstream contributions
+    std::vector<std::string> layer_catchments(hy_features::HY_Features& features, long lyr)
+    {
+        std::vector<std::string> cat_ids;
+        for (std::string id : features.catchments(lyr)) {
+            cat_ids.push_back(id);
+        }
+        std::ranges::sort(cat_ids, {},
+                          [&features](auto const& cat)
+                          { return features.destination_nexuses(cat).at(0); } );
+        return cat_ids;
+    }
+}
+
+ngen::Layer::Layer(
+        const LayerDescription& desc,
+        const Simulation_Time& s_t,
+        hy_features::HY_Features& f,
+        long idx,
+        std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr) :
+    description(desc),
+    processing_units(layer_catchments(f, desc.id)),
+    simulation_time(s_t),
+    features(f),
+    output_time_index(idx),
+    catchment_output_mgr(cat_output_mgr)
+{
+}
 
 // Out-of-line so the shared_ptr members are destroyed where their (possibly forward-declared) types
 // are complete.
