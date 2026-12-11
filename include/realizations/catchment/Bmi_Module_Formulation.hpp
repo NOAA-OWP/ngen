@@ -549,7 +549,7 @@ namespace realization {
          * @param properties
          * @param needs_param_validation
          */
-        void inner_create_formulation(geojson::PropertyMap properties, bool needs_param_validation);
+        void inner_create_formulation(const geojson::PropertyMap &properties, bool needs_param_validation);
 
         /**
          * Set the variable @p var_info describes in the held BMI model to @p values.
@@ -583,7 +583,7 @@ namespace realization {
          *
          * Does nothing where no backing model has been set.
          */
-        void set_initial_bmi_parameters(geojson::PropertyMap properties,
+        void set_initial_bmi_parameters(const geojson::PropertyMap &properties,
                                         bool warn_on_replace = false);
 
         /**
