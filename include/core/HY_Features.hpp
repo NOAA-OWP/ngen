@@ -92,12 +92,14 @@ namespace hy_features {
          * @brief Get the HY_CatchmentRealization pointer identified by @p id
          * 
          * If no realization exists for @p id, a nullptr is returned.
+         * @throws std::runtime_error, saying why, if the feature @p id was skipped
          * 
          * @param id 
          * @return std::shared_ptr<HY_CatchmentRealization> 
          */
         std::shared_ptr<HY_CatchmentRealization> catchment_at(std::string id) const
         {
+          throw_if_skipped(id, "Looked up catchment");
           auto iter = _catchments.find(id);
           if( iter != _catchments.end() )
             return iter->second->realization;
@@ -108,12 +110,14 @@ namespace hy_features {
          * @brief Get the HY_HydroNexus pointer identifed by @p id
          * 
          * If no nexus exists for @p id, a nullptr is returned.
+         * @throws std::runtime_error, saying why, if the feature @p id was skipped
          * 
          * @param id 
          * @return std::shared_ptr<HY_HydroNexus> 
          */
         std::shared_ptr<HY_HydroNexus> nexus_at(const std::string& id) const
         {
+          throw_if_skipped(id, "Looked up nexus");
           auto iter = _nexuses.find(id);
           if( iter != _nexuses.end() )
             return iter->second;
@@ -156,21 +160,10 @@ namespace hy_features {
          * 
          * @param id 
          * @return std::vector<std::shared_ptr<HY_HydroNexus>> 
+         * @throws std::runtime_error if the catchment flows to a feature that isn't a nexus, saying
+         *         why when it was skipped
          */
-        inline std::vector<std::shared_ptr<HY_HydroNexus>> destination_nexuses(const std::string&  id) const
-        {
-          std::vector<std::shared_ptr<HY_HydroNexus>> downstream;
-          auto iter = _catchments.find(id);
-          if( iter != _catchments.end())
-          {
-            auto const& catchment = iter->second;
-            for(const auto& nex_id : catchment->get_outflow_nexuses())
-            {
-              downstream.push_back(_nexuses.at(nex_id));
-            }
-          }
-          return downstream;
-        }
+        std::vector<std::shared_ptr<HY_HydroNexus>> destination_nexuses(const std::string&  id) const;
 
         /**
          * @brief Validates that the feature topology is dendritic.
@@ -219,6 +212,17 @@ namespace hy_features {
          * 
          */
         std::unordered_map<std::string, std::shared_ptr<HY_HydroNexus>> _nexuses;
+
+        /**
+         * @brief Features skipped for having no type or a type of neither a catchment nor a nexus,
+         * mapped to why, to fail with if something refers to one.
+         */
+        std::unordered_map<std::string, std::string> _skipped;
+
+        /**
+         * @brief Throw a std::runtime_error, saying @p use and why, if @p id was skipped.
+         */
+        void throw_if_skipped(const std::string& id, const std::string& use) const;
 
         /**
          * @brief network::Network graph of identities.

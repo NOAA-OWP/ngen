@@ -10,12 +10,12 @@ namespace ngen {
 namespace hydrofabric {
 
 /**
- * Reads a hydrofabric stored as a pair of GeoJSON files.
+ * Reads a hydrofabric stored as a pair of GeoJSON files, or as one GeoJSON file holding both.
  *
  * This is the original hydrofabric format, and the reason the drivers take two data paths: the
  * divides and the nexuses were always separate files. There is no schema version to detect and
  * nothing to translate -- GeoJSON hydrofabrics carry "id" and "toid" as ordinary feature properties
- * -- so this reader is a thin pass-through to geojson::read().
+ * -- so from a pair of files this reader is a thin pass-through to geojson::read().
  *
  * That last point is an assumption, not a check: this reader translates nothing, so it reads only
  * the "id"/"toid" vocabulary that HydrofabricVersion::V1_GEOJSON names. GeoJSON exported from a
@@ -23,13 +23,18 @@ namespace hydrofabric {
  * `flowpath_toid` -- and would load with empty feature ids rather than being refused. Nothing in
  * ngen produces such files today; supporting them would mean identifying a release from GeoJSON
  * content, which no caller currently needs.
+ *
+ * One file holding both roles has nothing but the type before the separator in each feature's id,
+ * as hy_features::identifiers defines them, to tell divides from nexuses, so the reader sorts the
+ * features by that, and refuses a feature whose type is neither a divide's nor a nexus's.
  */
 class GeoJSONHydrofabricReader : public HydrofabricReader
 {
   public:
     /**
      * @param[in] divides_path Path to the GeoJSON file holding the divides
-     * @param[in] nexus_path Path to the GeoJSON file holding the nexuses; may name the same file
+     * @param[in] nexus_path Path to the GeoJSON file holding the nexuses; may name the same file,
+     *            however it's spelled, which then holds both
      */
     GeoJSONHydrofabricReader(std::string divides_path, std::string nexus_path);
 
@@ -43,6 +48,8 @@ class GeoJSONHydrofabricReader : public HydrofabricReader
   private:
     const std::string divides_path_;
     const std::string nexus_path_;
+    //! Whether both paths name one file, whose features must be sorted into the two roles
+    const bool one_file_;
 };
 
 } // namespace hydrofabric

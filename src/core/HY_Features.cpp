@@ -2,6 +2,9 @@
 #include <HY_PointHydroNexus.hpp>
 #include <Formulation_Manager.hpp>
 #include <HY_CatchmentArea.hpp>
+#include "utilities/logging_utils.h"
+
+#include <stdexcept>
 
 using namespace hy_features;
 
@@ -22,12 +25,12 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
   :network(network)
 {
       std::string feat_id;
-      std::string feat_type;
+      std::string_view feat_type;
       std::vector<std::string> origins, destinations;
 
       for(const auto& feat_idx : network){
         feat_id = network.get_id(feat_idx);//feature->get_id();
-        feat_type = feat_id.substr(0, feat_id.find(hy_features::identifiers::separator) );
+        feat_type = hy_features::identifiers::id_type(feat_id);
 
         destinations  = network.get_destination_ids(feat_id);
         if(hy_features::identifiers::isCatchment(feat_type))
@@ -62,11 +65,43 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
         }
         else
         {
-          std::cerr<<"HY_Features::HY_Features unknown feature identifier type "<<feat_type<<" for feature id."<<feat_id
-                   <<" Skipping feature"<<std::endl;
+          // Skip it, which only matters if something refers to it, which then fails, saying why
+          std::string reason = feat_type.empty()
+              ? "has no type before a '" + hy_features::identifiers::separator + "' in its id"
+              : "has type '" + std::string(feat_type) + "', which is neither a catchment's nor a nexus's";
+          logging::warning(("Skipping feature '" + feat_id + "', which " + reason + "\n").c_str());
+          _skipped.emplace(feat_id, std::move(reason));
         }
       }
 
+}
+
+void HY_Features::throw_if_skipped(const std::string& id, const std::string& use) const
+{
+  auto iter = _skipped.find(id);
+  if (iter != _skipped.end()) {
+    throw std::runtime_error(use + " feature '" + id + "', which was skipped because it " + iter->second);
+  }
+}
+
+std::vector<std::shared_ptr<HY_HydroNexus>> HY_Features::destination_nexuses(const std::string& id) const
+{
+  std::vector<std::shared_ptr<HY_HydroNexus>> downstream;
+  auto iter = _catchments.find(id);
+  if (iter != _catchments.end())
+  {
+    auto const& catchment = iter->second;
+    for (const auto& nex_id : catchment->get_outflow_nexuses())
+    {
+      throw_if_skipped(nex_id, "Catchment '" + id + "' flows to");
+      auto nexus = _nexuses.find(nex_id);
+      if (nexus == _nexuses.end()) {
+        throw std::runtime_error("Catchment '" + id + "' flows to '" + nex_id + "', which is not a nexus");
+      }
+      downstream.push_back(nexus->second);
+    }
+  }
+  return downstream;
 }
 
 HY_Features::~HY_Features() = default;

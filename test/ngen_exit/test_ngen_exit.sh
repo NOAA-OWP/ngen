@@ -18,7 +18,8 @@
 #
 # The cases run depend on how ngen was built, which is read from the CMakeCache.txt next to the
 # executable, or else from `ngen --info`:
-# - Any build: usage, --info, missing arguments and unreadable inputs.
+# - Any build: usage, --info, missing arguments and unreadable inputs; with a model to run, features
+#   of no known type in the hydrofabric.
 # - Python builds: a Python BMI model (failbmi, in this directory) that succeeds, or fails in
 #   initialize or update. These need the Python environment ngen was built for to be active, as for
 #   running ngen, with the packages failbmi's base model needs, from
@@ -158,6 +159,17 @@ ln -s "$build_dir/test-libs" "$work_dir/test-libs"
 cpp_realization=data/example_realization_config.json
 sed 's#\./test-libs/test_bmi_cpp/libtestbmicppmodel\.so#./test-libs/missing/libmissing.so#' \
     "$src_dir/$cpp_realization" > "$work_dir/missing_library_realization.json"
+
+# A nexus file with a feature of no known type, which nothing refers to
+unused_untyped_nexuses=$work_dir/nexus_unused_untyped.geojson
+sed '/"id": "nex-26"/i\
+{"type": "Feature", "id": "gage-1", "properties": {}, "geometry": {"type": "Point", "coordinates": [-80.72, 35.17]}},
+' "$nexuses" > "$unused_untyped_nexuses"
+# A hydrofabric in which cat-67 flows to a nexus whose id has no type
+untyped_catchments=$work_dir/catchment_untyped.geojson
+untyped_nexuses=$work_dir/nexus_untyped.geojson
+sed 's/"nex-68"/"nex68"/' "$catchments" > "$untyped_catchments"
+sed 's/"nex-68"/"nex68"/' "$nexuses" > "$untyped_nexuses"
 
 partition2=$work_dir/partition2.json
 cat > "$partition2" <<'EOF'
@@ -356,6 +368,26 @@ report "fewer than five arguments fails"
 run missing_input 0 -- "$work_dir/no_such_file.geojson" all "$nexuses" all "$src_dir/$cpp_realization"
 expect_failure_exit
 report "an unreadable input file fails"
+
+# A realization this build can run
+any_realization=""
+if [ "$with_python" = 1 ]; then
+    any_realization=$python_realization
+elif [ -n "$cpp_lib" ]; then
+    any_realization=$cpp_realization
+fi
+if [ -n "$any_realization" ]; then
+    run unused_untyped_feature 0 -- "$catchments" all "$unused_untyped_nexuses" all "$any_realization"
+    expect_exit 0
+    report "a feature of no known type that nothing refers to doesn't fail the run"
+
+    run untyped_destination 0 -- "$untyped_catchments" all "$untyped_nexuses" all "$any_realization"
+    expect_failure_exit
+    report "a catchment flowing to a feature of no type fails the run"
+else
+    skip "a feature of no known type that nothing refers to doesn't fail the run" "no model to run"
+    skip "a catchment flowing to a feature of no type fails the run" "no model to run"
+fi
 
 if [ "$with_mpi" = 1 ]; then
     run serial_missing_partition 0 -- "$catchments" all "$nexuses" all "$src_dir/$cpp_realization" "$work_dir/no_such_partition.json"
