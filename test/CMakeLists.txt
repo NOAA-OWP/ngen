@@ -841,6 +841,7 @@ ngen_add_test(
         core/FormulationNameRegistry_Test.cpp
         realizations/catchments/Bmi_Formulation_Identity_Test.cpp
         utilities/output/PerRunoffNexusOutputMgr_Test.cpp
+        realizations/catchments/Bmi_Nested_Multi_Test.cpp
     LIBRARIES
         gmock
         NGen::core
