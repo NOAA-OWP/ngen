@@ -42,6 +42,30 @@ The configuration may optionally contain an `output` object that controls where 
 }
 ```
 
+#### Nexus output layout with multiple routed runoffs
+
+**How a runoff gets its name.** A contribution is named by the path, within the formulation, of the module that produced it. A formulation is itself the top of that tree, so its own path is empty and what it contributes has **no name** -- whether it is a single model or a composition of many.
+
+Declaring [`runoff_depth_variables`](BMI_MODELS.md#routing-runoff-per-formulation) names something within (or beneath) the level instead: the path to the module producing each depth, with the variable on the end, such as `CFE-A/Q_OUT`. Named runoffs are kept apart all the way to the files written -- each gets its own directory named for it, beneath `output.root`.
+
+```
+<output.root>/CFE-A/Q_OUT/<the files the nexus output manager writes>
+<output.root>/CFE-B/Q_OUT/<the files the nexus output manager writes>
+```
+
+Each per-runoff directory is the __relative__ output root for that level.
+
+> [!IMPORTANT]
+> Runoff variables sharing a name accumulate into one contribution at a nexus.
+
+* **The default runoff.** Where nothing in the run declares `runoff_depth_variables`, there are no per-runoff directories and every nexus file is written directly under `output.root`. What accumulates in each of those files is the formulation's [`main_output_variable`](BMI_MODELS.md#required-parameters), looked up among what the modules beneath it offer. A formulation declaring none falls back to the main output of its **last** module, taken by descending the last module of each level until one running a model is reached. Declaring a `main_output_variable` alone only chooses *which* variable is contributed; it does not give the contribution a name, and each of these unnamed variables will accumulate together at a nexus.
+* **Declaring `runoff_depth_variables` replaces a formulation's default runoff, for that formulation only.** A formulation contributing `Q_OUT` unnamed can declare `"runoff_depth_variables": ["cfe/Q_OUT"]` and write the same value named `cfe/Q_OUT/` instead. Any other runoff variable of that same name across all formulations will accumulate together at the nexus.
+* a routed name that is registered but never given data still gets a file. An **empty** file therefore means nothing was contributed under that name, while **no** file means the name was never registered.
+* **A run holds both layouts when its catchments do not all use the same formulation**. For example: `global` declares a routed depth variable and a `catchments` entry does not (or vice versa). In this case, one has a named entry and the other an unnamed one. Both are built, and **each is complete**: every nexus gets a file under `output.root` *and* one under each routed runoff. A nexus's water appears in whichever matches the name it was contributed under, and its file in the others is empty, which is what an empty nexus file means. Where no formulation in the run contributes unnamed, no file is written at the root at all. (Nexus output only -- catchment files are written per catchment either way.)
+* a reader still finds a nexus by the name the output manager gave its file: the directory names which runoff, the file names which nexus.
+* `format`, `grouping` and `rank_subdir` stay run-level settings of the [`output`](#output) block. They are not per-formulation and cannot be overridden at a nested level. Only the output root differs, determined automatically.
+* catchment output is unaffected by this: still one file per catchment, with a column per contributing formulation.
+
 > [!NOTE]
 > The `output` object supersedes the top-level `output_root`, `disable_catchment_output`, and `per_formulation_nexus_files` keys documented below. Those remain supported for backward compatibility and are honored only when no `output` object is present (with a deprecation warning); new configurations should use `output`.
 
@@ -127,6 +151,22 @@ A worked example, pairing a declaration with a `model_params` entry that consume
 
 See [`model_params`](BMI_MODELS.md#optional-parameters) for the general form of a dynamic model parameter.
 
+### Inherited formulation blocks
+
+Three blocks may be written at the top level of the realization config, beside `global`. Each is a default that every formulation in the run receives, and each is overridden by any formulation that states it for itself:
+
+* [`parameter_policy`](#parameter_policy) and [`unit_conversion`](#unit_conversion) — see [Policies](#policies) for details.
+* [`serialization`](NGEN_SERIALIZATION.md) — the save/restore block consumed by the BMI serialization protocols.
+
+The inheritance rule is **child wins**: a block written at the top level is copied into each formulation's `params` *unless that formulation already declares its own*. A block a formulation declares is never merged with the inherited one — the nearer declaration replaces it outright.
+
+For the two policies this continues all the way down. Within a `bmi_multi` each is carried into every module beneath on the same basis, so a composition may set a policy for everything it holds while any single module beneath still states its own.
+
+> [!IMPORTANT]
+> `serialization` is the exception. It is written and inherited exactly as the other two are, but it may not be *restated* further down: a module or composition nested inside a `bmi_multi` that declares a `serialization` key of its own is refused, naming the level that declared it. Serialization describes a formulation as a whole rather than any one module within it, so the outermost formulation is as deep as the key may appear.
+
+Writing one of these inside `global.formulations[].params` instead of at the top level is legal and means the same thing for that formulation and what it holds; the top level is simply the widest place to configure it.
+
 ## Examples of Top-Level Structure
 Note that these are not exhaustive examples.
 
@@ -136,7 +176,9 @@ Note that these are not exhaustive examples.
    "global": {},
    "time": {},
    "catchments": {},
-   "output": { "root": "/path/to/output/" }
+   "output": { "root": "/path/to/output/" },
+   "parameter_policy": "strict",
+   "unit_conversion": "strict"
 } 
 ```
 or, using the deprecated top-level keys (still supported when no `output` object is present):
@@ -145,9 +187,60 @@ or, using the deprecated top-level keys (still supported when no `output` object
    "global": {},
    "time": {},
    "output_root": "/path/to/output/",
-   "per_formulation_nexus_files": true|false
+   "per_formulation_nexus_files": true|false,
+   "parameter_policy": "relaxed",
+   "unit_conversion": "relaxed"
 } 
 ```
+
+The two [policies](#policies) are optional and default to `"relaxed"`; every formulation in the run inherits whichever is written here unless it states its own.
+
+# Policies
+
+A policy determines what the run does when something cannot be carried out as configured. Each takes `"strict"`, which stops the run, or `"relaxed"`, which reports the problem and carries on. `"relaxed"` is the default for both, and `unit_conversion` takes a third, finer form described below.
+
+A policy may be written at the top level of the realization config, in a formulation's `params`, or in the `params` of any module within a `bmi_multi`. **The nearest statement wins** — see [Inherited formulation blocks](#inherited-formulation-blocks).
+
+```jsonc
+{
+    "parameter_policy": "strict",
+    "unit_conversion": "relaxed",
+    "global": { /* ... */ },
+    "time": { /* ... */ }
+}
+```
+
+## `parameter_policy`
+
+What the run does about a [`model_params`](BMI_MODELS.md#optional-parameters) entry it could not apply. It governs every way a parameter can fail to arrive: a name the model does not have, a count the model did not declare, a value of a type BMI cannot support, an entry on a composition that reaches no module, and an entry naming one of the model's BMI inputs.
+
+* `"relaxed"` — the default. Each param is checked and issues reported, but not parameter update is done (the model will use whatever its own internal parameter value is after initialization).
+* `"strict"` — each stops the run, naming the parameter and what was wrong with it.
+
+See [Setting Module Parameters](BMI_MODELS.md#setting-module-parameters) for what a parameter is, where one may be written, and the forms it takes.
+
+## `unit_conversion`
+
+What the run does with a value whose units it cannot convert. A conversion fails when the two ends report units [udunits](https://www.unidata.ucar.edu/software/udunits/) cannot relate, which means the framework does not know what the number means — passing it on would feed a model, or contribute to a nexus, in units nobody established.
+
+* `"relaxed"` — the default. Each failure is reported once and the value is used as it stands. It is the default because the water-density family — `kg m-2 s-1` against `mm s-1` — is an unconvertible pair that ordinary forcing configurations already rely on.
+* `"strict"` — each failure stops the run.
+* a block, naming which conversions may carry on while the rest stop the run.
+
+```jsonc
+// Every failure stops the run.
+"unit_conversion": "strict"
+
+// Every failure is reported once and the value is used as it stands.
+"unit_conversion": "relaxed"
+
+// Only these pairs carry on; every other failure stops the run.
+"unit_conversion": {
+  "relax": [ { "from": "mm h-1", "to": "m" } ]
+}
+```
+
+This governs all three places a value crosses between models: an input being filled, a response being read, and a parameter being set.
 
 # The Global Section
 
@@ -272,5 +365,5 @@ An [example realization configuration](https://github.com/NOAA-OWP/ngen/blob/mas
 
 # A Note on BMI Models
 
-BMI is a commonly used model interface and formulation type used in ngen. [BMI documenation](https://github.com/NOAA-OWP/ngen/blob/master/doc/BMI_MODELS.md) with an example [for both Linux and macOS realizations](https://github.com/NOAA-OWP/ngen/blob/master/data/example_realization_config_w_bmi_c__lin_mac.json).
+BMI is a commonly used model interface and formulation type used in ngen. [BMI documentation](BMI_MODELS.md) with an example [for both Linux and macOS realizations](../data/example_realization_config_w_bmi_c__lin_mac.json).
 
