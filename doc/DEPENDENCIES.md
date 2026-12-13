@@ -38,7 +38,7 @@ As of project version `0.1.0`, this was the **Google Test** tag `release-1.10.0`
 
 ## C and C++ Compiler
 
-At present, [GCC]((https://gcc.gnu.org/)) and [Clang](https://clang.llvm.org/) are officially supported, though this is expected to change/expand in the near future.
+At present, [GCC](https://gcc.gnu.org/) and [Clang](https://clang.llvm.org/) are officially supported, though this is expected to change/expand in the near future.
 
 ### Setup
 
@@ -199,7 +199,7 @@ The required version is tag `v3.1.0`.
 
 ### Setup
 
-See the [installing t-route section](PYTHON_ROUTING.md#installing-t-route) for more details.
+See the [installing t-route section](PYTHON_ROUTING.md#install-t-route) for more details.
 
 Be sure to build ngen with Python and Routing support as discussed there, and if using a virtual environment, make sure it is activated when running ngen, e.g.:
 

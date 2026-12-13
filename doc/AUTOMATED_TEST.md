@@ -16,7 +16,7 @@ In the **ngen** github repo, we use github actions/workflows (for an online refe
 
 ## Local Testing
 
-We strongly recommend you run all the tests on your local computer before you push up the new codes to the branch in your fork. To be able to run the tests, when building the executables (for `build` with `cmake` see [here](https://github.com/stcui007/ngen/blob/ngen_automated_test/doc/BUILDS_AND_CMAKE.md)), you need to set the test option to `ON` using `cmake` option:
+We strongly recommend you run all the tests on your local computer before you push up the new codes to the branch in your fork. To be able to run the tests, when building the executables (for `build` with `cmake` see [here](BUILDS_AND_CMAKE.md)), you need to set the test option to `ON` using `cmake` option:
 
     -DNGEN_WITH_TESTS:BOOL=ON
 
@@ -30,7 +30,7 @@ For example, to run an **ngen** test job using the data set in the `data` direct
 
     ./cmake_build/ngen data/catchment_data.geojson '' data/nexus_data.geojson '' data/example_bmi_multi_realization_config.json
 
-To run a multi-processors job with MPI, please see a complete description in [here](https://github.com/stcui007/ngen/blob/ngen_automated_test/doc/DISTRIBUTED_PROCESSING.md)
+To run a multi-processors job with MPI, please see a complete description in [here](DISTRIBUTED_PROCESSING.md)
 
 ## What to Do When a Test Fail
 
