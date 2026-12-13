@@ -14,6 +14,8 @@ Cohesion - A measure of how well components of a software module fit together. C
 
 Complex Realization - A single catchment representation of a network of higher detail catchement realizations and their relationships. This allows the modeled area to be represented at multiple levels of detail and supports dynamic high resolution nesting.
 
+Composition - A formulation built from several other formulations, which run in the order the configuration lists them and may pass values between one another. Specifically for this framework, the `bmi_multi` formulation type, which may hold another composition as one of its modules. Distinct from a Complex Realization: a composition is several models of one catchment, not one catchment represented as a network of smaller ones.
+
 Encapsulation - A fundamental concept of object-oriented programming that is the practice of bundling data and methods that operate on that data into one unit. This entails information hiding, which is hiding the details of the internal implementation of this unit that are not relevant to those who wish to use it. Various levels of access can be assigned to data held by an object that determine whether or not any external parts of a program can access or modify the data with an object's defined methods. Specifically for this framework, encapsulation is used for bundling of hydrologic data and methods into a model for a given catchment realization among other areas in the code. 
 
 Formulation - The actualization of a catchment realization into a computable object with set parameters.
@@ -42,6 +44,8 @@ Outflow Nexus - A nexus in a catchment with the role of providing inflow to a re
 Realization - Generally, a hydrologic feature type that reflects a distinct hydrology-specific perspective of the catchment or hydro nexus feature types. Shares identity and catchment-nexus relationships with the catchment or nexus it realizes but has hydrologically determined topological properties that express unique ways of perceiving catchments and hydrologic nexuses. Distinct from representation in that it is a refinement of the holistic catchment, allowing for multiple geometric representations of each hydrologic realization. Specifically for this framework, it is an encapsulation of a specific model for a given catchment area. [see HY\_Features](https://docs.opengeospatial.org/is/14-111r6/14-111r6.html#_hydrologic_realization)
 
 Reference Domain - A common hydrography catchment / nexus network for i/o locations and forcing / coupling interface standardization.
+
+Routed Runoff - A depth a formulation contributes to its nexus, carried under the identity of the formulation that produced it. A formulation contributes one by default, its main output; one declaring `runoff_depth_variables` contributes several, each kept apart from the others all the way to the nexus.
 
 Software Development Kit (SDK) - A collection of software development tools in one package including documentation, examples, tools and scripts, development environments, static code analysis, and automated testing.
 
