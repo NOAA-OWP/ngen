@@ -801,6 +801,7 @@ ngen_add_test(
         utils/path_tokens_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
         core/FormulationNameRegistry_Test.cpp
+        realizations/catchments/Bmi_Formulation_Identity_Test.cpp
     LIBRARIES
         gmock
         NGen::core
