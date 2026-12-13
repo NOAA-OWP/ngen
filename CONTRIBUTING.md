@@ -167,7 +167,7 @@ Once the PR is submitted, it will be reviewed by one or more other repo contribu
 ## Keeping Forks Up to Date
 
 - [A Rebase Strategy](#a-rebase-strategy)
-- [Getting Remote Changes](#getting-Remote-changes)
+- [Getting Remote Changes](#getting-remote-changes)
 - [Rebasing Development Branches](#rebasing-development-branches)
 - [Fixing Diverging Development Branches](#fixing-diverging-development-branches)
 
@@ -185,7 +185,7 @@ When it is time to check for or apply updates from the official OWP repo to a pe
     # Fetch and rebase changes
     git pull --rebase upstream master
 
-Then, make sure these get pushed to your personal fork. Assuming [the above-described setup](#getting-started-with-your-fork) where the local repo was cloned from the fork, and assuming the local `master` branch is currently checked out, the command for that is just:
+Then, make sure these get pushed to your personal fork. Assuming [the above-described setup](#getting-started) where the local repo was cloned from the fork, and assuming the local `master` branch is currently checked out, the command for that is just:
 
     # Note the assumptions mentioned above that are required for this syntax
     git push
