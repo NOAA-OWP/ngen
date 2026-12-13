@@ -788,6 +788,7 @@ ngen_add_test(
         utils/Logger_Test.cpp
         utils/path_tokens_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
+        core/FormulationNameRegistry_Test.cpp
     LIBRARIES
         gmock
         NGen::core
