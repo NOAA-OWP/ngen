@@ -819,6 +819,7 @@ ngen_add_test(
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
         core/FormulationNameRegistry_Test.cpp
         realizations/catchments/Bmi_Formulation_Identity_Test.cpp
+        utilities/output/PerRunoffNexusOutputMgr_Test.cpp
     LIBRARIES
         gmock
         NGen::core
