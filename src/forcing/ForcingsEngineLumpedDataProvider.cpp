@@ -2,6 +2,7 @@
 #include <chrono>
 #include <forcing/ForcingsEngineLumpedDataProvider.hpp>
 #include "bmi_utilities.hpp"
+#include "HY_Features_Ids.hpp"
 
 namespace data_access {
 
@@ -10,14 +11,7 @@ using BaseProvider = Provider::base_type;
 
 std::size_t convert_divide_id_stoi(const std::string& divide_id)
 {
-    auto separator = divide_id.find('-');
-    const char* split = (
-        separator == std::string::npos
-        ? &divide_id[0]
-        : &divide_id[separator + 1]
-    );
-
-    return std::atol(split);
+    return static_cast<std::size_t>(hy_features::identifiers::id_number(divide_id));
 }
 
 Provider::ForcingsEngineLumpedDataProvider(

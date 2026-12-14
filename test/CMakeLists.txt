@@ -769,6 +769,7 @@ ngen_add_test(
         core/NetworkTests.cpp
         core/catchment/HY_CatchmentRealization_Test.cpp
         core/HY_Features_Attributes_Test.cpp
+        core/HY_Features_Ids_Test.cpp
         realizations/Formulation_Manager_Test.cpp
         realizations/config/AuxiliaryAttributes_Test.cpp
         utils/PerFormulationNexusOutputMgr_Test.cpp
