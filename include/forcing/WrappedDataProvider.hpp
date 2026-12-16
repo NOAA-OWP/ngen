@@ -64,15 +64,6 @@ namespace data_access {
         }
 
         /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-        long get_data_start_time() const override {
-            return wrapped_provider->get_data_start_time();
-        }
-
-        /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.
          *
          * An @ref std::out_of_range exception should be thrown if the data for the time period is not available.

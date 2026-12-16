@@ -27,10 +27,6 @@ namespace data_access {
                 return outputs;
             }
 
-            long get_data_start_time() const override {
-                return std::numeric_limits<long>::min();
-            }
-
             double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override {
                 return (selector.get_variable_name() == OUTPUT_NAME_1) ? OUTPUT_VALUE_1 : 0.0;
             }

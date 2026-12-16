@@ -109,11 +109,6 @@ struct ForcingsEngineDataProvider
         return var_output_names_;
     }
 
-    long get_data_start_time() const override
-    {
-        return clock_type::to_time_t(time_begin_);
-    }
-
     std::shared_ptr<models::bmi::Bmi_Py_Adapter> model() noexcept
     {
         return bmi_;

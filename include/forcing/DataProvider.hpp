@@ -45,10 +45,6 @@ namespace data_access
 
         virtual std::span<const std::string> get_available_variable_names() const = 0;
 
-        /** Return the first valid time for which data from the request variable  can be requested */
-
-        virtual long get_data_start_time() const = 0;
-
         /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.
          *
