@@ -9,6 +9,8 @@
 
 #include <boost/property_tree/ptree.hpp>
 
+#include "mediator/UnitsHelper.hpp"
+
 namespace realization {
   namespace config {
 
@@ -95,11 +97,9 @@ namespace realization {
                                          + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
             }
             units = *u;
-            for (const char* other : {"", "none", "unitless", "dimensionless", "-"}) {
-                if (units == other) {
-                    throw std::runtime_error("Output variable '" + name + "' has units '" + units + "'; write \""
-                                             + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
-                }
+            if (UnitsHelper::states_no_units(units)) {
+                throw std::runtime_error("Output variable '" + name + "' has units '" + units + "'; write \""
+                                         + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
             }
             const std::string if_missing = tree.get<std::string>("if_missing", "error");
             if (if_missing != "error") {

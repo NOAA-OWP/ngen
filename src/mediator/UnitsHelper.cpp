@@ -118,16 +118,31 @@ static std::shared_ptr<cv_converter> get_converter(const std::string& in_units, 
     }
 }
 
-static bool is_noneish(std::string const& u) {
+bool UnitsHelper::states_no_units(std::string const& u) {
     return u.empty() || u == "none" || u == "unitless" || u == "dimensionless" || u == "-";
+}
+
+bool UnitsHelper::are_convertible(const std::string& a, const std::string& b)
+{
+    const std::string from = states_no_units(a) ? std::string("1") : a;
+    const std::string to = states_no_units(b) ? std::string("1") : b;
+    if (from == to) {
+        return true;
+    }
+    try {
+        get_converter(from, to);
+        return true;
+    } catch (unit_conversion_exception&) {
+        return false;
+    }
 }
 
 UnitsHelper::normalized_units::normalized_units(std::string in_units, std::string out_units)
     : in(std::move(in_units)), out(std::move(out_units))
 {
-    if (is_noneish(in))
+    if (states_no_units(in))
         in = "1";
-    if (is_noneish(out))
+    if (states_no_units(out))
         out = (in == "1") ? std::string("1") : std::string("");
 }
 
