@@ -68,10 +68,6 @@ protected:
         return formulation.get_bmi_model_start_time_forcing_offset_s();
     }
 
-    static time_t get_friend_forcing_start_time(Bmi_Fortran_Formulation& formulation) {
-        return formulation.forcing->get_data_start_time();
-    }
-
     static std::string get_friend_model_type_name(Bmi_Fortran_Formulation& formulation) {
         return formulation.get_model_type_name();
     }
@@ -224,7 +220,8 @@ TEST_F(Bmi_Fortran_Formulation_Test, Initialize_0_a) {
 
     auto fp = std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]);
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::move(fp));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::move(fp),
+                                        forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_model_type_name(formulation), model_type_name[ex_index]);
@@ -234,10 +231,10 @@ TEST_F(Bmi_Fortran_Formulation_Test, Initialize_0_a) {
 
 /** Test to make sure we can initialize multiple model instances with dynamic loading. */
 TEST_F(Bmi_Fortran_Formulation_Test, Initialize_1_a) {
-    Bmi_Fortran_Formulation form_1(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    Bmi_Fortran_Formulation form_1(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]), forcing_params_examples[0]->simulation_start_t);
     form_1.create_formulation(config_prop_ptree[0]);
 
-    Bmi_Fortran_Formulation form_2(catchment_ids[1], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[1]));
+    Bmi_Fortran_Formulation form_2(catchment_ids[1], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[1]), forcing_params_examples[1]->simulation_start_t);
     form_2.create_formulation(config_prop_ptree[1]);
 
     std::vector<std::string> header_1, header_2;
@@ -252,7 +249,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, Initialize_1_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_a) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response = formulation.get_response(0, 3600);
@@ -263,7 +260,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_b) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response;
@@ -276,10 +273,10 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_b) {
 
 /** Test to make sure we can execute multiple model instances with dynamic loading. */
 TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_1_a) {
-    Bmi_Fortran_Formulation form_1(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    Bmi_Fortran_Formulation form_1(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]), forcing_params_examples[0]->simulation_start_t);
     form_1.create_formulation(config_prop_ptree[0]);
 
-    Bmi_Fortran_Formulation form_2(catchment_ids[1], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    Bmi_Fortran_Formulation form_2(catchment_ids[1], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]), forcing_params_examples[0]->simulation_start_t);
     form_2.create_formulation(config_prop_ptree[1]);
 
     double response_1, response_2;
@@ -295,7 +292,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_1_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_0_a) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     //Init the test grids
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
@@ -314,7 +311,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_0_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, get_var_value_as_double_widened_real_0_a) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
 
@@ -335,7 +332,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, get_var_value_as_double_widened_real_0_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_a) {
     int ex_index = 1;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response = formulation.get_response(0, 3600);
@@ -348,7 +345,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_b) {
     int ex_index = 1;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     int i = 0;
@@ -363,7 +360,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_b) {
 TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_a) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
 
@@ -374,18 +371,18 @@ TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_a) {
 TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_b) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
-    time_t forcing_start = get_friend_forcing_start_time(formulation);
+    time_t sim_start = formulation.get_simulation_start_time();
 
-    ASSERT_EQ(forcing_start,  forcing_period.get_start_epoch_time());
+    ASSERT_EQ(sim_start, forcing_period.get_start_epoch_time());
 }
 
 TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_c) {
     int ex_index = 0;
 
-    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
 

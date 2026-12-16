@@ -37,10 +37,12 @@ namespace realization {
          * ``create_formulation``.
          *
          * @param id
-         * @param forcing_config
+         * @param forcing_provider
+         * @param simulation_start_time The simulation's start, as a seconds-based epoch time.
          */
-        Bmi_Multi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider)
-                : Bmi_Formulation(std::move(id), forcing_provider) { };
+        Bmi_Multi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                              time_t simulation_start_time)
+                : Bmi_Formulation(std::move(id), forcing_provider, simulation_start_time) { };
 
         virtual ~Bmi_Multi_Formulation() {};
 
@@ -526,7 +528,7 @@ namespace realization {
         template<class T>
         std::shared_ptr<T> init_nested_module(int mod_index, std::string identifier, geojson::PropertyMap properties) {
             std::shared_ptr<data_access::GenericDataProvider> wfp = std::make_shared<data_access::WrappedDataProvider>(this);
-            std::shared_ptr<T> mod = std::make_shared<T>(identifier, wfp);
+            std::shared_ptr<T> mod = std::make_shared<T>(identifier, wfp, get_simulation_start_time());
 
             // A module's locator names where it sits, not what it models, so give it the
             // subject this formulation models. Set before create_formulation, like the compound

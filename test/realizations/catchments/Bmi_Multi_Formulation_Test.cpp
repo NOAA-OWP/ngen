@@ -110,12 +110,6 @@ protected:
         return formulation.get_bmi_model_start_time_forcing_offset_s();
     }
 
-    /*
-    static time_t get_friend_forcing_start_time(Bmi_Multi_Formulation& formulation) {
-        return formulation.forcing->get_forcing_output_time_begin("");
-    }
-    */
-
     static std::string get_friend_nested_module_model_type_name(Bmi_Multi_Formulation& formulation,
                                                                 const int nested_index) {
         return formulation.modules[nested_index]->get_model_type_name();
@@ -502,7 +496,7 @@ void Bmi_Multi_Formulation_Test::SetUp() {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_a) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_nested_module_model_type_name(formulation, 0), nested_module_type_name_lists[ex_index][0]);
@@ -516,7 +510,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_a) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_b) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_deferred_providers(formulation).size(), 0);
@@ -526,7 +520,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_b) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_a) {
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_nested_module_model_type_name(formulation, 0), nested_module_type_name_lists[ex_index][0]);
@@ -540,7 +534,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_a) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_b) {
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_deferred_providers(formulation).size(), 0);
@@ -549,7 +543,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_1_b) {
 /** Simple test to make sure the model config from example 2 does not initialize because of a bad config alias. */
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_2_a) {
     int ex_index = 2;
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     ASSERT_THROW(formulation.create_formulation(config_prop_ptree[ex_index]), realization::ConfigurationException);
 }
 
@@ -557,7 +551,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_2_a) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_a) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_nested_module_model_type_name(formulation, 0), nested_module_type_name_lists[ex_index][0]);
@@ -571,7 +565,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_a) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_b) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_GT(get_friend_deferred_providers(formulation).size(), 0);
@@ -581,7 +575,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_b) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_3_c) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     const std::vector<std::shared_ptr<data_access::OptionalWrappedDataProvider>> deferred = get_friend_deferred_providers(
@@ -607,7 +601,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_output_header_fields) {
     }
     props.put_child("output_header_fields", headers);
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(props);
 
     std::vector<std::string> names;
@@ -619,7 +613,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_output_header_fields) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_4_Fails) {
     int ex_index = 4;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
 
     EXPECT_THROW({
         formulation.create_formulation(config_prop_ptree[ex_index]);
@@ -633,7 +627,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_4_Fails) {
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_5_Fails) {
     int ex_index = 5;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
 
     EXPECT_THROW({
         formulation.create_formulation(config_prop_ptree[ex_index]);
@@ -650,7 +644,7 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_5_Fails) {
 TEST_F(Bmi_Multi_Formulation_Test, AdvanceFormulation) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     realization::Formulation& as_generic = formulation;
@@ -664,7 +658,7 @@ TEST_F(Bmi_Multi_Formulation_Test, AdvanceFormulation) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_a) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response = formulation.get_response(0, 3600);
@@ -677,7 +671,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_a) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_b) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response;
@@ -694,7 +688,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_b) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_a) {
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response = formulation.get_response(0, 3600);
@@ -707,7 +701,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_a) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_b) {
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response;
@@ -724,7 +718,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_b) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_a) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response = formulation.get_response(0, 3600);
@@ -737,7 +731,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_a) {
 TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     double response;
@@ -760,7 +754,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
 
         int ex_index = 3;
 
-        Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+        Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
         formulation.create_formulation(config_prop_ptree[ex_index]);
 
         double response, mod_0_input_1, mod_1_output_2;
@@ -787,7 +781,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
 TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_a) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     formulation.get_response(0, 3600);
@@ -801,7 +795,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_a) {
 TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_b) {
     int ex_index = 0;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     int i = 0;
@@ -821,7 +815,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_a) {
 #if NGEN_WITH_PYTHON
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     //Init the test grids #FIXME do this better...highly volitile if example changes...
     //This only works if the python module is at index 1 in the multi BMI layers, and would need repeated
@@ -848,7 +842,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_b) {
 #if NGEN_WITH_PYTHON
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     //Init the test grids #FIXME do this better...highly volitile if example changes...
     //This only works if the python module is at index 1 in the multi BMI layers, and would need repeated
@@ -875,7 +869,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_b) {
 TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_3_a) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     int i = 0;
@@ -891,7 +885,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_3_a) {
 TEST_F(Bmi_Multi_Formulation_Test, OutputHeaderFieldsMatchConfiguredOrder_3) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     std::vector<std::string> names;
@@ -905,7 +899,7 @@ TEST_F(Bmi_Multi_Formulation_Test, OutputHeaderFieldsMatchConfiguredOrder_3) {
 TEST_F(Bmi_Multi_Formulation_Test, GetIdAndCatchmentId) {
     int ex_index = 3;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     ASSERT_EQ(formulation.get_id(), "cat-27");
     ASSERT_EQ(get_friend_catchment_id(formulation), "cat-27");
@@ -918,7 +912,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetIdAndCatchmentId) {
 TEST_F(Bmi_Multi_Formulation_Test, GetAvailableVariableNames) {
     int ex_index = 1;
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
     
     const auto actual_names =  formulation.get_available_variable_names();
@@ -955,7 +949,7 @@ TEST_F(Bmi_Multi_Formulation_Test, MassBalanceCheck) {
         module.second.put_child("params.mass_balance", MassBalanceMock(true, 1e-5, frequency++).get());
     }
 
-    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config);
 
     std::vector<int> frequencies;

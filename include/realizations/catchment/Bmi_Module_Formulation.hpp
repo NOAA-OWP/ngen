@@ -104,9 +104,11 @@ namespace realization {
          *
          * @param id
          * @param forcing_provider
+         * @param simulation_start_time The simulation's start, as a seconds-based epoch time.
          */
-        Bmi_Module_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider)
-                : Bmi_Formulation(std::move(id), forcing_provider) { }
+        Bmi_Module_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                               time_t simulation_start_time)
+                : Bmi_Formulation(std::move(id), forcing_provider, simulation_start_time) { }
 
         ~Bmi_Module_Formulation() override = default;
 

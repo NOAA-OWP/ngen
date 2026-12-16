@@ -9,8 +9,9 @@
 using namespace realization;
 using namespace models::bmi;
 
-Bmi_Fortran_Formulation::Bmi_Fortran_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing)
-: Bmi_Module_Formulation(id, forcing) { }
+Bmi_Fortran_Formulation::Bmi_Fortran_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing,
+                                                 time_t simulation_start_time)
+: Bmi_Module_Formulation(id, forcing, simulation_start_time) { }
 
 /**
  * Construct model and its shared pointer.

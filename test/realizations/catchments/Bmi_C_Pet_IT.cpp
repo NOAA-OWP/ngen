@@ -174,7 +174,7 @@ void Bmi_C_Pet_IT::TearDown() {
 /** Test to make sure the model initializes. */
 TEST_F(Bmi_C_Pet_IT, Test_InitModel) {
     int ex_index = 0;
-    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
     ASSERT_EQ(get_friend_model_type_name(formulation), model_type_name[ex_index]);
@@ -190,7 +190,7 @@ TEST_F(Bmi_C_Pet_IT, Test_GetResponse) {
     // Compare within a margin of error
     double error_margin = 0.001;
 
-    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
     
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
@@ -213,7 +213,7 @@ TEST_F(Bmi_C_Pet_IT, Test_Cat27_Method5_CompareBenchmark) {
      *
      * (0) "water_potential_evaporation_flux",
      */
-    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
 
     formulation.create_formulation(config_prop_ptree[ex_index]);
    
@@ -248,7 +248,7 @@ TEST_F(Bmi_C_Pet_IT, Test_Cat67_Method1_CompareBenchmark) {
      *
      * (0) "water_potential_evaporation_flux",
      */
-    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
 
     formulation.create_formulation(config_prop_ptree[ex_index]);
    

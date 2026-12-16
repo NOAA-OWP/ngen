@@ -23,8 +23,8 @@
 namespace realization {
     template<class T>
     static constructor create_formulation_constructor() {
-        return [](std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider) -> std::shared_ptr<Formulation>{
-            return std::make_shared<T>(id, forcing_provider);
+        return [](std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider, time_t simulation_start_time) -> std::shared_ptr<Formulation>{
+            return std::make_shared<T>(id, forcing_provider, simulation_start_time);
         };
     }
 
@@ -72,7 +72,7 @@ namespace realization {
                     "\", formulation_type: \"" + formulation_type +
                     "\", provider: \"" + forcing_config.provider + "\"");
         }
-        return formulation_constructor(identifier, fp);
+        return formulation_constructor(identifier, fp, forcing_config.simulation_start_t);
     }
 
     std::map<std::string, constructor> formulation_constructors = {

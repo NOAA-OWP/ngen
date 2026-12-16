@@ -173,7 +173,7 @@ namespace {
         const forcing_params forcing(files.getForcingFilePath("cat-27"), "legacy",
                                      time.get_start_epoch_time(), time.get_end_epoch_time());
         auto formulation = std::make_shared<realization::Bmi_Cpp_Formulation>(
-            id, std::make_shared<CsvPerFeatureForcingProvider>(forcing));
+            id, std::make_shared<CsvPerFeatureForcingProvider>(forcing), time.get_start_epoch_time());
         formulation->create_formulation(config);
         return formulation;
     }
