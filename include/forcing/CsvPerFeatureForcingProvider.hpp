@@ -34,7 +34,6 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     CsvPerFeatureForcingProvider(forcing_params forcing_config):start_date_time_epoch(forcing_config.simulation_start_t),
                                            end_date_time_epoch(forcing_config.simulation_end_t),
-                                           current_date_time_epoch(forcing_config.simulation_start_t),
                                            forcing_vector_index(-1)
     {
         read_csv(forcing_config.path);
@@ -410,7 +409,6 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     time_t start_date_time_epoch;
     time_t end_date_time_epoch;
-    time_t current_date_time_epoch;
 };
 
 /// \todo Consider aggregating precipiation data
