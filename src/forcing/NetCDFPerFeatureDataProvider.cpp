@@ -731,14 +731,6 @@ long NetCDFPerFeatureDataProvider::get_data_start_time() const
     return sim_start_date_time_epoch; // return start_time + sim_to_data_time_offset;
 }
 
-/** Return the last valid time for which data from the requested variable can be requested */
-long NetCDFPerFeatureDataProvider::get_data_stop_time() const
-{
-    //return stop_time;
-    //FIXME: Matching behavior from CsvPerFeatureForcingProvider, but both are probably wrong!
-    return sim_end_date_time_epoch; // return end_time + sim_to_data_time_offset;
-}
-
 size_t NetCDFPerFeatureDataProvider::get_ts_index_for_time(const time_t &epoch_time) const
 {
     if (start_time <= epoch_time && epoch_time < stop_time)

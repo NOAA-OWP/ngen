@@ -123,11 +123,6 @@ namespace realization {
             return this->get_bmi_model()->GetStartTime();
         }
 
-        long Bmi_Module_Formulation::get_data_stop_time() const {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Module_Formulation does not yet implement get_data_stop_time");
-        }
-
         const double Bmi_Module_Formulation::get_model_current_time() const {
             return get_bmi_model()->GetCurrentTime();
         }

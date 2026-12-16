@@ -49,10 +49,6 @@ namespace data_access
 
         virtual long get_data_start_time() const = 0;
 
-        /** Return the last valid time for which data from the requested variable can be requested */
-
-        virtual long get_data_stop_time() const = 0;
-
         /**
          * Get the index of the data time step that contains the given point in time.
          *

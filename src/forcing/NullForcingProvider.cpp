@@ -1,7 +1,6 @@
 #include "NullForcingProvider.hpp"
 
 #include <stdexcept>
-#include <limits>
 
 #include <all.h>
 
@@ -10,10 +9,6 @@ NullForcingProvider::NullForcingProvider() = default;
 long NullForcingProvider::get_data_start_time() const
 {
     return 0;
-}
-
-long NullForcingProvider::get_data_stop_time() const {
-    return std::numeric_limits<long>::max();
 }
 
 size_t NullForcingProvider::get_ts_index_for_time(const time_t &epoch_time) const {

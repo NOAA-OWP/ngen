@@ -73,15 +73,6 @@ namespace data_access {
         }
 
         /**
-         * Get the exclusive ending of the period of time over which this instance can provide data for this forcing.
-         *
-         * @return The exclusive ending of the period of time over which this instance can provide this data.
-         */
-        long get_data_stop_time() const override {
-            return wrapped_provider->get_data_stop_time();
-        }
-
-        /**
          * Get the index of the forcing time step that contains the given point in time.
          *
          * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
