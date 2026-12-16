@@ -114,11 +114,6 @@ struct ForcingsEngineDataProvider
         return clock_type::to_time_t(time_begin_);
     }
 
-    long get_data_stop_time() const override
-    {
-        return clock_type::to_time_t(time_end_);
-    }
-
     size_t get_ts_index_for_time(const time_t& epoch_time) const override
     {
         const auto epoch = clock_type::from_time_t(epoch_time);

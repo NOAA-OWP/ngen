@@ -272,45 +272,6 @@ namespace realization {
             return availableData.at(var_name)->get_data_start_time();
         }
 
-        /**
-         * Get the exclusive ending of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The exclusive ending of the period of time over which this instance can provide this data.
-         */
-
-        long get_data_stop_time() const override
-        {
-            return get_variable_time_end("");
-        }
-
-        /**
-         * Get the exclusive ending of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The exclusive ending of the period of time over which this instance can provide this data.
-         */
-        //time_t get_forcing_output_time_end(const std::string &forcing_name) {
-        time_t get_variable_time_end(const std::string &variable_name) const {
-            // when unspecified, assume all data is available for the same range.
-            // If no var_name, use forcing ...
-            std::string var_name = variable_name;
-            if(var_name == "*" || var_name == ""){
-                return forcing->get_data_stop_time();
-            }
-            // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output time for unknown \"" + variable_name + "\"");
-            }
-            return availableData.at(var_name)->get_data_stop_time();
-        }
-
         std::string get_formulation_type() const override {
             return "bmi_multi";
         }

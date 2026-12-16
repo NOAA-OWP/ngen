@@ -122,9 +122,6 @@ namespace data_access
         /** Return the first valid time for which data from the request variable  can be requested */
         long get_data_start_time() const override;
 
-        /** Return the last valid time for which data from the requested variable can be requested */
-        long get_data_stop_time() const override;
-
         long record_duration() const { return time_stride; }
 
         /**

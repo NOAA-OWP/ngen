@@ -31,10 +31,6 @@ namespace data_access {
                 return std::numeric_limits<long>::min();
             }
 
-            long get_data_stop_time() const override {
-                return std::numeric_limits<long>::max();
-            }
-
             size_t get_ts_index_for_time(const time_t &epoch_time) const override {
                 return 0;
             }
