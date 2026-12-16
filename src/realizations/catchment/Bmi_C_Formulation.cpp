@@ -3,8 +3,9 @@
 using namespace realization;
 using namespace models::bmi;
 
-Bmi_C_Formulation::Bmi_C_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider)
-    : Bmi_Module_Formulation(id, forcing_provider) { }
+Bmi_C_Formulation::Bmi_C_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                                     time_t simulation_start_time)
+    : Bmi_Module_Formulation(id, forcing_provider, simulation_start_time) { }
 
 std::string Bmi_C_Formulation::get_formulation_type() const {
     return "bmi_c";

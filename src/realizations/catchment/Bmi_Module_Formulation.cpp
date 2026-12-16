@@ -291,8 +291,7 @@ namespace realization {
 
         void Bmi_Module_Formulation::determine_model_time_offset() {
             set_bmi_model_start_time_forcing_offset_s(
-                    // TODO: Look at making this epoch start configurable instead of from forcing
-                    forcing->get_data_start_time() - convert_model_time(get_bmi_model()->GetStartTime()));
+                    get_simulation_start_time() - convert_model_time(get_bmi_model()->GetStartTime()));
         }
 
         const bool& Bmi_Module_Formulation::get_allow_model_exceed_end_time() const {
@@ -443,7 +442,7 @@ namespace realization {
                 // elapsed in the saving run.
                 if (get_bmi_model()->GetCurrentTime() != get_bmi_model()->GetStartTime()) {
                     set_bmi_model_start_time_forcing_offset_s(
-                        forcing->get_data_start_time() - convert_model_time(get_bmi_model()->GetCurrentTime()));
+                        get_simulation_start_time() - convert_model_time(get_bmi_model()->GetCurrentTime()));
                 }
             }
         }

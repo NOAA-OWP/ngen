@@ -14,7 +14,8 @@ namespace realization {
 
     public:
 
-        Bmi_C_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider);
+        Bmi_C_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                          time_t simulation_start_time);
 
         std::string get_formulation_type() const override;
 
