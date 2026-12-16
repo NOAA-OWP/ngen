@@ -113,11 +113,6 @@ namespace realization {
             return var_value;
         }
 
-        time_t Bmi_Module_Formulation::get_variable_time_begin(const std::string &variable_name) {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Modular_Formulation does not yet implement get_variable_time_begin");
-        }
-
         long Bmi_Module_Formulation::get_data_start_time() const
         {
             return this->get_bmi_model()->GetStartTime();

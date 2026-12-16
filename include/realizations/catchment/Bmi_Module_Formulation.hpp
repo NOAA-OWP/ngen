@@ -213,17 +213,6 @@ namespace realization {
         /**
          * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
          *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-        time_t get_variable_time_begin(const std::string &variable_name);
-
-        /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
          * This is part of the @ref DataProvider interface.  This interface must be implemented for items of this
          * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
          * (i.e., one of its forcings) a data property output from this object.
