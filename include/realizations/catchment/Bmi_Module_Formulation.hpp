@@ -263,21 +263,6 @@ namespace realization {
         const std::string &get_config_mapped_variable_name(const std::string &model_var_name) const override;
 
         /**
-         * Get the index of the forcing time step that contains the given point in time.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
-         *
-         * @param epoch_time The point in time, as a seconds-based epoch time.
-         * @return The index of the forcing time step that contains the given point in time.
-         * @throws std::out_of_range If the given point is not in any time step.
-         */
-        size_t get_ts_index_for_time(const time_t &epoch_time) const override;
-
-        /**
          * @brief Get the 1D values of a forcing property for an arbitrary time period, converting units if needed.
          * 
          * @param output_name The name of the forcing property of interest.

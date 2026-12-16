@@ -50,17 +50,6 @@ namespace data_access
         virtual long get_data_start_time() const = 0;
 
         /**
-         * Get the index of the data time step that contains the given point in time.
-         *
-         * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
-         *
-         * @param epoch_time The point in time, as a seconds-based epoch time.
-         * @return The index of the forcing time step that contains the given point in time.
-         * @throws std::out_of_range If the given point is not in any time step.
-         */
-        virtual size_t get_ts_index_for_time(const time_t &epoch_time) const = 0;
-
-        /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.
          *
          * An @ref std::out_of_range exception should be thrown if the data for the time period is not available.

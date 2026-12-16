@@ -31,10 +31,6 @@ namespace data_access {
                 return std::numeric_limits<long>::min();
             }
 
-            size_t get_ts_index_for_time(const time_t &epoch_time) const override {
-                return 0;
-            }
-
             double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override {
                 return (selector.get_variable_name() == OUTPUT_NAME_1) ? OUTPUT_VALUE_1 : 0.0;
             }
