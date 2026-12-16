@@ -114,6 +114,16 @@ namespace realization {
         virtual const std::vector<std::string> get_bmi_output_variables() const = 0;
 
         /**
+         * Every output variable this formulation can provide to a requester, whether or not it is configured as
+         * output, in its models' order.
+         *
+         * Each field's @c output_name is the name to request the variable by from this formulation as a data
+         * provider, its @c source_name the BMI variable of the model producing it, and its @c units what that
+         * model reports.
+         */
+        virtual std::vector<utils::OutputField> get_available_output_fields() const = 0;
+
+        /**
          * When possible, translate a variable name for a BMI model to an internally recognized name.
          *
          * @param model_var_name The BMI variable name to translate so its purpose is recognized internally.

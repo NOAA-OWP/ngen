@@ -161,15 +161,30 @@ namespace realization {
             std::vector<utils::OutputField> fields;
             fields.reserve(variables.size());
             for (std::size_t i = 0; i < variables.size(); ++i) {
-                std::optional<std::string> units;
-                try {
-                    units = get_bmi_model()->GetVarUnits(variables[i]);
-                } catch (...) {
-                    units = std::nullopt;
-                }
-                fields.emplace_back(variables[i], headers[i], std::move(units));
+                fields.emplace_back(variables[i], headers[i], get_bmi_var_units(variables[i]));
             }
             return fields;
+        }
+
+        /**
+         * One field per BMI output variable of the backing model, named as configuration maps it. Units come from
+         * the model as for @ref get_output_fields.
+         */
+        std::vector<utils::OutputField> get_available_output_fields() const override {
+            std::vector<utils::OutputField> fields;
+            for (const std::string& variable : get_bmi_output_variables()) {
+                fields.emplace_back(variable, get_config_mapped_variable_name(variable), get_bmi_var_units(variable));
+            }
+            return fields;
+        }
+
+        /** The units the backing model reports for @p variable, or std::nullopt if it reports none. */
+        std::optional<std::string> get_bmi_var_units(const std::string& variable) const {
+            try {
+                return get_bmi_model()->GetVarUnits(variable);
+            } catch (...) {
+                return std::nullopt;
+            }
         }
 
         /**

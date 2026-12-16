@@ -10,6 +10,7 @@
 #include "Bmi_Testing_Util.hpp"
 #include <exception>
 #include <map>
+#include <set>
 #include <vector>
 #include "gtest/gtest.h"
 #include <chrono>
@@ -607,6 +608,24 @@ TEST_F(Bmi_Multi_Formulation_Test, Initialize_output_header_fields) {
     std::vector<std::string> names;
     for (const auto& f : formulation.get_output_fields()) names.push_back(f.output_name);
     EXPECT_EQ(names, labels);
+}
+
+/** The available output fields name everything the formulation provides, each from a nested module's model. */
+TEST_F(Bmi_Multi_Formulation_Test, AvailableOutputFieldsMatchAvailableVariables) {
+    int ex_index = 3;
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+
+    std::set<std::string> published;
+    for (const auto& field : formulation.get_available_output_fields()) {
+        EXPECT_TRUE(published.insert(field.output_name).second) << field.output_name;
+        EXPECT_TRUE(field.units.has_value()) << field.output_name;
+        EXPECT_FALSE(field.source_name.empty()) << field.output_name;
+    }
+    auto available = formulation.get_available_variable_names();
+    EXPECT_EQ(published, std::set<std::string>(available.begin(), available.end()));
+    EXPECT_EQ(published.count("OUTPUT_VAR_1__0"), 1u);
+    EXPECT_EQ(published.count("OUTPUT_VAR_1__1"), 1u);
 }
 
 /** Test to make sure the a non-existent variable name is not allowed in `output_variables` (see issue #535). */

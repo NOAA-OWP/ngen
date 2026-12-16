@@ -258,6 +258,19 @@ namespace realization {
          */
         std::vector<utils::OutputField> get_output_fields() const override;
 
+        /**
+         * The available output fields of every nested module, in module order. This formulation provides each
+         * under the name its module maps it to.
+         */
+        std::vector<utils::OutputField> get_available_output_fields() const override {
+            std::vector<utils::OutputField> fields;
+            for (const auto& module : modules) {
+                auto module_fields = module->get_available_output_fields();
+                fields.insert(fields.end(), module_fields.begin(), module_fields.end());
+            }
+            return fields;
+        }
+
         double get_response(time_step_t t_index, time_step_t t_delta) override;
 
         /**
