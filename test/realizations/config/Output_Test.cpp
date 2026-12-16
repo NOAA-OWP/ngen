@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <sstream>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
@@ -211,4 +212,42 @@ TEST(Output_Config_Test, InvalidCatchmentNetcdfThrows)
     for (const auto& json : invalid) {
         EXPECT_THROW(Output::from_realization(parse(json)), std::runtime_error) << json;
     }
+}
+
+// Serializing NetCDF catchment settings yields a tree that parses back to the same settings.
+TEST(Output_Config_Test, CatchmentNetcdfRoundTrips)
+{
+    using realization::config::CatchmentNetcdfOutput;
+    using realization::config::CatchmentOutputVariable;
+    CatchmentNetcdfOutput original("cats_{{layer}}.nc", {
+        CatchmentOutputVariable("Q_OUT", "Q_OUT", "m"),
+        CatchmentOutputVariable("storage", "SOIL_STORAGE", "1", -9999.0),
+        CatchmentOutputVariable("partial", "partial", "m s-1", std::nan("")),
+    });
+    boost::property_tree::ptree output;
+    output.put_child("catchment", original.to_tree());
+    boost::property_tree::ptree realization;
+    realization.put_child("output", output);
+
+    // Through JSON text, as the tree would be shared
+    std::stringstream json;
+    boost::property_tree::json_parser::write_json(json, realization);
+    auto out = Output::from_realization(parse(json.str()));
+
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    EXPECT_EQ(out.catchment.format, OutputFormat::netcdf);
+    const auto& parsed = *out.catchment_netcdf;
+    EXPECT_EQ(parsed.file_name, original.file_name);
+    ASSERT_EQ(parsed.variables.size(), 3u);
+    for (size_t i = 0; i < 3; ++i) {
+        EXPECT_EQ(parsed.variables[i].name, original.variables[i].name);
+        EXPECT_EQ(parsed.variables[i].source, original.variables[i].source);
+        EXPECT_EQ(parsed.variables[i].units, original.variables[i].units);
+    }
+    EXPECT_FALSE(parsed.variables[0].placeholder_if_missing.has_value());
+    EXPECT_EQ(parsed.variables[1].placeholder_if_missing, -9999.0);
+    ASSERT_TRUE(parsed.variables[2].placeholder_if_missing.has_value());
+    EXPECT_TRUE(std::isnan(*parsed.variables[2].placeholder_if_missing));
+    // The default source is left out
+    EXPECT_FALSE(original.variables[0].to_tree().get_optional<std::string>("source").has_value());
 }

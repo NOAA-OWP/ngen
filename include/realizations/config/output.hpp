@@ -1,6 +1,7 @@
 #ifndef NGEN_REALIZATION_CONFIG_OUTPUT_H
 #define NGEN_REALIZATION_CONFIG_OUTPUT_H
 
+#include <cmath>
 #include <optional>
 #include <set>
 #include <string>
@@ -84,6 +85,29 @@ namespace realization {
         //! The value written for a catchment whose formulation lacks @ref source. Empty means that is an error.
         std::optional<double> placeholder_if_missing;
 
+        CatchmentOutputVariable(std::string name, std::string source, std::string units,
+                                std::optional<double> placeholder_if_missing = std::nullopt)
+            : name(std::move(name)), source(std::move(source)), units(std::move(units)),
+              placeholder_if_missing(placeholder_if_missing) {}
+
+        //! The configuration tree this variable is parsed from, omitting what defaults would supply.
+        boost::property_tree::ptree to_tree() const {
+            boost::property_tree::ptree tree;
+            tree.put("name", name);
+            if (source != name) {
+                tree.put("source", source);
+            }
+            tree.put("units", units);
+            if (placeholder_if_missing) {
+                if (std::isnan(*placeholder_if_missing)) {
+                    tree.put("if_missing", "nan");
+                } else {
+                    tree.put("if_missing", *placeholder_if_missing);
+                }
+            }
+            return tree;
+        }
+
         explicit CatchmentOutputVariable(const boost::property_tree::ptree& tree) {
             auto n = tree.get_optional<std::string>("name");
             if (!n || n->empty()) {
@@ -133,6 +157,22 @@ namespace realization {
         std::vector<CatchmentOutputVariable> variables;
 
         CatchmentNetcdfOutput() = default;
+
+        CatchmentNetcdfOutput(std::string file_name, std::vector<CatchmentOutputVariable> variables)
+            : file_name(std::move(file_name)), variables(std::move(variables)) {}
+
+        //! The output.catchment configuration tree these settings are parsed from.
+        boost::property_tree::ptree to_tree() const {
+            boost::property_tree::ptree tree;
+            tree.put("format", "netcdf");
+            tree.put("file_name", file_name);
+            boost::property_tree::ptree list;
+            for (const auto& variable : variables) {
+                list.push_back(std::make_pair("", variable.to_tree()));
+            }
+            tree.put_child("variables", list);
+            return tree;
+        }
 
         explicit CatchmentNetcdfOutput(const boost::property_tree::ptree& tree) {
             file_name = tree.get<std::string>("file_name", DEFAULT_FILE_NAME);
