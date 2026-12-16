@@ -1,67 +1,16 @@
 #include <memory>
 #include <optional>
-#include <sstream>
 #include <stdexcept>
 #include <string>
 #include <vector>
 
 #include "gtest/gtest.h"
 
-#include "FeatureBuilder.hpp"
-#include "Formulation.hpp"
-#include "Formulation_Manager.hpp"
-#include "GenericDataProvider.hpp"
 #include "HYFeaturesDataProvider.hpp"
-#include "HY_Features.hpp"
+#include "HY_Features_Test_Helpers.hpp"
 
-namespace {
-
-/** A formulation without data to provide. Everything here is the interface, not the subject. */
-class Plain_Formulation : public realization::Formulation {
-  public:
-    explicit Plain_Formulation(const std::string& id) : realization::Formulation(id) {}
-
-    std::string get_formulation_type() const override { return "plain_stub"; }
-    void create_formulation(boost::property_tree::ptree&, geojson::PropertyMap*) override {}
-    void create_formulation(geojson::PropertyMap) override {}
-    void update(time_step_t, time_step_t) override {}
-    double get_response(time_step_t, time_step_t) override { return 0.0; }
-    std::vector<utils::OutputField> get_output_fields() const override { return {}; }
-    std::vector<double> get_output_values_for_timestep(int) override { return {}; }
-
-  protected:
-    const std::vector<std::string>& get_required_parameters() const override {
-        static const std::vector<std::string> none;
-        return none;
-    }
-};
-
-/** A formulation providing fixed values for the named variables, recording the last selector it was given. */
-class Providing_Formulation : public Plain_Formulation, public data_access::GenericDataProvider {
-  public:
-    Providing_Formulation(const std::string& id, std::vector<std::string> names, double value)
-        : Plain_Formulation(id), names(std::move(names)), value(value) {}
-
-    std::span<const std::string> get_available_variable_names() const override { return names; }
-
-    double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod) override {
-        last_selector = selector;
-        return value;
-    }
-
-    std::vector<double> get_values(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod) override {
-        last_selector = selector;
-        return {value, value};
-    }
-
-    std::optional<CatchmentAggrDataSelector> last_selector;
-
-  private:
-    std::vector<std::string> names;
-    double value;
-};
-
-} // namespace
+using hy_features_test::Plain_Formulation;
+using hy_features_test::Providing_Formulation;
 
 class HYFeaturesDataProvider_Test : public ::testing::Test {
   protected:
@@ -71,26 +20,9 @@ class HYFeaturesDataProvider_Test : public ::testing::Test {
 
     /** cat-1 provides Q_OUT and SOIL; cat-2 provides only Q_OUT; cat-3's formulation provides no data. */
     void SetUp() override {
-        std::stringstream data;
-        data << R"({"type": "FeatureCollection", "features": [)";
-        for (std::string id : {"cat-1", "cat-2", "cat-3"}) {
-            data << R"({"type": "Feature", "id": ")" << id << R"(", "properties": {"toid": "nex-1", "areasqkm": 1.0},)"
-                 << R"( "geometry": {"type": "Point", "coordinates": [0.0, 0.0]}},)";
-        }
-        data << R"({"type": "Feature", "id": "nex-1", "properties": {},)"
-             << R"( "geometry": {"type": "Point", "coordinates": [0.0, 0.0]}}]})";
-        geojson::GeoJSON fabric = geojson::read(data);
-        std::string link_key = "toid";
-        fabric->link_features_from_property(nullptr, &link_key);
-
-        auto manager = std::make_shared<realization::Formulation_Manager>(boost::property_tree::ptree());
         cat_1 = std::make_shared<Providing_Formulation>("cat-1", std::vector<std::string>{"Q_OUT", "SOIL"}, 1.5);
         cat_2 = std::make_shared<Providing_Formulation>("cat-2", std::vector<std::string>{"Q_OUT"}, 2.5);
-        manager->add_formulation(cat_1);
-        manager->add_formulation(cat_2);
-        manager->add_formulation(std::make_shared<Plain_Formulation>("cat-3"));
-
-        features = std::make_unique<hy_features::HY_Features>(fabric, manager);
+        features = hy_features_test::make_features({cat_1, cat_2, std::make_shared<Plain_Formulation>("cat-3")});
     }
 
     data_access::HYFeaturesDataProvider provider() {
