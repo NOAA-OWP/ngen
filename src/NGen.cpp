@@ -66,6 +66,7 @@
 #include "utilities/output/NexusOutputsMgr.hpp"
 #include "utilities/output/PerNexusCsvOutputMgr.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"
+#include "utilities/output/CatchmentStepWriter.hpp"
 #include "realizations/config/catchment_output.hpp"
 #include "realizations/config/auxiliary_attributes.hpp"
 #if NGEN_WITH_SQLITE
@@ -73,7 +74,9 @@
 #endif
 #if NGEN_WITH_NETCDF
 #include "utilities/output/PerFormulationNexusOutputMgr.hpp"
+#include "utilities/output/CatchmentNetcdfOutputWriter.hpp"
 #endif
+#include "HYFeaturesDataProvider.hpp"
 
 #include "utilities/JSON_Reader.hpp"
 
@@ -405,6 +408,52 @@ Simulation_Time layer_simulation_time(Simulation_Time const& sim_time, ngen::Lay
     return Simulation_Time(sim_time, UnitsHelper::get_converted_value(layer.time_step_units, layer.time_step, "s"));
 }
 
+#if NGEN_WITH_NETCDF
+/**
+ * Create the NetCDF file for the output of a layer's catchments, which every rank writes its own block of
+ */
+std::shared_ptr<utils::CatchmentStepWriter> make_catchment_netcdf_writer(
+    realization::config::Output const& config, ngen::Layer const& layer,
+    std::shared_ptr<data_access::GenericDataProvider> catchment_data, int mpi_num_procs, int mpi_rank
+) {
+    const auto& netcdf_config = *config.catchment_netcdf;
+    const std::string file_name = config.root + netcdf_config.file_name_for_layer(layer.get_id());
+    std::vector<utils::CatchmentNetcdfOutputWriter::Variable> variables;
+    for (const auto& variable : netcdf_config.variables) {
+        variables.push_back({variable.name, variable.units});
+    }
+
+    const Simulation_Time& time = layer.get_simulation_time();
+    const utils::CatchmentNetcdfOutputWriter::TimeSpan time_span{
+        time.get_start_epoch_time(),
+        time.get_output_interval_seconds(),
+        static_cast<size_t>(time.get_total_output_times())};
+
+    std::vector<std::string> catchment_ids;
+    for (const auto& formulation : layer.get_formulations()) {
+        catchment_ids.push_back(formulation->get_feature_id());
+    }
+
+#if NGEN_WITH_MPI
+    // As for the nexus file, each rank writes a block of catchments following those of the ranks before it
+    unsigned long local_count = catchment_ids.size(), local_offset = 0, total_count = 0;
+    MPI_Exscan(&local_count, &local_offset, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
+    if (mpi_rank == 0)
+        local_offset = 0;
+    MPI_Allreduce(&local_count, &total_count, 1, MPI_UNSIGNED_LONG, MPI_SUM, MPI_COMM_WORLD);
+    auto writer = std::make_shared<utils::CatchmentNetcdfOutputWriter>(
+        file_name, std::move(variables), time_span, catchment_data, std::move(catchment_ids),
+        mpi_rank, local_offset, mpi_num_procs, total_count);
+    // Make the other ranks wait while rank 0 creates the file
+    MPI_Barrier(MPI_COMM_WORLD);
+    return writer;
+#else
+    return std::make_shared<utils::CatchmentNetcdfOutputWriter>(
+        file_name, std::move(variables), time_span, catchment_data, std::move(catchment_ids));
+#endif
+}
+#endif // NGEN_WITH_NETCDF
+
 int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     auto time_start = std::chrono::steady_clock::now();
 
@@ -494,7 +543,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     std::shared_ptr<utils::CatchmentOutputsMgr> catchment_outputs_mgr;
     std::shared_ptr<utils::CatchmentOutputsMgr> domain_outputs_mgr;
     const auto& catchment_output = output_config.catchment;
-    if (catchment_output.enable) {
+    const bool catchment_netcdf =
+        catchment_output.enable && catchment_output.format == realization::config::OutputFormat::netcdf;
+    // Layers each have their own writer of NetCDF catchment output, set up along with them below
+    if (catchment_output.enable && !catchment_netcdf) {
         std::vector<utils::FeatureDescriptor> descriptors;
         for (const auto& id : features.catchments()) {
             descriptors.emplace_back(id, manager->get_formulation(id)->get_output_fields());
@@ -521,8 +573,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
             }
         }
         if (!descriptors.empty()) {
+            // NetCDF catchment output covers catchments only, so domain layers are written as CSV
+            realization::config::Output domain_config = output_config;
+            domain_config.catchment.format = realization::config::OutputFormat::csv;
             domain_outputs_mgr = realization::config::make_catchment_output_mgr(
-                output_config, std::move(descriptors));
+                domain_config, std::move(descriptors));
         }
     }
 
@@ -603,11 +658,41 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     std::vector<std::shared_ptr<ngen::Layer>> layers;
     std::shared_ptr<const ngen::NexusFlows> nexus_flows;  // Only recorded if they're needed for routing
 
+    std::shared_ptr<data_access::HYFeaturesDataProvider> catchment_data;  // Only for NetCDF catchment output
+    if (catchment_netcdf) {
+        const auto& netcdf_config = *output_config.catchment_netcdf;
+        std::vector<data_access::HYFeaturesVariable> variables;
+        for (const auto& variable : netcdf_config.variables) {
+            variables.push_back({variable.name, variable.source, variable.placeholder_if_missing});
+        }
+        catchment_data = std::make_shared<data_access::HYFeaturesDataProvider>(&features, std::move(variables));
+
+        const auto catchment_layer_count =
+            std::ranges::count_if(keys, [&](int key) { return !manager->has_domain_formulation(key); });
+        if (catchment_layer_count > 1 && !netcdf_config.names_layer()) {
+            throw std::runtime_error(
+                "NetCDF catchment output file name '" + netcdf_config.file_name + "' must contain '"
+                + realization::config::CatchmentNetcdfOutput::LAYER_TOKEN + "', since "
+                + std::to_string(catchment_layer_count) + " layers have catchments.");
+        }
+    }
+
     // Tasks that are due at the same point in a layer's timestep run in the order that they're scheduled here
     auto add_layer = [&layers](std::shared_ptr<ngen::Layer> layer) {
         ngen::schedule_progress_reports(*layer);
         ngen::schedule_protocols(*layer);
         layers.push_back(std::move(layer));
+    };
+    auto add_catchment_output = [&](ngen::Layer& layer) {
+        if (catchment_outputs_mgr) {
+            ngen::schedule_catchment_output(layer, catchment_outputs_mgr);
+        }
+#if NGEN_WITH_NETCDF
+        if (catchment_netcdf) {
+            ngen::schedule_catchment_output(
+                layer, make_catchment_netcdf_writer(output_config, layer, catchment_data, mpi_num_procs, mpi_rank));
+        }
+#endif
     };
 
     for (int key : keys) {
@@ -625,15 +710,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         } else if (key != 0) {
             auto layer = std::make_shared<ngen::Layer>(desc, layer_sim_time, features);
             add_layer(layer);
-            if (catchment_outputs_mgr) {
-                ngen::schedule_catchment_output(*layer, catchment_outputs_mgr);
-            }
+            add_catchment_output(*layer);
         } else {
             auto layer = std::make_shared<ngen::SurfaceLayer>(desc, layer_sim_time, features);
             add_layer(layer);
-            if (catchment_outputs_mgr) {
-                ngen::schedule_catchment_output(*layer, catchment_outputs_mgr);
-            }
+            add_catchment_output(*layer);
             if (nexus_outputs_mgr) {
                 ngen::schedule_nexus_output(*layer, nexus_outputs_mgr);
             }
