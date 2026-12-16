@@ -143,11 +143,6 @@ namespace realization {
                 return model_var_name;
         }
 
-        size_t Bmi_Module_Formulation::get_ts_index_for_time(const time_t &epoch_time) const {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Singular_Formulation does not yet implement get_ts_index_for_time");
-        }
-
         std::vector<double> Bmi_Module_Formulation::get_values(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m)
         {
             std::string output_name = selector.get_variable_name();

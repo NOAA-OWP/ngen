@@ -114,21 +114,6 @@ struct ForcingsEngineDataProvider
         return clock_type::to_time_t(time_begin_);
     }
 
-    size_t get_ts_index_for_time(const time_t& epoch_time) const override
-    {
-        const auto epoch = clock_type::from_time_t(epoch_time);
-
-        if (epoch < time_begin_ || epoch > time_end_) {
-          throw std::out_of_range{
-            "epoch " + std::to_string(epoch.time_since_epoch().count()) +
-            " out of range of " + std::to_string(time_begin_.time_since_epoch().count()) + ", "
-            + std::to_string(time_end_.time_since_epoch().count())
-          };
-        }
-
-        return (epoch - time_begin_) / time_step_;
-    }
-
     std::shared_ptr<models::bmi::Bmi_Py_Adapter> model() noexcept
     {
         return bmi_;

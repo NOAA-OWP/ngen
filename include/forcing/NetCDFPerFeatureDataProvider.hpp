@@ -133,7 +133,7 @@ namespace data_access
          * @return The index of the forcing time step that contains the given point in time.
          * @throws std::out_of_range If the given point is not in any time step.
          */
-        size_t get_ts_index_for_time(const time_t &epoch_time) const override;
+        size_t get_ts_index_for_time(const time_t &epoch_time) const;
 
         /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.

@@ -11,10 +11,6 @@ long NullForcingProvider::get_data_start_time() const
     return 0;
 }
 
-size_t NullForcingProvider::get_ts_index_for_time(const time_t &epoch_time) const {
-    return 0;
-}
-
 double NullForcingProvider::get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m)
 {
     throw std::runtime_error("Called get_value function in NullDataProvider");
