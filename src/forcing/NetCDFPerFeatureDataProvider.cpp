@@ -381,7 +381,6 @@ NetCDFPerFeatureDataProvider::TimeInfo NetCDFPerFeatureDataProvider::get_time_me
 NetCDFPerFeatureDataProvider::NetCDFPerFeatureDataProvider(std::string input_path, time_t sim_start, time_t sim_end)
     : file_path(input_path)
     , sim_start_date_time_epoch(sim_start)
-    , sim_end_date_time_epoch(sim_end)
 {
     // Held for the whole constructor, including the private helpers it
     // calls that read from the file
