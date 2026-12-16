@@ -289,15 +289,6 @@ namespace realization {
             return modules[get_index_for_primary_module()]->get_model_end_time();
         }
 
-        /**
-         * Get the end time for the primary nested BMI model in its native format and units.
-         *
-         * @return The end time for the primary nested BMI model in its native format and units.
-         */
-        const double get_model_start_time() {
-            return modules[get_index_for_primary_module()]->get_data_start_time();
-        }
-
         std::vector<double> get_output_values_for_timestep(int timestep) override;
 
         /**
