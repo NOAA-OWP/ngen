@@ -28,7 +28,7 @@ The configuration may optionally contain an `output` object that controls where 
 * `precision` — number of significant digits used when a text (CSV) backend renders values (default: `9`).
 * `catchment` and `nexus` — per-domain settings, each an object with:
   * `enable` — whether this domain's output is written (default: `true`; set `catchment.enable` to `false` to skip catchment files).
-  * `format` — serialization format, `"csv"` (default) or `"netcdf"`. NetCDF is currently supported for nexus output only.
+  * `format` — serialization format, `"csv"` (default) or `"netcdf"`. For catchment output, `"netcdf"` takes further settings; see [Catchment NetCDF output](#catchment-netcdf-output).
   * `grouping` — how a domain's records are distributed across files (the file-*granularity* axis):
     * `"per_feature"` (default) — one file per catchment / per nexus.
     * `"per_formulation"` — the catchments of a formulation aggregate into one file with a leading `catchment_id` column (one file per formulation). Fewer, larger files, with columns uniform within each file by construction. (Nexus CSV aggregation is not yet implemented.)
@@ -39,6 +39,36 @@ The configuration may optionally contain an `output` object that controls where 
     "root": "/path/to/output/",
     "catchment": { "enable": true, "format": "csv", "grouping": "per_formulation", "rank_subdir": true },
     "nexus":     { "enable": true, "format": "csv", "grouping": "per_feature",     "rank_subdir": true }
+}
+```
+
+#### Catchment NetCDF output
+
+With `output.catchment.format` set to `"netcdf"`, each layer of catchments is written to one NetCDF file in `root`, shared by every MPI rank. Rather than writing each formulation's own output variables, the file holds a configured list of variables, requested from each catchment's formulation after the layer runs each of its time steps. The `catchment` object then takes:
+
+* `file_name` — the file's name within `root` (default: `catchment_output.nc`). `{{layer}}` in the name is replaced by the layer id, and is required when more than one layer has catchments. The file must not already exist.
+* `variables` — a required list of the variables to write, each an object with:
+  * `name` — the variable's name in the file.
+  * `source` — the name to request from each catchment's formulation: one of its output variables, or a configured alias of one (default: `name`).
+  * `units` — the units to write the variable in, converting from the units each formulation provides (default: as provided, unconverted).
+  * `if_missing` — what to write for a catchment whose formulation does not provide `source`: `"error"` (the default) stops the run; a number is written in place of the value.
+
+`grouping` and `rank_subdir` do not apply to this format. Domain layer output is still written as CSV.
+
+Each variable is a double variable dimensioned (`feature_id`, `time`), with the units as a `units` attribute and NaN where no value was written. `feature_id` holds each catchment's id (up to 32 characters), and `time` holds the start of each step in minutes since the epoch, so the layer's time step must be a whole number of minutes. As for nexus NetCDF output, MPI builds gather each step's values to rank 0 to write, unless built with `-DNGEN_WITH_PARALLEL_NETCDF=ON`.
+
+```
+"output": {
+    "root": "/path/to/output/",
+    "catchment": {
+        "format": "netcdf",
+        "file_name": "catchments_{{layer}}.nc",
+        "variables": [
+            { "name": "Q_OUT", "units": "mm" },
+            { "name": "surface_input", "source": "QINSUR" },
+            { "name": "soil_storage", "source": "SOIL_STORAGE", "units": "m", "if_missing": -9999.0 }
+        ]
+    }
 }
 ```
 
