@@ -770,6 +770,7 @@ ngen_add_test(
         simulation_time/Simulation_Time_Test.cpp
         core/NetworkTests.cpp
         core/catchment/HY_CatchmentRealization_Test.cpp
+        core/HYFeaturesDataProvider_Test.cpp
         core/HY_Features_Attributes_Test.cpp
         tasks/SimulationTasks_Test.cpp
         realizations/Formulation_Manager_Test.cpp
