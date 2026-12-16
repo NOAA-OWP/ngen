@@ -119,9 +119,6 @@ namespace data_access
         /** return a list of ids in the current file */
         const std::vector<std::string>& get_ids() const;
 
-        /** Return the first valid time for which data from the request variable  can be requested */
-        long get_data_start_time() const override;
-
         long record_duration() const { return time_stride; }
 
         /**

@@ -16,8 +16,6 @@ class NullForcingProvider : public data_access::GenericDataProvider
 
     // BEGIN DataProvider interface methods
 
-    long get_data_start_time() const override;
-
     double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override;
 
     std::vector<double> get_values(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override;

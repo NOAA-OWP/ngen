@@ -43,17 +43,6 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
     // BEGIN DataProvider interface methods
 
     /**
-     * @brief the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-     *
-     * @return The inclusive beginning of the period of time over which this instance can provide this data.
-     */
-    long get_data_start_time() const override {
-        //FIXME: Trace this back and you will find that it is the simulation start time, not having anything to do with the forcing at all.
-        // Apparently this "worked", but at a minimum the description above is false.
-        return start_date_time_epoch;
-    }
-
-    /**
      * Get the index of the forcing time step that contains the given point in time.
      *
      * An @ref std::out_of_range exception should be thrown if the time is not in any time step.

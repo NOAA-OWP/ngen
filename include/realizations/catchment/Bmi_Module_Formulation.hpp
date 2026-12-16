@@ -211,17 +211,6 @@ namespace realization {
         void update(time_step_t t_index, time_step_t t_delta) override;
 
         /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref DataProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-        long get_data_start_time() const override;
-
-        /**
          * Get the current time for the backing BMI model in its native format and units.
          *
          * @return The current time for the backing BMI model in its native format and units.

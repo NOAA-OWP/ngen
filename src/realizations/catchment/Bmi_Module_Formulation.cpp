@@ -113,11 +113,6 @@ namespace realization {
             return var_value;
         }
 
-        long Bmi_Module_Formulation::get_data_start_time() const
-        {
-            return this->get_bmi_model()->GetStartTime();
-        }
-
         const double Bmi_Module_Formulation::get_model_current_time() const {
             return get_bmi_model()->GetCurrentTime();
         }
