@@ -73,8 +73,12 @@ namespace realization {
         std::string name;
         //! The name requested from each catchment's formulation. Defaults to @ref name.
         std::string source;
-        //! The units to write the variable in. Empty means as each formulation provides it.
+        //! The units to write the variable in, converted from those each formulation provides. Dimensionless
+        //! variables use @ref DIMENSIONLESS_UNITS.
         std::string units;
+
+        //! The one spelling of dimensionless units the configuration accepts.
+        static constexpr const char* DIMENSIONLESS_UNITS = "1";
         //! The value written for a catchment whose formulation lacks @ref source. Empty means that is an error.
         std::optional<double> placeholder_if_missing;
 
@@ -85,7 +89,18 @@ namespace realization {
             }
             name = *n;
             source = tree.get<std::string>("source", name);
-            units = tree.get<std::string>("units", "");
+            auto u = tree.get_optional<std::string>("units");
+            if (!u) {
+                throw std::runtime_error("Output variable '" + name + "' needs 'units'; use \""
+                                         + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
+            }
+            units = *u;
+            for (const char* other : {"", "none", "unitless", "dimensionless", "-"}) {
+                if (units == other) {
+                    throw std::runtime_error("Output variable '" + name + "' has units '" + units + "'; write \""
+                                             + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
+                }
+            }
             const std::string if_missing = tree.get<std::string>("if_missing", "error");
             if (if_missing != "error") {
                 try {

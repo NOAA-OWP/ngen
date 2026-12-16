@@ -156,8 +156,8 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
                 "file_name": "cats_{{layer}}.nc",
                 "variables": [
                     { "name": "Q_OUT", "units": "m3 s-1" },
-                    { "name": "storage", "source": "SOIL_STORAGE", "if_missing": -9999.0 },
-                    { "name": "strict", "if_missing": "error" }
+                    { "name": "storage", "source": "SOIL_STORAGE", "units": "1", "if_missing": -9999.0 },
+                    { "name": "strict", "units": "m", "if_missing": "error" }
                 ]
             }
         }
@@ -174,7 +174,7 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
     EXPECT_EQ(nc.variables[0].units, "m3 s-1");
     EXPECT_FALSE(nc.variables[0].placeholder_if_missing.has_value());
     EXPECT_EQ(nc.variables[1].source, "SOIL_STORAGE");
-    EXPECT_EQ(nc.variables[1].units, "");
+    EXPECT_EQ(nc.variables[1].units, "1");
     EXPECT_EQ(nc.variables[1].placeholder_if_missing, -9999.0);
     EXPECT_FALSE(nc.variables[2].placeholder_if_missing.has_value());
 }
@@ -182,7 +182,7 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
 TEST(Output_Config_Test, CatchmentNetcdfDefaultsAndAbsence)
 {
     auto out = Output::from_realization(parse(
-        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"Q_OUT"}]}}})"));
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"Q_OUT","units":"m"}]}}})"));
     ASSERT_TRUE(out.catchment_netcdf.has_value());
     EXPECT_EQ(out.catchment_netcdf->file_name, "catchment_output.nc");
     EXPECT_FALSE(out.catchment_netcdf->names_layer());
@@ -197,11 +197,16 @@ TEST(Output_Config_Test, InvalidCatchmentNetcdfThrows)
         R"({"output":{"catchment":{"format":"netcdf"}}})",
         R"({"output":{"catchment":{"format":"netcdf","variables":[]}}})",
         R"({"output":{"catchment":{"format":"netcdf","variables":[{"units":"m"}]}}})",
-        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a"},{"name":"a"}]}}})",
-        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","if_missing":"zero"}]}}})",
-        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","if_missing":"1x"}]}}})",
-        R"({"output":{"catchment":{"format":"netcdf","grouping":"per_feature","variables":[{"name":"a"}]}}})",
-        R"({"output":{"catchment":{"format":"netcdf","rank_subdir":true,"variables":[{"name":"a"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m"},{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","if_missing":"zero"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","if_missing":"1x"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","grouping":"per_feature","variables":[{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","rank_subdir":true,"variables":[{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":""}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"none"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"-"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"dimensionless"}]}}})",
     };
     for (const auto& json : invalid) {
         EXPECT_THROW(Output::from_realization(parse(json)), std::runtime_error) << json;

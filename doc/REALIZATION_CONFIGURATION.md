@@ -50,7 +50,7 @@ With `output.catchment.format` set to `"netcdf"`, each layer of catchments is wr
 * `variables` — a required list of the variables to write, each an object with:
   * `name` — the variable's name in the file.
   * `source` — the name to request from each catchment's formulation: one of its output variables, or a configured alias of one (default: `name`).
-  * `units` — the units to write the variable in, converting from the units each formulation provides (default: as provided, unconverted).
+  * `units` — the units to write the variable in, converting from the units each formulation provides. Required; a dimensionless variable's units are written `"1"`, and other spellings of no units (such as `"none"` or `"-"`) are rejected.
   * `if_missing` — what to write for a catchment whose formulation does not provide `source`: `"error"` (the default) stops the run; a number is written in place of the value.
 
 `grouping` and `rank_subdir` do not apply to this format. Domain layer output is still written as CSV.
@@ -65,7 +65,7 @@ Each variable is a double variable dimensioned (`feature_id`, `time`), with the 
         "file_name": "catchments_{{layer}}.nc",
         "variables": [
             { "name": "Q_OUT", "units": "mm" },
-            { "name": "surface_input", "source": "QINSUR" },
+            { "name": "surface_input", "source": "QINSUR", "units": "mm s-1" },
             { "name": "soil_storage", "source": "SOIL_STORAGE", "units": "m", "if_missing": -9999.0 }
         ]
     }
