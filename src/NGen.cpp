@@ -21,7 +21,6 @@
 #include "NGenConfig.h"
 
 #include <FileChecker.h>
-#include <boost/algorithm/string.hpp>
 
 #include <NgenSimulation.hpp>
 
@@ -68,10 +67,8 @@
 #include "utilities/output/CatchmentOutputsMgr.hpp"
 #include "utilities/output/CatchmentStepWriter.hpp"
 #include "realizations/config/catchment_output.hpp"
-#include "realizations/config/auxiliary_attributes.hpp"
-#if NGEN_WITH_SQLITE
-#include <attribute_join.hpp>
-#endif
+#include "realizations/Formulation_Setup.hpp"
+#include "utilities/subset_ids.hpp"
 #if NGEN_WITH_NETCDF
 #include "utilities/output/PerFormulationNexusOutputMgr.hpp"
 #include "utilities/output/CatchmentNetcdfOutputWriter.hpp"
@@ -254,20 +251,7 @@ struct NgenArgs {
     std::optional<std::string> partition_path;
 };
 
-/**
- * Split a comma separated list of ids from the command line.
- *
- * @return The ids, or nullopt if the argument is "all" or an empty string, meaning all features
- */
-std::optional<std::vector<std::string>> parse_subset_ids(char const* arg) {
-    std::string const list = arg;
-    if (list == "all" || list.empty()) {
-        return std::nullopt;
-    }
-    std::vector<std::string> ids;
-    boost::split(ids, list, [](char c){return c == ','; } );
-    return ids;
-}
+using utils::parse_subset_ids;
 
 /**
  * Read the command line: print usage or the configuration summaries if asked, or read the simulation inputs.
@@ -377,24 +361,9 @@ void load_fabric(NgenArgs const& args,
     //to map features to their primary id as well as the alternative property
     full_fabric->update_ids("id");
 
-    // Join declared auxiliary attribute tables onto the catchments before the formulations read their
-    // parameters, so a joined column resolves like any other divides-layer property.
-#if NGEN_WITH_SQLITE
-    ngen::geopackage::join_all(
-                               *catchment_collection_with_attributes,
-                               realization::config::parse_auxiliary_attributes(realization_config),
-                               args.catchment_data_path,
-                               hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
-                               realization::config::AUX_ATTRIBUTES_CONFIG_KEY
-                               );
-#else
-    if (realization_config.get_child_optional(realization::config::AUX_ATTRIBUTES_CONFIG_KEY)) {
-        throw std::runtime_error(
-                                 "SQLite support required to read the tables declared in '" +
-                                 realization::config::AUX_ATTRIBUTES_CONFIG_KEY + "'."
-                                 );
-    }
-#endif
+    realization::join_auxiliary_attributes(realization_config, *catchment_collection_with_attributes,
+                                           args.catchment_data_path,
+                                           hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON);
 
     std::cout<<"Building Feature Index" <<std::endl;
     std::string link_key = "toid";
@@ -465,19 +434,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
 
-    std::shared_ptr<Simulation_Time> sim_time;
-
-    auto possible_simulation_time = realization_config.get_child_optional("time");
-    if (!possible_simulation_time) {
-        throw std::runtime_error("ERROR: No simulation time period defined.");
-    }
-
-    auto simulation_time_config = realization::config::Time(*possible_simulation_time).make_params();
-
-    sim_time = std::make_shared<Simulation_Time>(simulation_time_config);
-
-    init_unit_system();
-
     geojson::GeoJSON catchment_collection_with_attributes;
     geojson::GeoJSON full_fabric;
     load_fabric(args, realization_config, catchment_collection_with_attributes, full_fabric);
@@ -485,11 +441,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     hy_features::HY_Features features(std::move(full_fabric));
     features.validate_dendritic();
 
-    std::cout<<"Initializing formulations" << std::endl;
-
-    std::shared_ptr<realization::Formulation_Manager> manager =
-        std::make_shared<realization::Formulation_Manager>(realization_config);
-    manager->read(*sim_time, std::move(catchment_collection_with_attributes));
+    auto setup = realization::set_up_formulations(realization_config, std::move(catchment_collection_with_attributes));
+    std::shared_ptr<realization::Formulation_Manager> manager = setup.manager;
+    auto sim_time = std::make_shared<Simulation_Time>(setup.simulation_time);
 
     features.bind_formulations(manager);
 
