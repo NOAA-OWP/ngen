@@ -145,3 +145,65 @@ TEST(Output_Config_Test, RankRootPerFormulationForcesSubdir)
     d.rank_subdir = false;
     EXPECT_EQ(rank_output_root("/out/", d, 2, 8), "/out/rank_2/");
 }
+
+// The netcdf catchment format carries its file name and variables, with their sources, units and missing policies.
+TEST(Output_Config_Test, ParsesCatchmentNetcdf)
+{
+    const std::string json = R"({
+        "output": {
+            "catchment": {
+                "format": "netcdf",
+                "file_name": "cats_{{layer}}.nc",
+                "variables": [
+                    { "name": "Q_OUT", "units": "m3 s-1" },
+                    { "name": "storage", "source": "SOIL_STORAGE", "if_missing": -9999.0 },
+                    { "name": "strict", "if_missing": "error" }
+                ]
+            }
+        }
+    })";
+    auto out = Output::from_realization(parse(json));
+    EXPECT_EQ(out.catchment.format, OutputFormat::netcdf);
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    const auto& nc = *out.catchment_netcdf;
+    EXPECT_TRUE(nc.names_layer());
+    EXPECT_EQ(nc.file_name_for_layer(0), "cats_0.nc");
+    ASSERT_EQ(nc.variables.size(), 3u);
+    EXPECT_EQ(nc.variables[0].name, "Q_OUT");
+    EXPECT_EQ(nc.variables[0].source, "Q_OUT");
+    EXPECT_EQ(nc.variables[0].units, "m3 s-1");
+    EXPECT_FALSE(nc.variables[0].placeholder_if_missing.has_value());
+    EXPECT_EQ(nc.variables[1].source, "SOIL_STORAGE");
+    EXPECT_EQ(nc.variables[1].units, "");
+    EXPECT_EQ(nc.variables[1].placeholder_if_missing, -9999.0);
+    EXPECT_FALSE(nc.variables[2].placeholder_if_missing.has_value());
+}
+
+TEST(Output_Config_Test, CatchmentNetcdfDefaultsAndAbsence)
+{
+    auto out = Output::from_realization(parse(
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"Q_OUT"}]}}})"));
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    EXPECT_EQ(out.catchment_netcdf->file_name, "catchment_output.nc");
+    EXPECT_FALSE(out.catchment_netcdf->names_layer());
+
+    EXPECT_FALSE(Output::from_realization(parse(R"({"output":{"catchment":{"format":"csv"}}})"))
+                     .catchment_netcdf.has_value());
+}
+
+TEST(Output_Config_Test, InvalidCatchmentNetcdfThrows)
+{
+    const std::vector<std::string> invalid = {
+        R"({"output":{"catchment":{"format":"netcdf"}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a"},{"name":"a"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","if_missing":"zero"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","if_missing":"1x"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","grouping":"per_feature","variables":[{"name":"a"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","rank_subdir":true,"variables":[{"name":"a"}]}}})",
+    };
+    for (const auto& json : invalid) {
+        EXPECT_THROW(Output::from_realization(parse(json)), std::runtime_error) << json;
+    }
+}

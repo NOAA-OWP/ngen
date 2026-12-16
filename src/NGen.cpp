@@ -481,6 +481,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                                      "per-formulation nexus files.");
         }
     }
+#if !NGEN_WITH_NETCDF
+    if (output_config.catchment.enable && output_config.catchment.format == realization::config::OutputFormat::netcdf) {
+        throw std::runtime_error("ERROR: catchment output format 'netcdf' requested, but NGEN was built without NetCDF support.");
+    }
+#endif
 
     // Build the catchment output manager now that the features (and their formulations) exist: gather
     // every catchment's output columns, then construct the manager with the full set up front. 
