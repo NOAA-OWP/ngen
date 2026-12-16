@@ -160,7 +160,6 @@ namespace data_access
         page_buffer_type load_page(VariableInfo const& var, std::size_t page_c_idx);
 
         time_t sim_start_date_time_epoch;
-        time_t sim_end_date_time_epoch;
         time_t sim_to_data_time_offset; // Deliberately signed--sim should never start before data, yes?
 
         static std::mutex shared_providers_mutex;
