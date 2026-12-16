@@ -430,6 +430,20 @@ if(NGEN_WITH_OPENMP)
     target_link_libraries(ngen PUBLIC OpenMP::OpenMP_CXX)
 endif()
 
+add_executable(outputConfigGenerator src/outputConfigGenerator.cpp)
+target_link_libraries(outputConfigGenerator PUBLIC
+        NGen::formulation_setup
+        NGen::realizations_catchment
+        NGen::core
+        NGen::core_mediator
+        NGen::hydrofabric
+        NGen::logging
+        NGen::bmi_protocols
+)
+if(NGEN_WITH_PYTHON)
+    target_link_libraries(outputConfigGenerator PUBLIC NGen::python)
+endif()
+
 add_executable(partitionGenerator src/partitionGenerator.cpp)
 target_include_directories(partitionGenerator PUBLIC "${PROJECT_BINARY_DIR}/include")
 if(NGEN_WITH_SQLITE)
