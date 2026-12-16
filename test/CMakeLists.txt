@@ -425,6 +425,7 @@ ngen_add_test(
     test_catchment_output_mgr
     OBJECTS
         utilities/output/CatchmentCsvOutputMgr_Test.cpp
+        utilities/output/CatchmentNetcdfOutputWriter_Test.cpp
     LIBRARIES
         NGen::output
 )
