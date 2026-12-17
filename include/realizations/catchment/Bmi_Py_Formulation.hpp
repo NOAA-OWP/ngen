@@ -23,7 +23,8 @@ namespace realization {
 
     public:
 
-        Bmi_Py_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing);
+        Bmi_Py_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing,
+                           time_t simulation_start_time);
 
         const std::vector<std::string> get_bmi_input_variables() const override;
 

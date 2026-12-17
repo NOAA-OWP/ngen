@@ -67,10 +67,6 @@ protected:
     //    return formulation.forcing.get_value_for_param_name(param_name);
     //}
 
-    static time_t get_friend_forcing_start_time(Bmi_Py_Formulation& formulation) {
-        return formulation.forcing->get_data_start_time();
-    }
-
     static std::string get_friend_model_type_name(Bmi_Py_Formulation& formulation) {
         return formulation.get_model_type_name();
     }
@@ -198,7 +194,8 @@ void Bmi_Py_Formulation_Test::SetUp() {
         generate_realization_config((int)i);
 
         examples[i].formulation = std::make_shared<Bmi_Py_Formulation>(examples[i].catchment_id,
-                                                                       std::make_unique<CsvPerFeatureForcingProvider>(*examples[i].forcing_params));
+                                                                       std::make_unique<CsvPerFeatureForcingProvider>(*examples[i].forcing_params),
+                                                                       examples[i].forcing_params->simulation_start_t);
         examples[i].formulation->create_formulation(examples[i].realization_config_properties_tree);
 
         //Init the test grids
@@ -425,9 +422,9 @@ TEST_F(Bmi_Py_Formulation_Test, determine_model_time_offset_0_a) {
     double model_start = model_adapter->GetStartTime();
     ASSERT_EQ(model_start, 0.0);
 
-    time_t forcing_start = get_friend_forcing_start_time(*examples[ex_index].formulation);
+    time_t sim_start = examples[ex_index].formulation->get_simulation_start_time();
 
-    ASSERT_EQ(forcing_start, parse_forcing_time("2015-12-01 00:00:00"));
+    ASSERT_EQ(sim_start, parse_forcing_time("2015-12-01 00:00:00"));
 }
 
 /**

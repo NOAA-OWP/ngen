@@ -104,9 +104,11 @@ namespace realization {
          *
          * @param id
          * @param forcing_provider
+         * @param simulation_start_time The simulation's start, as a seconds-based epoch time.
          */
-        Bmi_Module_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider)
-                : Bmi_Formulation(std::move(id), forcing_provider) { }
+        Bmi_Module_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                               time_t simulation_start_time)
+                : Bmi_Formulation(std::move(id), forcing_provider, simulation_start_time) { }
 
         ~Bmi_Module_Formulation() override = default;
 
@@ -209,32 +211,6 @@ namespace realization {
         void update(time_step_t t_index, time_step_t t_delta) override;
 
         /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-        time_t get_variable_time_begin(const std::string &variable_name);
-
-        /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref DataProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-        long get_data_start_time() const override;
-
-        long get_data_stop_time() const override;
-
-        long record_duration() const override;
-
-        /**
          * Get the current time for the backing BMI model in its native format and units.
          *
          * @return The current time for the backing BMI model in its native format and units.
@@ -265,21 +241,6 @@ namespace realization {
          * @return Either the internal equivalent variable name, or the provided name if there is not a mapping entry.
          */
         const std::string &get_config_mapped_variable_name(const std::string &model_var_name) const override;
-
-        /**
-         * Get the index of the forcing time step that contains the given point in time.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
-         *
-         * @param epoch_time The point in time, as a seconds-based epoch time.
-         * @return The index of the forcing time step that contains the given point in time.
-         * @throws std::out_of_range If the given point is not in any time step.
-         */
-        size_t get_ts_index_for_time(const time_t &epoch_time) const override;
 
         /**
          * @brief Get the 1D values of a forcing property for an arbitrary time period, converting units if needed.

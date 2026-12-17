@@ -381,7 +381,6 @@ NetCDFPerFeatureDataProvider::TimeInfo NetCDFPerFeatureDataProvider::get_time_me
 NetCDFPerFeatureDataProvider::NetCDFPerFeatureDataProvider(std::string input_path, time_t sim_start, time_t sim_end)
     : file_path(input_path)
     , sim_start_date_time_epoch(sim_start)
-    , sim_end_date_time_epoch(sim_end)
 {
     // Held for the whole constructor, including the private helpers it
     // calls that read from the file
@@ -721,27 +720,6 @@ std::span<const std::string> NetCDFPerFeatureDataProvider::get_available_variabl
 const std::vector<std::string>& NetCDFPerFeatureDataProvider::get_ids() const
 {
     return loc_ids;
-}
-
-/** Return the first valid time for which data from the request variable  can be requested */
-long NetCDFPerFeatureDataProvider::get_data_start_time() const
-{
-    //return start_time;
-    //FIXME: Matching behavior from CsvPerFeatureForcingProvider, but both are probably wrong!
-    return sim_start_date_time_epoch; // return start_time + sim_to_data_time_offset;
-}
-
-/** Return the last valid time for which data from the requested variable can be requested */
-long NetCDFPerFeatureDataProvider::get_data_stop_time() const
-{
-    //return stop_time;
-    //FIXME: Matching behavior from CsvPerFeatureForcingProvider, but both are probably wrong!
-    return sim_end_date_time_epoch; // return end_time + sim_to_data_time_offset;
-}
-
-long NetCDFPerFeatureDataProvider::record_duration() const
-{
-    return time_stride;
 }
 
 size_t NetCDFPerFeatureDataProvider::get_ts_index_for_time(const time_t &epoch_time) const

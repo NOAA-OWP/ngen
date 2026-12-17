@@ -34,48 +34,12 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     CsvPerFeatureForcingProvider(forcing_params forcing_config):start_date_time_epoch(forcing_config.simulation_start_t),
                                            end_date_time_epoch(forcing_config.simulation_end_t),
-                                           current_date_time_epoch(forcing_config.simulation_start_t),
                                            forcing_vector_index(-1)
     {
         read_csv(forcing_config.path);
     }
 
     // BEGIN DataProvider interface methods
-
-    /**
-     * @brief the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-     *
-     * @return The inclusive beginning of the period of time over which this instance can provide this data.
-     */
-    long get_data_start_time() const override {
-        //FIXME: Trace this back and you will find that it is the simulation start time, not having anything to do with the forcing at all.
-        // Apparently this "worked", but at a minimum the description above is false.
-        return start_date_time_epoch;
-    }
-
-    /**
-     * @brief the exclusive ending of the period of time over which this instance can provide data for this forcing.
-     *
-     * @return The exclusive ending of the period of time over which this instance can provide this data.
-     */
-    long get_data_stop_time() const override {
-        return end_date_time_epoch;
-    }
-
-    /**
-     * @brief the duration of one record of this forcing source
-     *
-     * @return The duration of one record of this forcing source
-     */
-    long record_duration() const override {
-        // Needs two records to have a duration; exactly one row inside the
-        // simulation window would otherwise read past the end of the vector.
-        if (time_epoch_vector.size() < 2) {
-            throw std::runtime_error(
-                "Forcing data has fewer than two records inside the simulation window, so the record duration is undefined.");
-        }
-        return time_epoch_vector[1] - time_epoch_vector[0];
-    }
 
     /**
      * Get the index of the forcing time step that contains the given point in time.
@@ -86,7 +50,7 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
      * @return The index of the forcing time step that contains the given point in time.
      * @throws std::out_of_range If the given point is not in any time step.
      */
-    size_t get_ts_index_for_time(const time_t &epoch_time) const override {
+    size_t get_ts_index_for_time(const time_t &epoch_time) const {
         if (epoch_time < start_date_time_epoch) {
             throw std::out_of_range("Forcing had bad pre-start time for index query: " + std::to_string(epoch_time));
         }
@@ -445,7 +409,6 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     time_t start_date_time_epoch;
     time_t end_date_time_epoch;
-    time_t current_date_time_epoch;
 };
 
 /// \todo Consider aggregating precipiation data

@@ -24,17 +24,11 @@ struct TestGridDataProvider
     std::span<const std::string> get_available_variable_names() const override
     { return { &variable_, 1 }; }
 
-    long get_data_start_time() const override
+    long get_data_start_time() const
     { return 0; }
 
-    long get_data_stop_time() const override
-    { return get_data_start_time() + record_duration(); }
-
-    long record_duration() const override
-    { return 3600; }
-
-    size_t get_ts_index_for_time(const time_t& epoch_time) const override
-    { return -1; }
+    long get_data_stop_time() const
+    { return get_data_start_time() + 3600; }
 
     Cell get_value(const GridDataSelector& selector, data_access::ReSampleMethod method) override
     { return {}; };

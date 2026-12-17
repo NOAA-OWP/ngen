@@ -56,9 +56,11 @@ namespace realization {
          *
          * @param id
          * @param forcing
+         * @param simulation_start_time The simulation's start, as a seconds-based epoch time.
          */
-        Bmi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing)
-                : Formulation(id, forcing) { };
+        Bmi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing,
+                        time_t simulation_start_time)
+                : Formulation(id, forcing), simulation_start_time(simulation_start_time) { };
 
 
         virtual ~Bmi_Formulation() {};
@@ -99,6 +101,15 @@ namespace realization {
         }
 
         virtual const time_t &get_bmi_model_start_time_forcing_offset_s() const = 0;
+
+        /**
+         * Get the simulation's start, as a seconds-based epoch time.
+         *
+         * The BMI model's start time corresponds to this point in time.
+         */
+        time_t get_simulation_start_time() const {
+            return simulation_start_time;
+        }
 
         virtual const std::vector<std::string> get_bmi_output_variables() const = 0;
 
@@ -261,6 +272,7 @@ namespace realization {
 
     private:
 
+        time_t simulation_start_time;
         std::string bmi_main_output_var;
         std::string model_type_name;
         /** Explicit compound identity override. Empty string signals the default
