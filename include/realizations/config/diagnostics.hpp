@@ -151,6 +151,87 @@ enum class Fault {
         Tokens: the name written, the module holding the slot, the slot, then what
         publishes it. */
     the_oracle_answers_a_name_a_module_publishes,
+
+    // --- When a value is produced, against when it is taken --------------------------------
+    /** A module takes a value it produces itself, so it has not computed it yet.
+        Tokens: the module, then the identifier. */
+    a_module_reads_its_own_output,
+    /** A slot takes a value from a module configured after it, and nothing stated so.
+        Tokens: the module holding the slot, the identifier, then the module it comes from. */
+    a_read_runs_backwards,
+    /** A start-of-step take of the framework forcing, which has no update to come before.
+        Tokens: the identifier, then the module holding the slot. */
+    a_start_of_step_read_of_the_forcing,
+    /** Modules wait round on each other, and no order satisfies them all.
+        Tokens: the group as a list, then every declaration that would settle it, each
+        written `'<the module>' reading '<the identifier>'` and joined by `, `. Only the
+        ones that settle THIS group, so following any of them works. */
+    reads_cannot_all_be_ordered,
+    /** As above, and no single declaration settles it either: the order needs repairing too.
+        Tokens: the group as a list, then an EMPTY second token -- it is that emptiness
+        which chooses this fault over @ref reads_cannot_all_be_ordered. */
+    reads_cannot_be_ordered_by_one_declaration,
+
+    // --- What a level writes, and what it contributes to a nexus ---------------------------
+    /** A selection names something no module beneath this level offers.
+        Tokens: the name selected, then the level that selected it, empty at the root. */
+    nothing_beneath_offers_the_name,
+    /** A selected name is offered both by a module beneath and by the framework forcing.
+        Tokens: the name selected, the module that also offers it, the level that selected
+        it (empty at the root), then the path that would select the module's, spelled from
+        that level. */
+    a_module_and_the_oracle_both_offer_it,
+    /** `output_header_fields` named some of the fields but not all of them.
+        Tokens: how many headings, how many fields, the headings, the fields, then the level
+        that stated them, empty at the root. */
+    a_label_for_every_field_or_none,
+    /** One module's value would be written in more than one field.
+        Tokens: the name written, then the module producing it. */
+    one_value_would_be_written_more_than_once,
+    /** Two different values would be written under one heading. Token: the heading. */
+    two_values_would_share_a_label,
+    /** `main_output_variable` names something no module beneath this composition offers.
+        Tokens: the name, then the level that stated it, empty at the root. */
+    nothing_beneath_offers_the_main_output,
+    /** `runoff_depth_variables` names something no module beneath that level offers.
+        Tokens: the name, then the level that stated it. */
+    nothing_beneath_offers_the_routed_name,
+    /** A routed name is offered by the framework forcing rather than by a module here.
+        Tokens: the name, then the level that stated it. */
+    a_runoff_routed_from_the_forcing,
+    /** One module's value would be routed more than once, so it would be added to itself.
+        Tokens: the name routed, then the module producing it. */
+    one_runoff_would_be_routed_more_than_once,
+
+    // --- The order parameters are taken in -----------------------------------------------
+    /** A parameter is taken from an identifier nothing in this composition produces.
+        Tokens: the source named, the module or level that named it (empty at the root),
+        then the parameter it would have been taken into. */
+    a_parameter_source_produces_nothing,
+    /** A parameter is taken from a name more than one module produces.
+        Tokens: the source named, the module or level that named it (empty at the root), the
+        parameter, then the modules that produce the name. */
+    a_parameter_source_is_contested,
+    /** A parameter is taken from the framework forcing, which has no value before the run.
+        Tokens: the source named, the module, then the parameter. */
+    a_parameter_sourced_from_the_forcing,
+    /** A parameter is taken from a value produced by the very module it is set into.
+        Tokens: the parameter, the module, then the source named. */
+    a_parameter_sourced_from_its_own_module,
+    /** A parameter names a BMI input, which is refilled from its provider before every update.
+        Tokens: the input named, then the module. */
+    a_parameter_naming_an_input,
+    /** A composition's fan-out names a parameter no module beneath it has.
+        Tokens: the parameter named, the level that named it (empty at the root), then the
+        source it would have been taken from. */
+    a_fan_out_reaches_no_module,
+    /** One level states where a parameter comes from more than once.
+        Tokens: the parameter, the module it is set into, the level that stated it (empty at
+        the root), then the `model_params` keys it was stated under. */
+    a_parameter_is_given_two_sources,
+    /** Parameters are taken from each other in a loop no order settles.
+        Token: the transfers of the loop, each as the module and the parameter it takes. */
+    parameters_sourced_in_a_loop,
 };
 
 
@@ -219,6 +300,14 @@ inline std::string render(const Refusal &error) {
         std::vector<std::string> each;
         for (char c : token(i)) each.push_back(std::string(1, c));
         return quoted_list(each, " or ");
+    };
+    // A level by its path. The outermost has none, so it is named for what it IS.
+    const auto level_named = [&token](std::size_t i) {
+        return token(i).empty() ? std::string("this formulation") : "'" + token(i) + "'";
+    };
+    // A count and what it counts, agreeing.
+    const auto how_many = [&token](std::size_t i, const std::string &thing) {
+        return token(i) + " " + thing + (token(i) == "1" ? "" : "s");
     };
     // Every token from @p i on, for a fault about a set whose size the configuration decides.
     const auto rest_from = [&error](std::size_t i) {
@@ -350,6 +439,115 @@ inline std::string render(const Refusal &error) {
                    "its own with `outputs` on that module or `publishes` on a level holding "
                    "it, or name that module from '" + token(1) + "' by the path that "
                    "reaches it.";
+
+        // --- When a value is produced, against when it is taken ----------------------------
+        case Fault::a_module_reads_its_own_output:
+            return "'" + token(0) + "' cannot read '" + token(1)
+                 + "' from itself: its inputs are set before it updates. Declare the read a "
+                   "step behind with `\"with\": \"last_step\"`, or fill the slot from "
+                   "another module.";
+        case Fault::a_read_runs_backwards:
+            return "'" + token(0) + "' cannot read '" + token(1) + "' from '" + token(2)
+                 + "': '" + token(2) + "' is configured after it, so it has not run when the "
+                   "slot is filled. Put '" + token(2) + "' before '" + token(0)
+                 + "' in the `modules` of the level holding them, or declare the read a step "
+                   "behind with `\"with\": \"last_step\"`.";
+        case Fault::a_start_of_step_read_of_the_forcing:
+            return "'" + token(1) + "' cannot take the framework forcing variable '"
+                 + token(0) + "' using `\"with\": \"last_step\"`. Remove the `with` to use "
+                   "the default, `\"current_step\"`.";
+        case Fault::reads_cannot_all_be_ordered:
+            return token(0) + " form a circular dependency: each has to run before the others. "
+                   "Break the cycle with a `last_step` read, declared on the slot that reads "
+                   "it as `\"inputs\": { \"<its own name for the slot>\": "
+                   "{ \"from\": \"<what it reads>\", \"with\": \"last_step\" } }`, "
+                   "applied to any one of these: "
+                 + token(1) + ".";
+        case Fault::reads_cannot_be_ordered_by_one_declaration:
+            return token(0) + " form a circular dependency that no single `last_step` read "
+                   "breaks: removing any one of their reads leaves either another cycle "
+                   "through the same modules, or a read of a module configured after it. "
+                   "Declare `last_step` on more than one of their reads, or correct the "
+                   "`modules` order of the level holding them: compare the reads between "
+                   "these modules against the order they are listed in.";
+
+        // --- What a level writes, and what it contributes to a nexus ----------------------
+        case Fault::nothing_beneath_offers_the_name:
+            return level_named(1) + " cannot write '" + token(0)
+                 + "': no module beneath it offers that name. An `output_variables` entry "
+                   "names a value produced below, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::a_module_and_the_oracle_both_offer_it:
+            return level_named(2) + " cannot write '" + token(0) + "': both '" + token(1)
+                 + "' and the framework forcing share the name. In `output_variables`, "
+                   "either select the module's by its path, '" + token(3) + "', or have '"
+                 + token(1) + "' publish it under a different name.";
+        case Fault::a_label_for_every_field_or_none:
+            return "`output_header_fields` on " + level_named(4)
+                 + " must label every output field: it names " + how_many(0, "heading")
+                 + ", " + token(2) + ", for " + how_many(1, "field") + ", " + token(3) + ".";
+        case Fault::one_value_would_be_written_more_than_once:
+            return "'" + token(1) + "' cannot write '" + token(0)
+                 + "' more than once. Remove the extra `output_variables` entries.";
+        case Fault::two_values_would_share_a_label:
+            return "'" + token(0) + "' labels two outputs. Every `output_header_fields` "
+                   "entry must be unique.";
+        case Fault::nothing_beneath_offers_the_main_output:
+            return level_named(1) + " cannot contribute '" + token(0)
+                 + "': no module beneath it offers that name. `main_output_variable` must "
+                   "name a value produced below it, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::nothing_beneath_offers_the_routed_name:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "': no module beneath it offers that name. A `runoff_depth_variables` "
+                   "entry names a depth produced below, by its own name or by the path that "
+                   "reaches it.";
+        case Fault::a_runoff_routed_from_the_forcing:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "': `runoff_depth_variables` names a framework forcing rather than "
+                   "runoff any module here produced. Remove '" + token(0)
+                 + "' from the list.";
+        case Fault::one_runoff_would_be_routed_more_than_once:
+            return "'" + token(1) + "' cannot route '" + token(0)
+                 + "' more than once. Remove the extra `runoff_depth_variables` entries.";
+
+        // --- The order parameters are taken in --------------------------------------------
+        case Fault::a_parameter_source_produces_nothing:
+            return level_named(1) + " cannot take '" + token(2) + "' from '" + token(0)
+                 + "': no module beneath it produces that name. In `model_params`, name a "
+                   "value one of them produces, by its own name or by the path that reaches "
+                   "it.";
+        case Fault::a_parameter_source_is_contested:
+            return level_named(1) + " cannot take '" + token(2) + "' from '" + token(0)
+                 + "': " + token(3)
+                 + " each produce that name. In `model_params`, name the one meant by its "
+                   "path: `\"from\": \"<the module>/" + token(0) + "\"`.";
+        case Fault::a_parameter_sourced_from_the_forcing:
+            return "'" + token(1) + "' cannot take '" + token(2) + "' from '" + token(0)
+                 + "' which is a forcing variable. A parameter cannot be set from a "
+                   "forcing. Remove it from `model_params`.";
+        case Fault::a_parameter_sourced_from_its_own_module:
+            return "'" + token(1) + "' cannot take '" + token(0) + "' from '" + token(2)
+                 + "': the same module produces that value. In `model_params`, take it from "
+                   "another module, or give the value in place of the source: `\""
+                 + token(0) + "\": <the value>`.";
+        case Fault::a_parameter_naming_an_input:
+            return "'" + token(1) + "' cannot take a parameter into '" + token(0)
+                 + "' which is one of the module's input variables. A parameter cannot be "
+                   "set into an input. Remove it from `model_params`.";
+        case Fault::a_fan_out_reaches_no_module:
+            return level_named(1) + " cannot set '" + token(0) + "' from '" + token(2)
+                 + "': no module beneath it has a parameter of that name. Name a parameter "
+                   "one of them has, or remove the `model_params` entry.";
+        case Fault::a_parameter_is_given_two_sources:
+            return "'" + token(1) + "' cannot take '" + token(0)
+                 + "': `model_params` on " + level_named(2) + " states it under " + token(3)
+                 + ". Remove all but one.";
+        case Fault::parameters_sourced_in_a_loop:
+            return "these parameters cannot be taken in any order: " + token(0)
+                 + ". Each waits on a module another of them sets. In `model_params`, take "
+                   "one of them from a module outside the loop, or give it a value in place "
+                   "of its source: `\"<the parameter>\": <the value>`.";
 
         // Intentionally no default case: -Wswitch warns where a new Fault is added and not
         // handled here.
