@@ -76,7 +76,7 @@ class NgenBmiProtocols {
      *         the protocol fails for any reason.
      */
     auto run(const Protocol& protocol_name, const Context& ctx) const
-        -> expected<void, ProtocolError>;
+        -> expected<RunStatus, ProtocolError>;
 
   private:
     /**

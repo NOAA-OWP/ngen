@@ -52,10 +52,19 @@ constexpr const char* const DESERIALIZATION_STEP_LATEST = "latest";
  *  field. If both `timestamp` and `step` are configured, `timestamp`
  *  wins. */
 constexpr const char* const DESERIALIZATION_TIMESTAMP_KEY = "timestamp";
-/** Optional restore-side list of ids to index. When present, only
- *  records whose id is in this subset are retained in the checkpoint
- *  index — useful at scale when a run only needs to restore a known
- *  subset of features out of a much larger checkpoint file. */
+/** Optional restore-side list of entries to scope the index by. When
+ *  present, only records an entry matches are retained in the checkpoint
+ *  index — useful at scale when a run only needs part of a much larger
+ *  file.
+ *
+ *  An entry is a leading run of a record's id that ends where a segment does;
+ *  @ref ID_SEPARATORS_KEY says where that is. One segment admits every record
+ *  beneath it, more segments narrow it, and a whole id admits that record alone.
+ *
+ *  A record the subset leaves out is not restored, and is then indistinguishable
+ *  from one that was never written — an error unless the restore block sets
+ *  @ref SERIALIZATION_FATAL_KEY false, which defaults to true. So scoping to part
+ *  of a file goes together with saying a missing record is not fatal. */
 constexpr const char* const DESERIALIZATION_ID_SUBSET_KEY = "id_subset";
 
 class NgenDeserializationProtocol : public NgenBmiProtocol {
@@ -104,7 +113,7 @@ class NgenDeserializationProtocol : public NgenBmiProtocol {
 
   private:
     auto run(const ModelPtr& model, const Context& ctx) const
-        -> expected<void, ProtocolError> override;
+        -> expected<RunStatus, ProtocolError> override;
     nsel_NODISCARD auto check_support(const ModelPtr& model)
         -> expected<void, ProtocolError> override;
 
@@ -137,7 +146,7 @@ class NgenDeserializationProtocol : public NgenBmiProtocol {
     int target_step                     = 0;
     // Optional set of ids the caller wants indexed, parsed from
     // config in initialize() into an
-    // `any_of(primary_prefix(...))` predicate. Registered with the
+    // `any_of(segment_prefix(...))` predicate. Registered with the
     // backend as this caller's contribution to the index scope —
     // records whose id fails this predicate are not indexed.
     //

@@ -40,6 +40,7 @@ same path to cover the full feedback loop.
 
 using models::bmi::protocols::NgenBmiProtocols;
 using models::bmi::protocols::Protocol;
+using models::bmi::protocols::RunStatus;
 using models::bmi::protocols::ProtocolError;
 using models::bmi::protocols::SerializationRecord;
 using models::bmi::protocols::write_record;
@@ -197,7 +198,9 @@ TEST_F(Bmi_Deserialization_Test, unconfigured) {
     auto protocols = NgenBmiProtocols(model, properties);
     // No config -> protocol is silently disabled regardless of file state.
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
-    EXPECT_TRUE(result.has_value());
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, RunStatus::disabled)
+        << "an unconfigured protocol reported that it ran";
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 }
 
@@ -221,7 +224,9 @@ TEST_F(Bmi_Deserialization_Test, disabled) {
     double t_before, i1, i2, o1, o2;
     snapshot(t_before, i1, i2, o1, o2);
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
-    EXPECT_TRUE(result.has_value());
+    ASSERT_TRUE(result.has_value());
+    EXPECT_EQ(*result, RunStatus::disabled)
+        << "a protocol turned off by its own configuration reported that it ran";
 
     // Disabled protocol must not have touched the model.
     double t_after;
@@ -375,7 +380,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_compound_prefix) {
 
     // Subset entry is the primary identity only.
     auto properties =
-        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).as_json_property();
+        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).with_id_separators(":.").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
 
     // Lookup still uses the full record id (`by_id_` is keyed by the
@@ -401,7 +406,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_multi_submodule_prefix) {
     );
 
     auto properties =
-        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).as_json_property();
+        DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).with_id_separators(":.").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
 
     auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
@@ -422,7 +427,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_does_not_match_unrelated_prefix) {
     append_record(path, SerializationRecord{record_id, 0, int64_t{0}, make_payload(0, 1, 2, 3, 4)});
 
     auto properties = DeserializationMock(path, /*step*/ "latest", /*fatal*/ false)
-                          .with_id_subset({"cat-1"})
+                          .with_id_subset({"cat-1"}).with_id_separators(":.")
                           .as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     testing::internal::CaptureStderr();

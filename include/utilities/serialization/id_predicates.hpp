@@ -30,6 +30,26 @@ small kit of stock helpers + combinators for common id-composition
 schemes. Applications may freely supply their own closures —
 the library calls them as opaque truth.
 
+Segments and views
+------------------
+A segment is a token: a run of the key holding none of the separators
+the library is handed, bounded at each end by one of them or by an end
+of the key.
+
+The separators are a set, so naming one twice or naming them in a
+different order changes nothing; what orders the segments is where
+the separators fall in the key, never how they were listed.
+
+The predicates look at a *view* of a key under the separators.
+This lets a scheme carry a hierarchy in its keys, without these
+functions having to interpret it. The separators decompose a key
+into an ordered run of segments; no segment among them is special.
+Over that run the predicates ask three questions: does a leading
+run of segments equal this prefix (segment_prefix), is this segment
+among them (contains_segment), and is the segment at position n
+this value (at_position). The more separators matched, the finer
+the decomposition. What that means to callers is up to them.
+
 Closure contract
 ----------------
 - *Pure-ish.* Called once per record during the index walk; no
@@ -45,6 +65,7 @@ Closure contract
 #include <cstddef>
 #include <functional>
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 
@@ -54,6 +75,34 @@ namespace ngen{ namespace serialization{
  *  string. The library invokes this once per record during the
  *  index walk and treats the returned bool as authoritative. */
 using IdPredicate = std::function<bool(const std::string& id)>;
+
+/** @brief The `:`/`.` convention these helpers were originally
+ *  written against, kept as the default so a caller that has not
+ *  yet said what delimits its ids reads them as it always did. */
+constexpr std::string_view LEGACY_SEPARATORS = ":.";
+
+/** @brief Split @p id into its segments on any character in
+ *  @p separators.
+ *
+ *  The library has no segment convention of its own — whoever
+ *  composes the ids says what delimits them, and the helpers below
+ *  take the same parameter. Returns views into @p id, valid for as
+ *  long as it is. Allocates, so it is for callers that want the
+ *  whole split; the predicates below walk the id in place instead,
+ *  being on the index-build path. */
+inline std::vector<std::string_view> segments(std::string_view id,
+                                              std::string_view separators = LEGACY_SEPARATORS) {
+    std::vector<std::string_view> out;
+    std::size_t start = 0;
+    while (start <= id.size()) {
+        const auto d   = id.find_first_of(separators, start);
+        const auto end = (d == std::string_view::npos) ? id.size() : d;
+        out.push_back(id.substr(start, end - start));
+        if (d == std::string_view::npos) break;
+        start = d + 1;
+    }
+    return out;
+}
 
 // ----- Stock helpers ------------------------------------------------
 
@@ -65,25 +114,31 @@ inline IdPredicate exact_id(std::string target) {
     };
 }
 
-/** Match: the first `:`/`.`-delimited segment of the id equals
- *  @p prefix. Encodes the ngen v0.2 composition convention where
- *  `"cat-1"` matches both `"cat-1:cfe"` and `"cat-1.0:cfe:multi"`. */
-inline IdPredicate primary_prefix(std::string prefix) {
-    return [p = std::move(prefix)](const std::string& id) {
-        const auto d = id.find_first_of(":.");
-        const auto head = (d == std::string::npos) ? id : id.substr(0, d);
-        return head == p;
+
+/** Match: the id begins with @p prefix, and @p prefix ends where a
+ *  segment does — at one of @p separators or at the end of the id.
+ *  With separators `":."`, `"a"` matches `"a:x"` and `"a:x.0:y"`,
+ *  `"a:x"` matches `"a:x.0:y"`, and neither matches `"a:xx"`.
+ *
+ *  Matches the entire segment, use stats_with for partial matches.
+ *  With no separators provided, the prefix is exact_id. */
+inline IdPredicate segment_prefix(std::string prefix,
+                                  std::string separators = std::string(LEGACY_SEPARATORS)) {
+    return [p = std::move(prefix), s = std::move(separators)](const std::string& id) {
+        if (id.size() < p.size() || id.compare(0, p.size(), p) != 0) return false;
+        return id.size() == p.size() || s.find(id[p.size()]) != std::string::npos;
     };
 }
 
-/** Match: @p segment appears as any `:`/`.`-delimited token in
- *  the id. Exact-token match — `"key_1"` does not match
+/** Match: @p segment appears as any @p separators-delimited token
+ *  in the id. Exact-token match — `"key_1"` does not match
  *  `"key_10"`. */
-inline IdPredicate contains_segment(std::string segment) {
-    return [s = std::move(segment)](const std::string& id) {
+inline IdPredicate contains_segment(std::string segment,
+                                    std::string separators = std::string(LEGACY_SEPARATORS)) {
+    return [s = std::move(segment), sep = std::move(separators)](const std::string& id) {
         std::size_t start = 0;
         while (start <= id.size()) {
-            const auto d   = id.find_first_of(":.", start);
+            const auto d   = id.find_first_of(sep, start);
             const auto end = (d == std::string::npos) ? id.size() : d;
             if (id.compare(start, end - start, s) == 0) return true;
             if (d == std::string::npos) break;
@@ -93,15 +148,18 @@ inline IdPredicate contains_segment(std::string segment) {
     };
 }
 
-/** Match: the @p n'th (zero-indexed) `:`/`.`-delimited segment of
- *  the id equals @p value. Returns false if the id has fewer than
- *  @p n + 1 segments. */
-inline IdPredicate at_position(std::size_t n, std::string value) {
-    return [n, v = std::move(value)](const std::string& id) {
+/** Match: the @p n'th (zero-indexed) @p separators-delimited
+ *  segment of the id equals @p value. Returns false if the id has
+ *  fewer than @p n + 1 segments. Positions count in the view
+ *  @p separators selects, so a coarser set indexes coarser
+ *  segments -- for a scheme with a hierarchy, a depth. */
+inline IdPredicate at_position(std::size_t n, std::string value,
+                               std::string separators = std::string(LEGACY_SEPARATORS)) {
+    return [n, v = std::move(value), sep = std::move(separators)](const std::string& id) {
         std::size_t start = 0;
         std::size_t seg   = 0;
         while (start <= id.size()) {
-            const auto d   = id.find_first_of(":.", start);
+            const auto d   = id.find_first_of(sep, start);
             const auto end = (d == std::string::npos) ? id.size() : d;
             if (seg == n) {
                 return id.compare(start, end - start, v) == 0;

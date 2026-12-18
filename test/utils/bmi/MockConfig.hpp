@@ -259,6 +259,14 @@ class DeserializationMock {
         return *this;
     }
 
+    // Declare what bounds a segment of the ids under test. Without it an id has
+    // no declared structure, so an `id_subset` entry has to be a whole id; with
+    // it, an entry is a leading segment and covers every id beginning with it.
+    DeserializationMock& with_id_separators(const std::string& separators) {
+        properties.put("id_separators", separators);
+        return *this;
+    }
+
     const boost::property_tree::ptree& get() const {
         return properties.get_child("serialization");
     }

@@ -105,7 +105,7 @@ class NgenSerializationProtocol : public NgenBmiProtocol {
      *   frequency == 0 : disabled at initialize() time
      */
     auto run(const ModelPtr& model, const Context& ctx) const
-        -> expected<void, ProtocolError> override;
+        -> expected<RunStatus, ProtocolError> override;
 
     /** @brief Probe the model for all four reserved serialization variable names. */
     nsel_NODISCARD auto check_support(const ModelPtr& model)
