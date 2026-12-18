@@ -408,7 +408,7 @@ void Bmi_Multi_Formulation::handle_providers( const Context &context,
 }
 
 
-void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap properties, bool needs_param_validation) {
+void Bmi_Multi_Formulation::create_multi_formulation(const geojson::PropertyMap &properties, bool needs_param_validation) {
     // early stop if any keys are rejected
     refuse_keys(properties);
     // get the unit conversion policy for this formulation

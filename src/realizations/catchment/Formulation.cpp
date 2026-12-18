@@ -49,7 +49,7 @@ namespace realization {
         return options;
     }
 
-    void Formulation::validate_parameters(geojson::PropertyMap options) {
+    void Formulation::validate_parameters(const geojson::PropertyMap &options) {
         std::vector<std::string> missing_parameters;
         std::vector<std::string> required_parameters = get_required_parameters();
 
