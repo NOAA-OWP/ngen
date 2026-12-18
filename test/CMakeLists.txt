@@ -276,6 +276,18 @@ if(TARGET test_forcings_engine)
     endif()
 endif()
 
+########################## Formulation Identity Grammar Tests
+# The grammar a compound identity is written in, exercised as plain string
+# functions: no model is built, so this needs no BMI backend and no forcing.
+
+ngen_add_test(
+    test_formulation_identity
+    OBJECTS
+        realizations/catchments/Bmi_Formulation_Identity_Test.cpp
+    LIBRARIES
+        NGen::realizations_catchment
+)
+
 ########################## ngen_serialization Unit Tests
 
 ngen_add_test(
@@ -789,6 +801,7 @@ ngen_add_test(
         utils/path_tokens_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
         core/FormulationNameRegistry_Test.cpp
+        realizations/catchments/Bmi_Formulation_Identity_Test.cpp
     LIBRARIES
         gmock
         NGen::core
