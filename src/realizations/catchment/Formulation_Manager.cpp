@@ -23,18 +23,10 @@ using namespace realization;
 Formulation_Manager::Formulation_Manager(boost::property_tree::ptree loaded_tree)
     : tree(std::move(loaded_tree))
 {
-    initialize_output_config();
 }
 
 void Formulation_Manager::read(simulation_time_params &simulation_time_config,
                                geojson::GeoJSON fabric) {
-    //TODO seperate the parsing of configuration options like time
-    //and routing and other non feature specific tasks from this main function
-    //which has to iterate the entire hydrofabric.
-
-    // Output configuration (output_config) is parsed at construction
-    // so get_output_config() is valid before read().
-
     auto possible_global_config = tree.get_child_optional("global");
 
     if (possible_global_config) {
@@ -101,24 +93,6 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
     //TODO use the set of layer providers as input for catchments to lookup from
 
     /**
-     * Read routing configurations from configuration file
-     */
-    auto possible_routing_configs = tree.get_child_optional("routing");
-
-    if (possible_routing_configs) {
-        //Since it is possible to build NGEN without routing support, if we see it in the config
-        //but it isn't enabled in the build, we should at least put up a warning
-    #if NGEN_WITH_ROUTING
-        this->routing_config = (config::Routing(*possible_routing_configs)).params;
-        using_routing = true;
-    #else
-        using_routing = false;
-        std::cerr<<"WARNING: Formulation Manager found routing configuration"
-                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
-    #endif //NGEN_WITH_ROUTING
-     }
-
-    /**
      * Read catchment configurations from configuration file
     */
     // With the global-config map populated and the hydrofabric
@@ -142,15 +116,6 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
     }
 
     auto possible_catchment_configs = tree.get_child_optional("catchments");
-
-    // For now at least, this isn't allowed
-    if (possible_catchment_configs &&
-        output_config.nexus.format == realization::config::OutputFormat::netcdf) {
-        std::string msg = "ERROR: Individual catchment formulation configs are not allowed when using "
-                          "per-formulation nexus files.";
-        std::cerr << msg;
-        throw std::runtime_error(msg);
-    }
 
     std::mutex formulations_mutex;
 
@@ -230,43 +195,12 @@ bool Formulation_Manager::is_empty() {
     return this->formulations.empty();
 }
 
-const realization::config::Output& Formulation_Manager::get_output_config() const {
-    return output_config;
-}
-
 std::map<std::string, std::shared_ptr<Formulation>>::const_iterator Formulation_Manager::begin() const {
     return this->formulations.cbegin();
 }
 
 std::map<std::string, std::shared_ptr<Formulation>>::const_iterator Formulation_Manager::end() const {
     return this->formulations.cend();
-}
-
-bool Formulation_Manager::get_using_routing() {
-    return this->using_routing;
-}
-
-std::string Formulation_Manager::get_t_route_config_file_with_path() {
-    if(this->routing_config != nullptr)
-        return this->routing_config->t_route_config_file_with_path;
-    else
-        return "";
-}
-
-void Formulation_Manager::initialize_output_config() {
-    output_config = realization::config::Output::from_realization(tree);
-    #if !NGEN_QUIET
-    if (output_config.from_legacy_keys) {
-        std::cerr << "WARNING: top-level 'output_root', 'disable_catchment_output', and "
-                     "'per_formulation_nexus_files' keys are deprecated; prefer an 'output' "
-                     "config block (output.root / output.catchment / output.nexus)." << std::endl;
-    }
-    #endif
-    #if !NGEN_WITH_NETCDF
-    if (output_config.nexus.format == realization::config::OutputFormat::netcdf) {
-        throw std::runtime_error("ERROR: nexus output format 'netcdf' requested, but NGEN was built without NetCDF support.");
-    }
-    #endif
 }
 
 ngen::LayerDataStorage& Formulation_Manager::get_layer_metadata() { return layer_storage; }

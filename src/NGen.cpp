@@ -35,10 +35,6 @@
 #include "python/InterpreterUtil.hpp"
 #endif // NGEN_WITH_PYTHON
 #include "utilities/Logger.hpp"
-    
-#if NGEN_WITH_ROUTING
-#include "routing/Routing_Py_Adapter.hpp"
-#endif // NGEN_WITH_ROUTING
 
 #if NGEN_WITH_MPI
 
@@ -341,31 +337,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     if(error) throw std::runtime_error("Missing or unreadable input files");
 
-    //Read the collection of nexus
-    std::cout << "Building Nexus collection" << std::endl;
-
-    // The two data paths may name one hydrofabric or two halves of one, in either supported format;
-    // the factory settles all of that, and detects the schema version where the format has one.
-    std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
-        ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
-
-    // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
-    geojson::GeoJSON nexus_collection = hydrofabric->read_nexus(args.nexus_subset_ids);
-    std::cout << "Building Catchment collection" << std::endl;
-
-    // TODO: Instead of iterating through a collection of FeatureBase objects mapping to catchments, we instead want to iterate through HY_Catchment objects
-    geojson::GeoJSON catchment_collection = hydrofabric->read_divides(args.catchment_subset_ids);
-    
-    for(auto& feature: *catchment_collection)
-    {
-        //feature->set_id(feature->get_property("id").as_string());
-        nexus_collection->add_feature(feature);
-        //std::cout<<"Catchment "<<feature->get_id()<<" -> Nexus "<<feature->get_property("toid").as_string()<<std::endl;
-    }
-    //Update the feature ids for the combined collection, using the alternative property 'id'
-    //to map features to their primary id as well as the alternative property
-    nexus_collection->update_ids("id");
-
     boost::property_tree::ptree realization_config = ptree_from_json_file(args.realization_config_path);
 
     std::shared_ptr<Simulation_Time> sim_time;
@@ -379,54 +350,94 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     sim_time = std::make_shared<Simulation_Time>(simulation_time_config);
 
-    // Join declared auxiliary attribute tables onto the catchments before the formulations read their
-    // parameters, so a joined column resolves like any other divides-layer property.
-    #if NGEN_WITH_SQLITE
-    ngen::geopackage::join_all(
-        *catchment_collection,
-        realization::config::parse_auxiliary_attributes(realization_config),
-        args.catchment_data_path,
-        hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
-        realization::config::AUX_ATTRIBUTES_CONFIG_KEY
-    );
-    #else
-    if (realization_config.get_child_optional(realization::config::AUX_ATTRIBUTES_CONFIG_KEY)) {
-        throw std::runtime_error(
-            "SQLite support required to read the tables declared in '" +
-            realization::config::AUX_ATTRIBUTES_CONFIG_KEY + "'."
-        );
-    }
-    #endif
-
     init_unit_system();
+
+    geojson::GeoJSON nexus_collection;
+    geojson::GeoJSON catchment_collection;
+    {
+        //Read the collection of nexus
+        std::cout << "Building Nexus collection" << std::endl;
+
+        // The two data paths may name one hydrofabric or two halves of one, in either supported format;
+        // the factory settles all of that, and detects the schema version where the format has one.
+        std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
+            ngen::hydrofabric::make_hydrofabric_reader(args.catchment_data_path, args.nexus_data_path);
+
+        // TODO: Instead of iterating through a collection of FeatureBase objects mapping to nexi, we instead want to iterate through HY_HydroLocation objects
+        nexus_collection = hydrofabric->read_nexus(args.nexus_subset_ids);
+        std::cout << "Building Catchment collection" << std::endl;
+
+        // TODO: Instead of iterating through a collection of FeatureBase objects mapping to catchments, we instead want to iterate through HY_Catchment objects
+        catchment_collection = hydrofabric->read_divides(args.catchment_subset_ids);
+    
+        for (auto& feature: *catchment_collection) {
+            //feature->set_id(feature->get_property("id").as_string());
+            nexus_collection->add_feature(feature);
+            //std::cout<<"Catchment "<<feature->get_id()<<" -> Nexus "<<feature->get_property("toid").as_string()<<std::endl;
+        }
+        //Update the feature ids for the combined collection, using the alternative property 'id'
+        //to map features to their primary id as well as the alternative property
+        nexus_collection->update_ids("id");
+
+        // Join declared auxiliary attribute tables onto the catchments before the formulations read their
+        // parameters, so a joined column resolves like any other divides-layer property.
+#if NGEN_WITH_SQLITE
+        ngen::geopackage::join_all(
+                                   *catchment_collection,
+                                   realization::config::parse_auxiliary_attributes(realization_config),
+                                   args.catchment_data_path,
+                                   hydrofabric->version() != ngen::hydrofabric::HydrofabricVersion::V1_GEOJSON,
+                                   realization::config::AUX_ATTRIBUTES_CONFIG_KEY
+                                   );
+#else
+        if (realization_config.get_child_optional(realization::config::AUX_ATTRIBUTES_CONFIG_KEY)) {
+            throw std::runtime_error(
+                                     "SQLite support required to read the tables declared in '" +
+                                     realization::config::AUX_ATTRIBUTES_CONFIG_KEY + "'."
+                                     );
+        }
+#endif
+
+        std::cout<<"Building Feature Index" <<std::endl;
+        std::string link_key = "toid";
+        nexus_collection->link_features_from_property(nullptr, &link_key);
+    }
+
     std::cout<<"Initializing formulations" << std::endl;
 
     std::shared_ptr<realization::Formulation_Manager> manager =
         std::make_shared<realization::Formulation_Manager>(realization_config);
     manager->read(simulation_time_config, catchment_collection);
 
-    //TODO refactor manager->read so certain configs can be queried before the entire
-    //realization collection is created
-    #if NGEN_WITH_ROUTING
-    std::unique_ptr<routing_py_adapter::Routing_Py_Adapter> router;
-    if( mpi_rank == 0 )
-    { // Run t-route from single process
-    if(manager->get_using_routing()) {
-      std::cout<<"Using Routing"<<std::endl;
-    }
-    else {
-      std::cout<<"Not Using Routing"<<std::endl;
-    }
-    }
-    #endif //NGEN_WITH_ROUTING
-    std::cout<<"Building Feature Index" <<std::endl;;
-    std::string link_key = "toid";
-    nexus_collection->link_features_from_property(nullptr, &link_key);
-
     hy_features::HY_Features features = hy_features::HY_Features(nexus_collection, manager);
+    nexus_collection.reset();
+    catchment_collection.reset();
 
     //validate dendritic connections
     features.validate_dendritic();
+
+    /**
+     * Read the output configuration from the configuration file: its "output" block, or else the
+     * deprecated top-level keys it replaces
+     */
+    const realization::config::Output output_config = realization::config::Output::from_realization(realization_config);
+#if !NGEN_QUIET
+    if (output_config.from_legacy_keys) {
+        std::cerr << "WARNING: top-level 'output_root', 'disable_catchment_output', and "
+                     "'per_formulation_nexus_files' keys are deprecated; prefer an 'output' "
+                     "config block (output.root / output.catchment / output.nexus)." << std::endl;
+    }
+#endif
+    if (output_config.nexus.format == realization::config::OutputFormat::netcdf) {
+#if !NGEN_WITH_NETCDF
+        throw std::runtime_error("ERROR: nexus output format 'netcdf' requested, but NGEN was built without NetCDF support.");
+#endif
+        // For now at least, this isn't allowed
+        if (realization_config.get_child_optional("catchments")) {
+            throw std::runtime_error("ERROR: Individual catchment formulation configs are not allowed when using "
+                                     "per-formulation nexus files.");
+        }
+    }
 
     // Build the catchment output manager now that the features (and their formulations) exist: gather
     // every catchment's output columns, then construct the manager with the full set up front. 
@@ -434,13 +445,13 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // or always for per_formulation (so ranks never share a file) -- resolved once into the root here.
     std::shared_ptr<utils::CatchmentOutputsMgr> catchment_outputs_mgr;
     std::shared_ptr<utils::CatchmentOutputsMgr> domain_outputs_mgr;
-    const auto& catchment_output = manager->get_output_config().catchment;
+    const auto& catchment_output = output_config.catchment;
     if (catchment_output.enable) {
         std::vector<utils::FeatureDescriptor> descriptors;
         for (const auto& id : features.catchments()) {
             descriptors.emplace_back(id, manager->get_formulation(id)->get_output_fields());
         }
-        realization::config::Output cat_config = manager->get_output_config();
+        realization::config::Output cat_config = output_config;
         cat_config.root = realization::config::rank_output_root(
             cat_config.root, cat_config.catchment, mpi_rank, mpi_num_procs);
         catchment_outputs_mgr = realization::config::make_catchment_output_mgr(
@@ -463,33 +474,39 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         }
         if (!descriptors.empty()) {
             domain_outputs_mgr = realization::config::make_catchment_output_mgr(
-                manager->get_output_config(), std::move(descriptors));
+                output_config, std::move(descriptors));
         }
     }
-    // TODO don't really need catchment_collection once catchments are added to nexus collection
-    // Still using  catchments for geometry at the moment, fix this later
-    // catchment_collection.reset();
+
+    /**
+     * Read routing configurations from configuration file
+     */
+    std::optional<std::string> routing_config_path;
+    if (auto possible_routing_configs = realization_config.get_child_optional("routing")) {
+        //Since it is possible to build NGEN without routing support, if we see it in the config
+        //but it isn't enabled in the build, we should at least put up a warning
+#if NGEN_WITH_ROUTING
+        routing_config_path = realization::config::Routing(*possible_routing_configs).params->t_route_config_file_with_path;
+#else
+        std::cerr<<"WARNING: The configuration file contains routing configuration"
+                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
+#endif //NGEN_WITH_ROUTING
+    }
 
     // T-ROUTE data storage
     std::unordered_map<std::string, int> nexus_indexes;
 #if NGEN_WITH_ROUTING
     int nexus_index = 0;
-    for (int i = 0; i < nexus_collection->get_size(); ++i) {
-        auto feature = nexus_collection->get_feature(i);
-        std::string feature_id = feature->get_id();
-        if (hy_features::identifiers::isNexus(feature_id.substr(0, 3))) {
-            nexus_indexes[feature_id] = nexus_index;
-            ++nexus_index;
-        }
+    for (std::string const& feature_id : features.nexuses()) {
+        nexus_indexes[feature_id] = nexus_index;
+        ++nexus_index;
     }
 #endif // NGEN_WITH_ROUTING
 
-    nexus_collection.reset();
-
     std::shared_ptr<utils::NexusOutputsMgr> nexus_outputs_mgr;
-    const auto& nexus_output = manager->get_output_config().nexus;
+    const auto& nexus_output = output_config.nexus;
     // Routing consumes nexus output, so a routing run with nexus output disabled cannot work.
-    if (manager->get_using_routing() && !nexus_output.enable) {
+    if (routing_config_path && !nexus_output.enable) {
         throw std::runtime_error(
             "Routing is enabled but nexus output is disabled (output.nexus.enable = false); "
             "the routing run has no nexus output to consume.");
@@ -517,28 +534,30 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         MPI_Bcast(&total_nexus_count, 1, MPI_INT, mpi_num_procs - 1, MPI_COMM_WORLD);
 
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
+        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, output_config.root, timesteps, mpi_rank, local_nexus_write_offset, mpi_num_procs, total_nexus_count);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
-        #endif
+        #endif // NGEN_WITH_NETCDF
 
         // One more barrier here to make sure other ranks wait while rank 0 creates the per-formulation nexus file
         MPI_Barrier(MPI_COMM_WORLD);
-        #else
+
+        #else // NGEN_WITH_MPI
+
         #if NGEN_WITH_NETCDF
-        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, manager->get_output_config().root, timesteps);
+        nexus_outputs_mgr = std::make_shared<utils::PerFormulationNexusOutputMgr>(nexus_ids, formulation_ids, output_config.root, timesteps);
         #else
         throw std::runtime_error("NetCDF support required to use per-formulation nexus files.");
-        #endif
+        #endif // NGEN_WITH_NETCDF
 
-        #endif
+        #endif // NGEN_WITH_MPI
     }
     else if (nexus_output.enable && nexus_output.format == realization::config::OutputFormat::csv) {
         // CSV nexus output: one file per nexus. Under MPI, when the domain sets rank_subdir, each
         // rank's files go in a rank_<N>/ subdirectory to cut filesystem contention from many ranks
         // sharing a directory. Resolved once into the root here (same helper as catchment output).
         const std::string nexus_root = realization::config::rank_output_root(
-            manager->get_output_config().root, nexus_output, mpi_rank, mpi_num_procs);
+            output_config.root, nexus_output, mpi_rank, mpi_num_procs);
         nexus_outputs_mgr = std::make_shared<utils::PerNexusCsvOutputMgr>(nexus_ids, nexus_root);
     }
     // else: nexus output disabled -- nexus_outputs_mgr stays null.
@@ -551,15 +570,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // get the keys for the existing layers
     std::vector<int>& keys = layer_meta_data.get_keys();
 
-    //FIXME refactor the layer building to avoid this mess
-    std::vector<double> time_steps;
-    for(int i = 0; i < keys.size(); ++i)
-    {
-        auto& m_data = layer_meta_data.get_layer(keys[i]);
-        double c_value = UnitsHelper::get_converted_value(m_data.time_step_units,m_data.time_step,"s");
-        time_steps.push_back(c_value);
-    }
-
     // now create the layer objects
 
     // first make sure that the layer are listed in decreasing order
@@ -570,10 +580,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     for (long i = 0; i < keys.size(); ++i) {
         auto& desc = layer_meta_data.get_layer(keys[i]);
-        std::vector<std::string> cat_ids;
 
-        // make a new simulation time object with a different output interval
-        Simulation_Time layer_sim_time(*sim_time, time_steps[i]);
+        // make a new simulation time object with the layer's own time step as its output interval
+        double time_step = UnitsHelper::get_converted_value(desc.time_step_units, desc.time_step, "s");
+        Simulation_Time layer_sim_time(*sim_time, time_step);
         if (manager->has_domain_formulation(keys[i])) {
             // create a domain wide layer
             auto formulation = manager->get_domain_formulation(keys[i]);
@@ -581,19 +591,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                 std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features, 0, formulation,
                                                     domain_outputs_mgr);
         } else {
-            for (std::string id : features.catchments(keys[i])) {
-                cat_ids.push_back(id);
-            }
-            // Sort catchments by their destination nexus, so that
-            // they're grouped when updating their downstream
-            // contributions
-            std::ranges::sort(cat_ids, {},
-                              [&features](auto const& cat)
-                              { return features.destination_nexuses(cat).at(0); } );
             if (keys[i] != 0) {
                 layers[i] = std::make_shared<ngen::Layer>(
                     desc,
-                    cat_ids,
                     layer_sim_time,
                     features,
                     0,
@@ -602,7 +602,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
             } else {
                 layers[i] = std::make_shared<ngen::SurfaceLayer>(
                     desc,
-                    cat_ids,
                     layer_sim_time,
                     features,
                     0,
@@ -616,11 +615,10 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // T-ROUTE data storage
     std::unordered_map<std::string, int> catchment_indexes;
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    size_t catchment_collection_size = catchment_collection->get_size();
-    for (int i = 0; i < catchment_collection_size; ++i) {
-        auto feature = catchment_collection->get_feature(i);
-        std::string feature_id = feature->get_id();
-        catchment_indexes[feature_id] = i;
+    int catchment_index = 0;
+    for (std::string const& feature_id : features.catchments()) {
+        catchment_indexes[feature_id] = catchment_index;
+        ++catchment_index;
     }
 #endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
@@ -663,12 +661,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     MPI_Barrier(MPI_COMM_WORLD);
 #endif
 
-    if (manager->get_using_routing()) {
-        std::string t_route_config_file_with_path = manager->get_t_route_config_file_with_path();
+    if (routing_config_path) {
 #if NGEN_WITH_ROUTING_TROUTE_BMI
-        simulation->run_routing_bmi(t_route_config_file_with_path);
+        simulation->run_routing_bmi(*routing_config_path);
 #else
-        simulation->run_routing(t_route_config_file_with_path);
+        simulation->run_routing(*routing_config_path);
 #endif // NGEN_WITH_ROUTING_TROUTE_BMI
     }
 
@@ -686,7 +683,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                   << std::endl;
     }
 
-  manager->finalize();
+    manager->finalize();
 
     return 0;
 }

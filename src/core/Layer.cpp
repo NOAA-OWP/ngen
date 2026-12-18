@@ -1,5 +1,6 @@
 #include <Layer.hpp>
 
+#include <algorithm>
 #include <optional>
 
 #include <boost/type_index.hpp>
@@ -7,6 +8,38 @@
 #include <CatchmentOutputsMgr.hpp>
 
 #include "HY_Features.hpp"
+
+namespace {
+    // The catchments of features in layer lyr, sorted by their destination nexus, so that they're
+    // grouped when updating their downstream contributions
+    std::vector<std::shared_ptr<HY_CatchmentRealization>>
+    layer_catchments(hy_features::HY_Features& features, long lyr)
+    {
+        std::vector<std::shared_ptr<HY_CatchmentRealization>> cats;
+        for (std::string id : features.catchments(lyr)) {
+            cats.push_back(features.catchment_at(id));
+        }
+        std::ranges::sort(cats, {},
+                          [](auto const& cat)
+                          { return cat->get_realized_catchment()->get_outflow_nexuses().at(0); } );
+        return cats;
+    }
+}
+
+ngen::Layer::Layer(
+        const LayerDescription& desc,
+        const Simulation_Time& s_t,
+        hy_features::HY_Features& f,
+        long idx,
+        std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr) :
+    description(desc),
+    processing_units(layer_catchments(f, desc.id)),
+    simulation_time(s_t),
+    features(f),
+    output_time_index(idx),
+    catchment_output_mgr(cat_output_mgr)
+{
+}
 
 // Out-of-line so the shared_ptr members are destroyed where their (possibly forward-declared) types
 // are complete.
@@ -30,9 +63,9 @@ void ngen::Layer::update_models(std::span<double> catchment_outflows,
     // TODO output_interval is really not the best thing here, but it is what we have for now...
     const long model_step_seconds = simulation_time.get_output_interval_seconds();
 
-    for(const auto& id : processing_units) {
+    for(const auto& realization : processing_units) {
+        const std::string& id = realization->get_catchment_id();
         //std::cout<<"Running cat "<<id<<std::endl;
-        auto realization = features.catchment_at(id);
         auto formulation = realization->get_formulation();
         HY_CatchmentRealization::Response response;
         try{
