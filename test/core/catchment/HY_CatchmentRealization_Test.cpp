@@ -27,7 +27,10 @@ class Depth_Formulation : public realization::Formulation {
     void check_mass_balance(const int&, const int&, const std::string&) const override {}
     void checkpoint_state(const int&, const int&, const std::string&) const override {}
     void update(time_step_t, time_step_t) override {}
-    double get_response(time_step_t, time_step_t) override { return depth; }
+    realization::Responses get_response(time_step_t, time_step_t) override {
+        return {ngen::FormulationNameRegistry::register_name("depth_stub"),
+                {HY_CatchmentRealization::Quantity::depth, depth}};
+    }
     std::vector<utils::OutputField> get_output_fields() const override { return {}; }
     std::vector<double> get_output_values_for_timestep(int) override { return {}; }
 
@@ -39,6 +42,39 @@ class Depth_Formulation : public realization::Formulation {
 
   private:
     double depth;
+};
+
+/**
+ * Answers with a volume and never a depth, which is what the areal perspective refuses.
+ *
+ * Contributes under whichever id it is built with, so a test can take either end of that
+ * refusal: a named formulation, or the unnamed one a single-formulation catchment has.
+ */
+class Volume_Formulation : public realization::Formulation {
+  public:
+    explicit Volume_Formulation(ngen::FormulationNameRegistry::Id under)
+        : realization::Formulation("cat-27"), contributes_as(under) {}
+
+    std::string get_formulation_type() const override { return "volume_stub"; }
+    void create_formulation(boost::property_tree::ptree&, geojson::PropertyMap*) override {}
+    void create_formulation(geojson::PropertyMap) override {}
+    void check_mass_balance(const int&, const int&, const std::string&) const override {}
+    void checkpoint_state(const int&, const int&, const std::string&) const override {}
+    void update(time_step_t, time_step_t) override {}
+    realization::Responses get_response(time_step_t, time_step_t) override {
+        return {contributes_as, {HY_CatchmentRealization::Quantity::volume, 5.0}};
+    }
+    std::vector<utils::OutputField> get_output_fields() const override { return {}; }
+    std::vector<double> get_output_values_for_timestep(int) override { return {}; }
+
+  protected:
+    const std::vector<std::string>& get_required_parameters() const override {
+        static const std::vector<std::string> none;
+        return none;
+    }
+
+  private:
+    ngen::FormulationNameRegistry::Id contributes_as;
 };
 
 using Quantity = HY_CatchmentRealization::Quantity;
@@ -110,7 +146,7 @@ TEST_F(HY_CatchmentRealization_Test, BackReferenceDoesNotOwnTheCatchment)
 /** A realization with no model attached says so rather than dereferencing nothing. */
 TEST_F(HY_CatchmentRealization_Test, UnmodeledRealizationRefusesToRespond)
 {
-    EXPECT_THROW(area->get_response(0, 3600), std::runtime_error);
+    EXPECT_THROW(area->get_response(0, 3600).primary(), std::runtime_error);
 }
 
 /** A face with no extent cannot spread a depth over it, and says so rather than guessing one. */
@@ -121,7 +157,7 @@ TEST_F(HY_CatchmentRealization_Test, AFaceWithNoExtentRefusesToRespond)
     auto measured = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004));
     try {
-        measured->get_response(0, 3600);
+        measured->get_response(0, 3600).primary();
         FAIL() << "expected a face with no extent to refuse";
     }
     catch (const std::runtime_error& e) {
@@ -135,7 +171,7 @@ TEST_F(HY_CatchmentRealization_Test, AFaceSpreadsTheModelsDepthOverItsExtent)
     auto modeled = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004), 15.625);
 
-    EXPECT_EQ(modeled->get_response(0, 3600).in(Quantity::volume), 0.004 * 15.625 * 1000000.0);
+    EXPECT_EQ(modeled->get_response(0, 3600).primary_contribution().in(Quantity::volume), 0.004 * 15.625 * 1000000.0);
 }
 
 /** Deriving a volume does not consume the depth it came from; both remain on offer. */
@@ -144,7 +180,7 @@ TEST_F(HY_CatchmentRealization_Test, AFaceStillOffersTheDepthItSpread)
     auto modeled = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004), 15.625);
 
-    EXPECT_EQ(modeled->get_response(0, 3600).in(Quantity::depth), 0.004);
+    EXPECT_EQ(modeled->get_response(0, 3600).primary_contribution().in(Quantity::depth), 0.004);
 }
 
 /**
@@ -158,7 +194,7 @@ TEST_F(HY_CatchmentRealization_Test, TheBasePerspectiveOffersOnlyTheDepth)
     auto base = std::make_shared<HY_CatchmentRealization>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004));
 
-    HY_CatchmentRealization::Response response = base->get_response(0, 3600);
+    ngen::Response response = base->get_response(0, 3600).primary_contribution();
 
     EXPECT_EQ(response.in(Quantity::depth), 0.004);
     EXPECT_FALSE(response.in(Quantity::volume).has_value());
@@ -171,8 +207,8 @@ TEST_F(HY_CatchmentRealization_Test, TheVolumeDoesNotDependOnTheStepLength)
     auto modeled = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004), 15.625);
 
-    EXPECT_EQ(modeled->get_response(0, 3600).in(Quantity::volume),
-              modeled->get_response(1, 900).in(Quantity::volume));
+    EXPECT_EQ(modeled->get_response(0, 3600).primary_contribution().in(Quantity::volume),
+              modeled->get_response(1, 900).primary_contribution().in(Quantity::volume));
 }
 
 /**
@@ -185,10 +221,10 @@ TEST_F(HY_CatchmentRealization_Test, TheRateIsTheVolumeOverTheStepItWasAdvancedF
 {
     auto modeled = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004), 15.625);
-    const double volume = *modeled->get_response(0, 3600).in(Quantity::volume);
+    const double volume = *modeled->get_response(0, 3600).primary_contribution().in(Quantity::volume);
 
-    EXPECT_DOUBLE_EQ(*modeled->get_response(0, 3600).in(Quantity::volumetric_flow), volume / 3600.0);
-    EXPECT_DOUBLE_EQ(*modeled->get_response(1, 900).in(Quantity::volumetric_flow), volume / 900.0);
+    EXPECT_DOUBLE_EQ(*modeled->get_response(0, 3600).primary_contribution().in(Quantity::volumetric_flow), volume / 3600.0);
+    EXPECT_DOUBLE_EQ(*modeled->get_response(1, 900).primary_contribution().in(Quantity::volumetric_flow), volume / 900.0);
 }
 
 /** With no interval to spread it over there is no rate, rather than a division by zero. */
@@ -197,10 +233,49 @@ TEST_F(HY_CatchmentRealization_Test, ADegenerateStepOffersNoRate)
     auto modeled = std::make_shared<HY_CatchmentArea>(
             "cat-27", std::make_shared<Depth_Formulation>(0.004), 15.625);
 
-    HY_CatchmentRealization::Response response = modeled->get_response(0, 0);
+    ngen::Response response = modeled->get_response(0, 0).primary_contribution();
 
     EXPECT_TRUE(response.in(Quantity::volume).has_value());
     EXPECT_FALSE(response.in(Quantity::volumetric_flow).has_value());
+}
+
+/** The refusal of a non-depth answer names the formulation that gave it. */
+TEST_F(HY_CatchmentRealization_Test, AFaceNamesTheFormulationThatAnsweredWithoutADepth)
+{
+    const auto named = ngen::FormulationNameRegistry::register_name("cat-27@main:volume_stub");
+    auto modeled = std::make_shared<HY_CatchmentArea>(
+            "cat-27", std::make_shared<Volume_Formulation>(named), 1.0, square());
+    try {
+        modeled->get_response(0, 3600);
+        FAIL() << "a volume was accepted where a depth was required";
+    }
+    catch (const std::runtime_error &refused) {
+        const std::string said = refused.what();
+        EXPECT_NE(said.find("'cat-27@main:volume_stub'"), std::string::npos)
+                << "did not name the formulation: " << said;
+        EXPECT_NE(said.find("expressed a volume"), std::string::npos)
+                << "did not say what it expressed instead: " << said;
+    }
+}
+
+/** The refusal describes the unnamed formulation rather than quoting an empty name. */
+TEST_F(HY_CatchmentRealization_Test, AFaceRefusingTheUnnamedFormulationQuotesNoName)
+{
+    auto modeled = std::make_shared<HY_CatchmentArea>(
+            "cat-27",
+            std::make_shared<Volume_Formulation>(ngen::FormulationNameRegistry::unnamed),
+            1.0, square());
+    try {
+        modeled->get_response(0, 3600);
+        FAIL() << "a volume was accepted where a depth was required";
+    }
+    catch (const std::runtime_error &refused) {
+        const std::string said = refused.what();
+        EXPECT_NE(said.find("its formulation did"), std::string::npos)
+                << "did not describe the unnamed formulation: " << said;
+        EXPECT_EQ(said.find("''"), std::string::npos)
+                << "quoted an empty name instead of describing it: " << said;
+    }
 }
 
 /** A face reports the extent it was realized with, which is what a value is distributed over. */

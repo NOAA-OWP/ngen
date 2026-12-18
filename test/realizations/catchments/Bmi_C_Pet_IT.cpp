@@ -187,7 +187,7 @@ TEST_F(Bmi_C_Pet_IT, Test_GetResponse) {
     
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(25, 3600);
+    double response = formulation.get_response(25, 3600).primary();
 
     double expected = 5.19727e-08;
 
@@ -217,7 +217,7 @@ TEST_F(Bmi_C_Pet_IT, Test_Cat27_Method5_CompareBenchmark) {
     
     for (int i = 0; i < 10; i++) 
     {
-        formulation.get_response(k, 3600);
+        formulation.get_response(k, 3600).primary();
     
         double val = get_friend_var_value_as_double(formulation, "water_potential_evaporation_flux");
     
@@ -251,7 +251,7 @@ TEST_F(Bmi_C_Pet_IT, Test_Cat67_Method1_CompareBenchmark) {
     int k = 0;
     for (int i = 0; i < 10; i++) 
     {
-        formulation.get_response(k, 3600);
+        formulation.get_response(k, 3600).primary();
  
         double val = get_friend_var_value_as_double(formulation, "water_potential_evaporation_flux");
  

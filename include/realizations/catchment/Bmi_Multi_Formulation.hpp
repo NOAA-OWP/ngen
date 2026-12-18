@@ -385,7 +385,7 @@ namespace realization {
          */
         std::vector<utils::OutputField> get_output_fields() const override;
 
-        double get_response(time_step_t t_index, time_step_t t_delta) override;
+        Responses get_response(time_step_t t_index, time_step_t t_delta) override;
 
         /**
          * Get the index of the forcing time step that contains the given point in time.

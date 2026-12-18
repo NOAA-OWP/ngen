@@ -10,9 +10,12 @@
 
 #include "gtest/gtest.h"
 #include "output/PerFormulationNexusOutputMgr.hpp"
+#include "output/PerRunoffNexusOutputMgr.hpp"
 #include "FileChecker.h"
 #include "test_temp_paths.hpp"
 
+#include <cmath>
+#include <filesystem>
 #include <cstring>
 #include <algorithm>
 
@@ -519,6 +522,121 @@ TEST_F(PerFormulationNexusOutputMgr_Test, commit_writes_6_a)
     }
 
     MPI_Barrier(MPI_COMM_WORLD);
+}
+
+/**
+ * Several managers, one per routed runoff, where a rank feeds some of them and not others.
+ *
+ * This is the shape @ref utils::PerRunoffNexusOutputMgr builds for a run routing more than one
+ * runoff. Every backing gathers to rank 0 on each commit, and every rank takes part in each of
+ * those gathers whether or not it fed that backing, so the run commits every step and each
+ * value lands on the step it was fed for.
+ *
+ * Rank 1 never feeds `runoff_b`, so its nexuses hold the fill value there for the whole run.
+ */
+TEST_F(PerFormulationNexusOutputMgr_Test, fan_out_commits_every_runoff_on_every_rank)
+{
+    MPI_Barrier(MPI_COMM_WORLD);
+    ASSERT_EQ(size, 2);
+
+    const std::vector<std::string> mine = rank == 0
+            ? std::vector<std::string>{"nex-1", "nex-2"}
+            : std::vector<std::string>{"nex-3", "nex-4"};
+    const int total_nexuses = 4;
+    const int my_offset = rank * 2;
+    const size_t steps = 3;
+
+    const std::string root = output_root + "/fan_out/";
+    if (rank == 0 && !utils::FileChecker::directory_exists(root)
+            && mkdir(root.c_str(), 0777) != 0) {
+        FAIL() << "could not create '" << root << "'";
+    }
+    MPI_Barrier(MPI_COMM_WORLD);
+
+    // What the factory built, so the test can read back what each one wrote.
+    std::map<std::string, std::shared_ptr<utils::PerFormulationNexusOutputMgr>> built;
+    auto backing = [&](const std::string& in) -> std::shared_ptr<utils::NexusOutputsMgr> {
+        auto one = std::make_shared<utils::PerFormulationNexusOutputMgr>(
+                mine, nullptr, in, steps, rank, my_offset, 2, total_nexuses);
+        built.emplace(in, one);
+        return one;
+    };
+
+    {
+        // Both runoffs are named and nothing here answers under none, so no writer is
+        // built at the root -- one more collective backing on every rank, fed nothing.
+        utils::PerRunoffNexusOutputMgr mgr({"runoff_a", "runoff_b"}, root, backing, false);
+
+        for (size_t t = 0; t < steps; ++t) {
+            const utils::time_marker when(static_cast<long>(t), static_cast<time_t>(3600 * (t + 1)),
+                                          "step-" + std::to_string(t));
+            auto a = mgr.prepare_for_step("runoff_a", when);
+            for (const std::string& n : mine) {
+                a->receive_data_entry(n, 10.0 + static_cast<double>(t));
+            }
+            if (rank == 0) {
+                auto b = mgr.prepare_for_step("runoff_b", when);
+                for (const std::string& n : mine) {
+                    b->receive_data_entry(n, 100.0 + static_cast<double>(t));
+                }
+            }
+            // Every backing commits here, fed this step or not.
+            mgr.commit_writes();
+        }
+        mgr.close();
+    }
+
+    MPI_Barrier(MPI_COMM_WORLD);
+
+    auto writer_of = [&](const std::string& runoff)
+            -> std::shared_ptr<utils::PerFormulationNexusOutputMgr> {
+        for (const auto& [where, one] : built) {
+            if (where.find(runoff) != std::string::npos) return one;
+        }
+        return nullptr;
+    };
+
+    if (rank == 0) {
+        for (const std::string& runoff : {std::string("runoff_a"), std::string("runoff_b")}) {
+            const auto one = writer_of(runoff);
+            ASSERT_NE(one, nullptr) << "no writer was built for " << runoff;
+            const std::string path = one->get_filenames()->at(0);
+
+            const netCDF::NcFile ncf(path, netCDF::NcFile::read);
+            const netCDF::NcVar flow = ncf.getVar(friend_get_nc_flow_var_name(one.get()));
+            ASSERT_FALSE(flow.isNull()) << runoff << " has no flow variable";
+            ASSERT_EQ(flow.getDim(0).getSize(), static_cast<size_t>(total_nexuses));
+            ASSERT_EQ(flow.getDim(1).getSize(), steps);
+
+            double values[4][3];
+            flow.getVar(values);
+            for (size_t t = 0; t < steps; ++t) {
+                // Rank 0's nexuses are the first two, rank 1's the last two.
+                for (size_t n = 0; n < 2; ++n) {
+                    const double fed_a = 10.0 + static_cast<double>(t);
+                    const double fed_b = 100.0 + static_cast<double>(t);
+                    EXPECT_EQ(values[n][t], runoff == "runoff_a" ? fed_a : fed_b)
+                            << runoff << ", rank 0's nexus " << n << " at step " << t;
+                }
+                for (size_t n = 2; n < 4; ++n) {
+                    if (runoff == "runoff_a") {
+                        EXPECT_EQ(values[n][t], 10.0 + static_cast<double>(t))
+                                << runoff << ", rank 1's nexus " << n << " at step " << t;
+                    }
+                    else {
+                        EXPECT_TRUE(std::isnan(values[n][t]))
+                                << runoff << " holds " << values[n][t] << " for rank 1's nexus "
+                                << n << " at step " << t << ", which fed it nothing";
+                    }
+                }
+            }
+        }
+    }
+
+    MPI_Barrier(MPI_COMM_WORLD);
+    if (rank == 0) {
+        std::filesystem::remove_all(root);
+    }
 }
 
 #else

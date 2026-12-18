@@ -74,14 +74,16 @@ class HY_CatchmentArea : public HY_CatchmentRealization, public GM_Object
     const std::shared_ptr<const geojson::geometry>& get_bounds() const { return bounds; }
 
     /**
-     * The value representing the state of this feature after one time step.
-     * E.g. depth, depth spread over the face's extent, and the rate with
-     * respect to the time step.
+     * @copydoc HY_CatchmentRealization::get_response
      *
-     * @throws std::runtime_error If this feature has no formulation attached, or has no extent to
-     *         spread the depth over.
+     * This face has an extent, so a contribution arriving as a depth is also expressed as the
+     * volume over that extent and as the rate with respect to the step -- every
+     * @ref Quantity a face can state. 
+     *
+     * @throws std::runtime_error If this feature has no formulation attached, or has no
+     *         extent to spread the depth over.
      */
-    Response get_response(time_step_t t_index, time_step_t t_delta) override;
+    Contributions get_response(time_step_t t_index, time_step_t t_delta) override;
 
     private:
 

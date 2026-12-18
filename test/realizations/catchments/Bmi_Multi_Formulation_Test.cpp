@@ -720,7 +720,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -735,7 +735,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_0_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -750,7 +750,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -765,7 +765,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_1_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -780,7 +780,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    double response = formulation.get_response(0, 3600);
+    double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 00);
 }
 
@@ -795,7 +795,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
 
     double response;
     for (int i = 0; i < 39; i++) {
-        response = formulation.get_response(i, 3600);
+        response = formulation.get_response(i, 3600).primary();
     }
     double expected = 2.7809780039160068e-08;
     ASSERT_EQ(expected, response);
@@ -821,7 +821,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetResponse_3_b) {
             // Note that we need to get this before the "current" get_response ...
             mod_1_output_2 = get_friend_nested_var_value<Bmi_Py_Formulation>(formulation, 1, "OUTPUT_VAR_2");
 
-            response = formulation.get_response(i, 3600);
+            response = formulation.get_response(i, 3600).primary();
             // But we need to get this after the "current" get_response ...
             mod_0_input_1 = get_friend_nested_var_value<Bmi_Fortran_Formulation>(formulation, 0, "INPUT_VAR_1");
             // ... and also, this won't work for the 0th index
@@ -843,7 +843,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_a) {
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
 
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.0, 200620.0}));
 }
@@ -859,8 +859,8 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_0_b) {
 
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{1.1124674593096233e-06, 199280.0}));
 }
@@ -883,7 +883,7 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_a) {
     std::shared_ptr<models::bmi::Bmi_Py_Adapter> model_adapter = get_friend_bmi_adapter<Bmi_Py_Formulation, models::bmi::Bmi_Py_Adapter>(formulation, 1);
     std::vector<int> shape = {2,3};
     model_adapter->SetValue("grid_1_shape", shape.data());
-    formulation.get_response(0, 3600);
+    formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     //FIXME the last two outputs are the first value from the GRID_VAR in the python module...couldn't get the output variables
     //configured in the example realization generation to not query those, so hacked in here.  See comment above about not worrying about
@@ -912,8 +912,8 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_1_b) {
     model_adapter->SetValue("grid_1_shape", shape.data());
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     //FIXME the last two outputs are the first value from the GRID_VAR in the python module...couldn't get the output variables
     //configured in the example realization generation to not query those, so hacked in here.  See comment above about not worrying about
@@ -933,8 +933,8 @@ TEST_F(Bmi_Multi_Formulation_Test, GetOutputLineForTimestep_3_a) {
 
     int i = 0;
     while (i < 542)
-        formulation.get_response(i++, 3600);
-    formulation.get_response(i, 3600);
+        formulation.get_response(i++, 3600).primary();
+    formulation.get_response(i, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(i);
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{1.1124674593096233e-06, 199280.0, 199240.0, 199280.0, 0.0, 1.001327023947647e-06}));
 }
