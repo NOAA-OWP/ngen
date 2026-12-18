@@ -1,5 +1,6 @@
 #include "Bmi_Testing_Util.hpp"
 #include "Bmi_Cpp_Formulation.hpp"
+#include "FormulationMock.hpp"
 #include "DataProvider.hpp"
 #include "DataProviderSelectors.hpp"
 #include "FileChecker.h"
@@ -1181,11 +1182,7 @@ const std::string EXAMPLE_5_a =
 "                    \"name\": \"bmi_multi\","
 "                    \"params\": {"
 "                        \"model_type_name\": \"bmi_multi_c++\","
-"                        \"forcing_file\": \"\","
-"                        \"init_config\": \"\","
 "                        \"allow_exceed_end_time\": true,"
-"                        \"main_output_variable\": \"OUTPUT_VAR_4\","
-"                        \"uses_forcing_file\": false,"
 "                        \"modules\": ["
 "                            {"
 "                                \"name\": \"bmi_c++\","
@@ -1234,11 +1231,7 @@ const std::string EXAMPLE_5_b =
 "                 \"name\": \"bmi_multi\","
 "                 \"params\": {"
 "                     \"model_type_name\": \"bmi_multi_c++\","
-"                     \"forcing_file\": \"\","
-"                     \"init_config\": \"\","
 "                     \"allow_exceed_end_time\": true,"
-"                     \"main_output_variable\": \"OUTPUT_VAR_4\","
-"                     \"uses_forcing_file\": false,"
 "                     \"modules\": ["
 "                         {"
 "                             \"name\": \"bmi_c++\","
@@ -2417,11 +2410,12 @@ TEST_F(Formulation_Manager_Test, read_auxiliary_attributes_2)
 
     // "Second" has no aux_params_one row, so MODEL_VAR_1 never resolves for it -- and only for it.
     // The report goes through logging::warning, which a quiet build compiles away.
-    const std::string skipped = "skipping MODEL_VAR_1";
+    // Asserted as "reported" rather than "reported once": `create_formulation` runs the
+    // parameter pass twice -- once after constructing the model and after possible deserialization.
+    // So the count is relaxed here rather than asserting it must be exactly one.
+    const std::string skipped = "Failed to set 'MODEL_VAR_1'";
     #if !NGEN_QUIET
-        const auto warned = captured.find(skipped);
-        ASSERT_NE(warned, std::string::npos);
-        EXPECT_EQ(captured.find(skipped, warned + 1), std::string::npos);
+        EXPECT_NE(captured.find(skipped), std::string::npos);
     #else
         EXPECT_EQ(captured.find(skipped), std::string::npos);
     #endif
@@ -2432,3 +2426,156 @@ TEST_F(Formulation_Manager_Test, read_auxiliary_attributes_2)
     EXPECT_DOUBLE_EQ(second.at("OUTPUT_VAR_5"), 2.5);  // aux_params_two covers every divide
 }
 #endif
+/**
+ * A COMPOSITION's own hydrofabric-sourced `model_params` are taken from the feature too.
+ *
+ * A composition has no model, so an entry written on one is not a parameter it holds: it is
+ * the value every module beneath it holding that parameter takes. Which modules those are is
+ * not known until they are loaded, so what happens here is only that the feature answers it --
+ * the entry becomes the number, and the fan-out happens later.
+ */
+TEST_F(Formulation_Manager_Test, links_a_compositions_own_model_params_to_hydrofabric) {
+    boost::property_tree::ptree spread_to_all;
+    spread_to_all.put("SHARED_VAR.source", "hydrofabric");
+    spread_to_all.put("SHARED_VAR.from", "val");
+
+    const auto leaf = ngen::test::FormulationMock("bmi_c++").with_model_type("test_bmi_c++");
+    const auto outer = ngen::test::FormulationMock("bmi_multi")
+                           .with_module(leaf)
+                           .with_block("model_params", spread_to_all);
+
+    this->add_feature("cat-68", geojson::PropertyMap{
+        { "val", geojson::JSONProperty{"val", 3.5 } }
+    });
+
+    realization::config::Formulation formulation(outer.get());
+    formulation.link_external(this->fabric->get_feature("cat-68"));
+
+    const auto model_params = formulation.parameters.at("model_params");
+    ASSERT_EQ(model_params.at("SHARED_VAR").get_type(), geojson::PropertyType::Real)
+            << "the composition's own entry was left as the object naming its source";
+    EXPECT_DOUBLE_EQ(model_params.at("SHARED_VAR").as_real_number(), 3.5);
+}
+
+/**
+ * A module nested inside a composition that is itself nested takes its hydrofabric-sourced
+ * `model_params` from the catchment feature's attributes.
+ *
+ * A composition carries `modules` in its own params and no `model_params` of its own, so its
+ * type is the only thing marking it as something to descend into.
+ *
+ * Reads the linked config back the way the engine does: `create_formulation` is handed
+ * `Formulation::parameters`, and a composition takes each module's config out of `modules`.
+ */
+TEST_F(Formulation_Manager_Test, links_nested_composition_model_params_to_hydrofabric) {
+    boost::property_tree::ptree sourced_params;
+    sourced_params.put("MODEL_VAR_1.source", "hydrofabric");
+    sourced_params.put("MODEL_VAR_1.from", "val");
+    sourced_params.put("MODEL_VAR_2.source", "hydrofabric");
+
+    const auto leaf = ngen::test::FormulationMock("bmi_c++")
+                          .with_model_type("test_bmi_c++")
+                          .with_block("model_params", sourced_params);
+    const auto inner = ngen::test::FormulationMock("bmi_multi").with_module(leaf);
+    const auto outer = ngen::test::FormulationMock("bmi_multi").with_module(inner);
+
+    this->add_feature("cat-67", geojson::PropertyMap{
+        { "val",         geojson::JSONProperty{"val",         7.41722 } },
+        { "MODEL_VAR_2", geojson::JSONProperty{"MODEL_VAR_2", 9231 } }
+    });
+
+    realization::config::Formulation formulation(outer.get());
+    formulation.link_external(this->fabric->get_feature("cat-67"));
+
+    const auto modules =
+        formulation.parameters.at(BMI_REALIZATION_CFG_PARAM_REQ__MODULES).as_list();
+    ASSERT_EQ(modules.size(), 1);
+
+    const auto nested_modules =
+        modules.at(0).at("params").at(BMI_REALIZATION_CFG_PARAM_REQ__MODULES).as_list();
+    ASSERT_EQ(nested_modules.size(), 1);
+
+    const auto model_params = nested_modules.at(0).at("params").at("model_params");
+
+    // A param left unlinked is still the object declaring its source, not the value it asked for.
+    ASSERT_EQ(model_params.at("MODEL_VAR_1").get_type(), geojson::PropertyType::Real);
+    EXPECT_DOUBLE_EQ(model_params.at("MODEL_VAR_1").as_real_number(), 7.41722);
+
+    // Taken under the model param's own key, there being no `from` to rename it.
+    ASSERT_EQ(model_params.at("MODEL_VAR_2").get_type(), geojson::PropertyType::Natural);
+    EXPECT_EQ(model_params.at("MODEL_VAR_2").as_natural_number(), 9231);
+}
+
+/**
+ * A key written at the realization level reaches the formulations built beneath it.
+ *
+ * `parameter_policy` stands for the whole set here. A realization-level block is read from
+ * the top-level document, held, and merged into each formulation's params as a default, and
+ * the merge is the step with nothing to show for itself when it does not happen: the key
+ * parses, the run starts, and the setting is simply absent from every formulation. A run
+ * asking to be told about parameters it could not set would be told nothing and would look
+ * like a run with nothing to say.
+ *
+ * Asserted both ways round over the SAME configuration, so what is being shown is that the
+ * top-level key is what changed the run -- not that the configuration refuses either way.
+ */
+TEST_F(Formulation_Manager_Test, ARealizationLevelKeyReachesTheFormulationsBeneathIt) {
+    const auto realization = [](const std::string& top_level) {
+        return std::string("{ ") + top_level
+            + "\"global\": { "
+              "\"formulations\": [ "
+                "{"
+                  "\"name\":\"bmi_c++\","
+                  "\"params\": {"
+                    "\"model_type_name\": \"test_bmi_cpp\","
+                    "\"library_file\": \"{{EXTERN_LIB_DIR_PATH}}" BMI_TEST_CPP_LIB_NAME "\","
+                    "\"init_config\": \"{{BMI_C_INIT_DIR_PATH}}/test_bmi_c_config_{{id}}.txt\","
+                    "\"main_output_variable\": \"OUTPUT_VAR_2\","
+                    // A name the model does not have, which is what the policy decides about.
+                    "\"model_params\": { \"NOT_A_VARIABLE_THIS_MODEL_HAS\": 1.0 },"
+                    "\"" BMI_REALIZATION_CFG_PARAM_OPT__VAR_STD_NAMES "\": { "
+                      "\"INPUT_VAR_2\": \"" AORC_FIELD_NAME_TEMP_2M_AG  "\","
+                      "\"INPUT_VAR_1\": \"" AORC_FIELD_NAME_PRECIP_RATE "\""
+                    "},"
+                    "\"create_function\": \"bmi_model_create\","
+                    "\"destroy_function\": \"bmi_model_destroy\","
+                    "\"uses_forcing_file\": false"
+                  "} "
+                "} "
+              "], "
+              "\"forcing\": { "
+                  "\"file_pattern\": \".*{{id}}.*.csv\", "
+                  "\"path\": \"./data/forcing/\", "
+                  "\"provider\": \"CsvPerFeature\" "
+              "} "
+            "}, "
+            "\"time\": { "
+                "\"start_time\": \"2015-12-01 00:00:00\", "
+                "\"end_time\": \"2015-12-30 23:00:00\", "
+                "\"output_interval\": 3600 "
+            "}, "
+            "\"disable_catchment_output\": true"
+          "}";
+    };
+
+    const auto run = [this, &realization](const std::string& top_level) {
+        std::stringstream stream;
+        stream << fix_paths(realization(top_level));
+        boost::property_tree::ptree realization_config;
+        simulation_time_params when =
+                get_time_from_load_realization_config(stream, realization_config);
+        realization::Formulation_Manager manager{realization_config};
+        manager.read(when, this->fabric);
+    };
+
+    this->add_feature("cat-67");
+
+    // Said nowhere: the default, which passes the parameter over.
+    EXPECT_NO_THROW(run(""))
+            << "a parameter that could not be set stopped a run that did not ask it to";
+
+    // Said at the realization level, which is the only place it is said.
+    EXPECT_THROW(run("\"parameter_policy\": \"strict\", "),
+                 realization::ConfigurationException)
+            << "a realization-level 'parameter_policy' did not reach the formulation";
+}

@@ -2,6 +2,7 @@
 #define NGEN_BMI_UTILITIES_HPP
 
 #include <algorithm>
+#include <cmath>
 #include <cstdint>
 #include <iterator>
 #include <memory>
@@ -10,6 +11,7 @@
 #include <string_view>
 #include <utility>
 #include <vector>
+#include <boost/numeric/conversion/converter.hpp>
 #include <boost/type_index.hpp>
 #include "bmi/Bmi_Adapter.hpp"
 #include "utilities/bmi_primitive_type.hpp"
@@ -39,6 +41,84 @@
 
 namespace models {
     namespace bmi {
+
+
+        /**
+         * @brief Whether every value in [@p begin, @p end) is already a whole number.
+         *
+         * What an integer-typed variable can take without truncation.
+         */
+        template <typename Iterator>
+        bool all_whole(Iterator begin, Iterator end)
+        {
+            return std::all_of(begin, end, [](auto value) {
+                const auto as_read = static_cast<double>(value);
+                return as_read == std::trunc(as_read);
+            });
+        }
+
+        /**
+         * @brief Whether every value in [@p begin, @p end) is within the valid range @p type holds.
+         */
+        template <typename Iterator>
+        bool all_in_range(primitive_type type, Iterator begin, Iterator end)
+        {
+            // using boost's numeric converter to ensure the bounds are correctly checked
+            // e.g. int64_t's max is not representable as double, and conversion rounds up
+            // just let boost handle that complexity.
+            return with_primitive_type(type, [&]<typename M>() -> bool {
+                using checked = boost::numeric::converter<M, double>;
+                return std::all_of(begin, end, [](auto value) {
+                    return checked::out_of_range(static_cast<double>(value))
+                           == boost::numeric::cInRange;
+                });
+            });
+        }
+
+        /** Which way a conversion would lose a value, or @ref loss_type::none. */
+        enum class loss_type {
+            none,          //!< converts cleanly
+            out_of_range,  //!< outside what the type can hold
+            not_whole,     //!< a fraction a whole-number type cannot keep
+            precision      //!< in range, but with digits a narrower float drops
+        };
+
+        /**
+         * @brief What converting [@p begin, @p end) to @p type would lose, if anything.
+         *
+         * The three ways a value is lost, asked in order:
+         *
+         *   1. is it in range          @ref all_in_range
+         *   2. is it whole, where the type holds whole numbers   @ref all_whole
+         *   3. does it survive the round trip, where the type is a narrower floating-point
+         *      one -- converted to it and back, is it the same number
+         *
+         * The range check must occur before the round-trip check, otherwise the round trip
+         * is undefined.
+         */
+        template <typename Iterator>
+        loss_type conversion_loss(primitive_type type, Iterator begin, Iterator end)
+        {
+            if (!all_in_range(type, begin, end)) return loss_type::out_of_range;
+            if (is_integral(type)) {
+                return all_whole(begin, end) ? loss_type::none
+                                             : loss_type::not_whole;
+            }
+            const bool kept = with_primitive_type(type, [&]<typename M>() -> bool {
+                return std::all_of(begin, end, [](auto value) {
+                    const auto as_read = static_cast<double>(value);
+                    return static_cast<double>(static_cast<M>(as_read)) == as_read;
+                });
+            });
+            return kept ? loss_type::none : loss_type::precision;
+        }
+
+        /** @brief Whether every value in [@p begin, @p end) survives becoming @p type. */
+        template <typename Iterator>
+        bool converts_without_loss(primitive_type type, Iterator begin, Iterator end)
+        {
+            return conversion_loss(type, begin, end) == loss_type::none;
+        }
 
         /**
          * @brief Resolve the type to address a model's variable as, checked against its item size.

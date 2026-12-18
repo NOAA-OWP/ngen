@@ -37,8 +37,8 @@ namespace realization {
         public:
             typedef long time_step_t;
 
-            Formulation(const std::string& id, std::shared_ptr<data_access::GenericDataProvider> forcing);
-            Formulation(const std::string& id);
+            Formulation(const std::string& locator, std::shared_ptr<data_access::GenericDataProvider> forcing);
+            Formulation(const std::string& locator);
 
             virtual ~Formulation(){};
 
@@ -66,7 +66,7 @@ namespace realization {
              *   and produces. Not unique: every model on one catchment shares it. It reaches
              *   forcing and feature data, names a catchment in a message, and substitutes
              *   `{{id}}` in a config path.
-             * - **locator** -- @ref get_id. Unique among the models on one subject, for the
+             * - **locator** -- @ref get_locator. Unique among the models on one subject, for the
              *   length of one run, and equal to the subject where nothing composes this.
              *   What Formulation_Manager keys on.
              * - **identity** -- unique among every model in the run, and the same string on
@@ -105,8 +105,8 @@ namespace realization {
             ///@{
 
             //! See @ref Identity.
-            std::string get_id() const {
-                return this->id;
+            const std::string &get_locator() const {
+                return this->locator;
             }
 
             virtual void create_formulation(boost::property_tree::ptree &config, geojson::PropertyMap *global = nullptr) = 0;
@@ -215,8 +215,8 @@ namespace realization {
             geojson::PropertyMap interpret_parameters(boost::property_tree::ptree &config, geojson::PropertyMap *global = nullptr);
             void validate_parameters(geojson::PropertyMap options);
 
-            //! This formulation's locator; see @ref get_id.
-            std::string id;
+            //! See @ref get_locator.
+            std::string locator;
 
             std::shared_ptr<data_access::GenericDataProvider> forcing;
 

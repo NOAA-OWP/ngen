@@ -254,6 +254,14 @@ inline void collect_routes(const ModuleTree &tree, const std::vector<LeafVariabl
 
 }  // namespace detail
 
+/** Whether @p level, or anything it holds however deep, states what it writes. */
+inline bool has_writes(const MultiModule &level) {
+    if (level.writes_stated) return true;
+    for (const Member &module : level.modules)
+        if (!module.is_leaf() && has_writes(*module.as_composition)) return true;
+    return false;
+}
+
 /**
  * Choose what a formulation writes, in the order it writes it.
  *

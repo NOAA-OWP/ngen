@@ -58,6 +58,23 @@ protected:
         return std::dynamic_pointer_cast<models::bmi::Bmi_Fortran_Adapter>(formulation.get_bmi_model());
     }
 
+    /**
+     * Give the model's grids a shape.
+     *
+     * This model declares GRID_VAR_1 among its inputs, and a variable on a grid reports no
+     * storage until that grid is sized. A module fills every input its model declares before
+     * it updates, so one with nowhere to put a value stops the run.
+     * @see Bmi_Module_Formulation::perform_set
+     */
+    static void size_the_test_grids(Bmi_Fortran_Formulation& formulation) {
+        const std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model =
+                get_friend_bmi_model(formulation);
+        std::vector<int> shape = {2, 3};
+        model->SetValue("grid_1_shape", shape.data());
+        shape = {2, 2, 3};
+        model->SetValue("grid_2_shape", shape.data());
+    }
+
     static time_t get_friend_bmi_model_start_time_forcing_offset_s(Bmi_Fortran_Formulation& formulation) {
         return formulation.get_bmi_model_start_time_forcing_offset_s();
     }
@@ -259,6 +276,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_a) {
 
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response = formulation.get_response(0, 3600).primary();
     ASSERT_EQ(response, 0.0);
@@ -270,6 +288,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_b) {
 
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response;
     for (int i = 0; i < 39; i++) {
@@ -283,9 +302,11 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_0_b) {
 TEST_F(Bmi_Fortran_Formulation_Test, GetResponse_1_a) {
     Bmi_Fortran_Formulation form_1(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
     form_1.create_formulation(config_prop_ptree[0]);
+    size_the_test_grids(form_1);
 
     Bmi_Fortran_Formulation form_2(catchment_ids[1], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
     form_2.create_formulation(config_prop_ptree[1]);
+    size_the_test_grids(form_2);
 
     double response_1, response_2;
     ASSERT_NE(&response_1, &response_2);
@@ -302,12 +323,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_0_a) {
 
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
-    //Init the test grids
-    std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
-    std::vector<int> shape = {2,3};
-    model_adapter->SetValue("grid_1_shape", shape.data());
-    shape = {2,2,3};
-    model_adapter->SetValue("grid_2_shape", shape.data());
+    size_the_test_grids(formulation);
     double response = formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
     //NOTE these answers are dependent on the INPUT vars selected and the data in the forcing file
@@ -342,6 +358,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_a) {
 
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     double response = formulation.get_response(0, 3600).primary();
     std::vector<double> output = formulation.get_output_values_for_timestep(0);
@@ -355,6 +372,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_1_b) {
 
     Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
+    size_the_test_grids(formulation);
 
     int i = 0;
     while (i < 542)

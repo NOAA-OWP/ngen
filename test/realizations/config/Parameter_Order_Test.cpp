@@ -265,6 +265,30 @@ TEST(Parameter_Order_Test, AFanOutTakenFromTheForcingIsRefusedAsAForcing) {
             << taking.error().rendered();
 }
 
+/**
+ * A parameter taken from a name two modules produce is refused, naming both.
+ *
+ * Which of them was meant is a question only the configuration can answer, and the refusal
+ * carries the paths so the one wanted can be named by the path that reaches it.
+ */
+TEST(Parameter_Order_Test, AParameterTakenFromAContestedNameIsRefused) {
+    MultiModule configured;
+    configured.modules = {a_module("a", {}, {{"OUT_1", "SHARED"}}),
+                          a_module("b", {}, {{"OUT_1", "SHARED"}}),
+                          a_module("c", {{"PARAM_1", "SHARED"}})};
+
+    const auto tree = realization::config::multi::build(
+            configured, {a_model({"OUT_1"}), a_model({"OUT_1"}), a_model({})});
+    ASSERT_TRUE(tree.has_value());
+
+    const auto taking = order_parameters(*tree, configured, Oracle{});
+
+    ASSERT_FALSE(taking.has_value()) << "a parameter two modules offer was settled anyway";
+    EXPECT_EQ(taking.error().first().kind, Fault::a_parameter_source_is_contested);
+    EXPECT_EQ(taking.error().first().tokens,
+              (std::vector<std::string>{"SHARED", "c", "PARAM_1", "'a' and 'b'"}));
+}
+
 /** A parameter taken from something nothing produces is refused. */
 TEST(Parameter_Order_Test, AParameterTakenFromNothingIsRefused) {
     MultiModule configured;

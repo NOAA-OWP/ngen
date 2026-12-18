@@ -1,0 +1,77 @@
+{
+    "time": {
+        "start_time": "2015-12-01 00:00:00",
+        "end_time": "2015-12-30 23:00:00",
+        "output_interval": 3600
+    },
+    "output": {
+        "root": "./output_ensemble_nc/",
+        "catchment": {
+            "enable": true,
+            "format": "csv"
+        },
+        "nexus": {
+            "enable": true,
+            "format": "netcdf"
+        }
+    },
+    "global": {
+        "formulations": [
+            {
+                "name": "bmi_multi",
+                "params": {
+                    "model_type_name": "ensemble",
+                    "output_variables": [
+                        "CFE-A/OUTPUT_VAR_2",
+                        "CFE-B/OUTPUT_VAR_2"
+                    ],
+                    "runoff_depth_variables": [
+                        "CFE-A/OUTPUT_VAR_2",
+                        "CFE-B/OUTPUT_VAR_2"
+                    ],
+                    "allow_exceed_end_time": true,
+                    "modules": [
+                        {
+                            "name": "bmi_c++",
+                            "params": {
+                                "model_type_name": "test_bmi_cpp",
+                                "instance_name": "CFE-A",
+                                "library_file": "./test-libs/test_bmi_cpp/libtestbmicppmodel",
+                                "init_config": "./data/bmi/c/test/test_bmi_c_config.ini",
+                                "main_output_variable": "OUTPUT_VAR_2",
+                                "variables_names_map": {
+                                    "INPUT_VAR_1": "precip_rate",
+                                    "INPUT_VAR_2": "TMP_2maboveground"
+                                },
+                                "create_function": "bmi_model_create",
+                                "destroy_function": "bmi_model_destroy",
+                                "uses_forcing_file": false
+                            }
+                        },
+                        {
+                            "name": "bmi_c++",
+                            "params": {
+                                "model_type_name": "test_bmi_cpp",
+                                "instance_name": "CFE-B",
+                                "library_file": "./test-libs/test_bmi_cpp/libtestbmicppmodel",
+                                "init_config": "./data/bmi/c/test/test_bmi_c_config.ini",
+                                "main_output_variable": "OUTPUT_VAR_2",
+                                "variables_names_map": {
+                                    "INPUT_VAR_1": "precip_rate",
+                                    "INPUT_VAR_2": "DLWRF_surface"
+                                },
+                                "create_function": "bmi_model_create",
+                                "destroy_function": "bmi_model_destroy",
+                                "uses_forcing_file": false
+                            }
+                        }
+                    ]
+                }
+            }
+        ],
+        "forcing": {
+            "file_pattern": ".*{{id}}.*.csv",
+            "path": "./data/forcing/"
+        }
+    }
+}

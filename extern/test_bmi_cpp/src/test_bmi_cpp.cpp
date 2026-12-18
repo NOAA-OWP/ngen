@@ -31,6 +31,9 @@ int TestBmiCpp::GetGridRank(const int grid){
   if (grid == 0) {
       return 1;
   }
+  else if (grid == 1 && this->use_grid_var) {
+      return 2;
+  }
   else {
     throw std::runtime_error("Rank requested for non-existent grid." SOURCE_LOC);
   }
@@ -39,6 +42,11 @@ int TestBmiCpp::GetGridRank(const int grid){
 int TestBmiCpp::GetGridSize(const int grid){
   if (grid == 0) {
       return 1;
+  }
+  else if (grid == 1 && this->use_grid_var) {
+      // Zero until `grid_1_shape` is set, which is what makes a variable on this grid
+      // report no storage: a model can declare a thing it has nowhere to put yet.
+      return this->grid_1_shape[0] * this->grid_1_shape[1];
   }
   else {
     throw std::runtime_error("Size requested for non-existent grid." SOURCE_LOC);
@@ -197,6 +205,18 @@ void* TestBmiCpp::GetValuePtr(std::string name){
     if (name == "MODEL_VAR_2") {
       return this->model_var_2.get();
     }
+    if (name == "MODEL_VAR_WHOLE") {
+      return this->model_var_whole.get();
+    }
+  }
+
+  if (this->use_grid_var) {
+    if (name == "grid_1_shape") {
+      return this->grid_1_shape;
+    }
+    if (name == "GRID_VAR_1") {
+      return this->grid_var_1.get();
+    }
   }
 
   if (name == NGEN_MASS_STORED) {
@@ -284,6 +304,12 @@ int TestBmiCpp::GetVarNbytes(std::string name){
   // this will never actually get used, but mimicing the C version...
   // if a different item_count isn't found below, the call above will have already thrown.
   int item_count = -1; 
+
+  // A variable on a grid holds as many values as the grid has, which is none until it is
+  // sized. Asked of the grid rather than of the declared count, which cannot know.
+  if (name == "GRID_VAR_1") {
+    return item_size * this->GetGridSize(1);
+  }
 
   auto iter = std::find(this->output_var_names.begin(), this->output_var_names.end(), name);
   if(iter != this->output_var_names.end()){
@@ -473,6 +499,11 @@ void TestBmiCpp::SetValue(std::string name, void* src){
   int nbytes = this->GetVarNbytes(name);
   std::memcpy (dest, src, nbytes);
 
+  // Re-sizing a grid re-sizes what sits on it. @see size_grid_1
+  if (name == "grid_1_shape") {
+    this->size_grid_1();
+  }
+
   // This model derives its tagged outputs from TAG, so setting TAG moves them immediately
   // rather than leaving them stale until the next update.
   if (name == "TAG") {
@@ -535,6 +566,11 @@ void TestBmiCpp::GetGridOrigin(const int grid, double* origin){
   throw std::logic_error("Not implemented." SOURCE_LOC);
 }
 void TestBmiCpp::GetGridShape(const int grid, int* shape){
+  if (grid == 1 && this->use_grid_var) {
+    shape[0] = this->grid_1_shape[0];
+    shape[1] = this->grid_1_shape[1];
+    return;
+  }
   throw std::logic_error("Not implemented." SOURCE_LOC);
 }
 void TestBmiCpp::GetGridSpacing(const int grid, double* spacing){
@@ -607,6 +643,10 @@ void TestBmiCpp::read_init_config(std::string config_file)
     if (param_key == "use_output_array") {
       this->use_output_array = true;
     }
+    if (param_key == "use_grid_var") {
+      this->use_grid_var = true;
+      continue;
+    }
     if (param_key == "use_model_params") {
       this->use_model_params = true;
     }
@@ -623,8 +663,10 @@ void TestBmiCpp::read_init_config(std::string config_file)
   std::cout<<"All TestBmiCpp config params present; finished parsing config"<<std::endl;
 #endif
 
-  //dynamic creation/usage of optional var 3
-  if(use_input_array || use_output_array || use_model_params || tagged_output_count > 0){
+  // Declare whatever optional variables the config asked for. Every flag this reads is
+  // already on `this`; the three passed are the ones set_usage also records.
+  if(use_input_array || use_output_array || use_model_params || use_grid_var ||
+     tagged_output_count > 0){
     set_usage(use_input_array, use_output_array, use_model_params);
   }
 }

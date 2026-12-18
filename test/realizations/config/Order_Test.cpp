@@ -127,6 +127,23 @@ TEST(Order_Test, AReadOfTheOracleBindsNoOrder) {
 }
 
 /**
+ * A forcing read declared a step behind is refused, naming the variable and the module.
+ *
+ * The forcing is answered before any module runs, so there is no earlier step of it to take:
+ * what `last_step` asks for is a value no module produced.
+ */
+TEST(Order_Test, AStartOfStepReadOfTheOracleIsRefused) {
+    const auto settled = order(declaring(holding({"consumer"}), "consumer"),
+                               {reads("consumer", "RAIN", "")});
+
+    ASSERT_FALSE(settled.has_value())
+            << "a `last_step` read of the forcing was allowed to settle";
+    EXPECT_EQ(settled.error().first().kind, Fault::a_start_of_step_read_of_the_forcing);
+    EXPECT_EQ(settled.error().first().tokens,
+              (std::vector<std::string>{"RAIN", "consumer"}));
+}
+
+/**
  * A module reading its own output is named for that, even where a cycle runs through it too.
  *
  * The two are separate mistakes with separate repairs: breaking the cycle between the modules
