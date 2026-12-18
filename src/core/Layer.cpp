@@ -12,16 +12,17 @@
 namespace {
     // The catchments of features in layer lyr, sorted by their destination nexus, so that they're
     // grouped when updating their downstream contributions
-    std::vector<std::string> layer_catchments(hy_features::HY_Features& features, long lyr)
+    std::vector<std::shared_ptr<HY_CatchmentRealization>>
+    layer_catchments(hy_features::HY_Features& features, long lyr)
     {
-        std::vector<std::string> cat_ids;
+        std::vector<std::shared_ptr<HY_CatchmentRealization>> cats;
         for (std::string id : features.catchments(lyr)) {
-            cat_ids.push_back(id);
+            cats.push_back(features.catchment_at(id));
         }
-        std::ranges::sort(cat_ids, {},
-                          [&features](auto const& cat)
-                          { return features.destination_nexuses(cat).at(0); } );
-        return cat_ids;
+        std::ranges::sort(cats, {},
+                          [](auto const& cat)
+                          { return cat->get_realized_catchment()->get_outflow_nexuses().at(0); } );
+        return cats;
     }
 }
 
@@ -62,9 +63,9 @@ void ngen::Layer::update_models(std::span<double> catchment_outflows,
     // TODO output_interval is really not the best thing here, but it is what we have for now...
     const long model_step_seconds = simulation_time.get_output_interval_seconds();
 
-    for(const auto& id : processing_units) {
+    for(const auto& realization : processing_units) {
+        const std::string& id = realization->get_catchment_id();
         //std::cout<<"Running cat "<<id<<std::endl;
-        auto realization = features.catchment_at(id);
         auto formulation = realization->get_formulation();
         HY_CatchmentRealization::Response response;
         try{

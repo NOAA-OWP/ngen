@@ -17,6 +17,8 @@ namespace hy_features
 
 namespace utils { class CatchmentOutputsMgr; }
 
+class HY_CatchmentRealization;
+
 namespace ngen
 {
 
@@ -89,7 +91,7 @@ namespace ngen
         const LayerDescription description;
         //TODO is this really required at the top level?
         //See "minimum" constructor above used for DomainLayer impl...
-        const std::vector<std::string> processing_units;
+        const std::vector<std::shared_ptr<HY_CatchmentRealization>> processing_units;
         Simulation_Time simulation_time;
         hy_features::HY_Features& features;
         long output_time_index;
