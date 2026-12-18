@@ -45,6 +45,7 @@ something found when the config is read.
 
 #include "JSONProperty.hpp"
 #include "realizations/catchment/Bmi_Formulation.hpp"
+#include "realizations/config/global_config.hpp"
 #include "realizations/catchment/Bmi_Multi_Formulation.hpp"
 
 namespace ngen {
@@ -66,6 +67,34 @@ class FormulationMock {
     }
 
     /** Set a param. Overloaded for the types a config actually carries. */
+    /** Set `unit_conversion` to a whole-run answer: `"strict"` or `"relaxed"`. */
+    FormulationMock& with_unit_conversion(const std::string& policy) {
+        params_mutable().put(
+            realization::config::to_key_string(
+                realization::config::GlobalConfigKey::UNIT_CONVERSION),
+            policy);
+        return *this;
+    }
+
+    /** Set `unit_conversion` to strict apart from the named conversions. */
+    FormulationMock& with_relaxed_conversions(
+            const std::vector<std::pair<std::string, std::string>>& pairs) {
+        boost::property_tree::ptree relax;
+        for (const auto& pair : pairs) {
+            boost::property_tree::ptree one;
+            one.put("from", pair.first);
+            one.put("to", pair.second);
+            relax.push_back(std::make_pair("", one));
+        }
+        boost::property_tree::ptree block;
+        block.put_child("relax", relax);
+        params_mutable().put_child(
+            realization::config::to_key_string(
+                realization::config::GlobalConfigKey::UNIT_CONVERSION),
+            block);
+        return *this;
+    }
+
     FormulationMock& with_param(const std::string& key, const std::string& value) {
         params_mutable().put(key, value);
         return *this;
