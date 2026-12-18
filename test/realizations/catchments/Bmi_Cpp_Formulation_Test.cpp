@@ -400,6 +400,41 @@ TEST_F(Bmi_Cpp_Formulation_Test, determine_model_time_offset_0_c) {
     ASSERT_EQ(get_friend_bmi_model_start_time_forcing_offset_s(formulation), expected_offset);
 }
 
+/**
+ * A module reports the units a value it answers for comes back in.
+ *
+ * The information was never missing: `get_value` resolves the name to the model's spelling and
+ * asks `GetVarUnits` for the units it converts from, on the same call, for every read. Only the
+ * query went unanswered, so a caller holding a formulation had to guess -- and the guess
+ * available is the model's native units, right only until a configuration renames an output or
+ * a composition nests one, which are the cases the resolution exists for.
+ */
+TEST_F(Bmi_Cpp_Formulation_Test, units_of_answers_from_the_model) {
+    int ex_index = 0;
+
+    Bmi_Cpp_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+
+    // What the model declares for the variable this example's config publishes as OUTPUT_VAR_1.
+    std::shared_ptr<models::bmi::Bmi_Cpp_Adapter> model_adapter = get_friend_bmi_model(formulation);
+    const std::string declared = model_adapter->GetVarUnits("OUTPUT_VAR_1");
+    ASSERT_FALSE(declared.empty())
+        << "the model reports no units for OUTPUT_VAR_1, so this test cannot tell an answer "
+           "from the absence of one";
+
+    EXPECT_EQ(formulation.units_of("OUTPUT_VAR_1"), std::optional<std::string>{declared});
+}
+
+/** A name a module does not answer to has no units to report, which is nullopt. */
+TEST_F(Bmi_Cpp_Formulation_Test, units_of_is_nothing_for_a_name_it_does_not_answer) {
+    int ex_index = 0;
+
+    Bmi_Cpp_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+
+    EXPECT_EQ(formulation.units_of("NOTHING_ANSWERS_THIS"), std::nullopt);
+}
+
 #endif  // NGEN_BMI_CPP_LIB_TESTS_ACTIVE
 
 #endif // NGEN_BMI_CPP_FORMULATION_TEST_CPP

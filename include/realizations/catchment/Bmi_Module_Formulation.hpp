@@ -4,6 +4,7 @@
 #include <utility>
 #include <memory>
 #include "Bmi_Formulation.hpp"
+#include "UnitsHelper.hpp"
 #include "Bmi_Adapter.hpp"
 #include <DataProvider.hpp>
 #include "bmi_utilities.hpp"
@@ -127,6 +128,15 @@ namespace realization {
          * @see ForcingProvider
          */
         std::span<const std::string> get_available_variable_names() const override;
+
+        /**
+         * @copydoc data_access::DataProvider::units_of
+         *
+         * Resolved to the model's own name as @ref get_value resolves it, then queried with
+         * @c GetVarUnits. Nullopt where the name does not resolve, where the model answers
+         * blank, or where @c GetVarUnits fails.
+         */
+        std::optional<std::string> units_of(const std::string &variable) const override;
 
         /**
          * Get the output variable values for the given time step, one per output column and positionally aligned
