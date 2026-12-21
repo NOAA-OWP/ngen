@@ -55,6 +55,11 @@ class HY_CatchmentArea : public HY_CatchmentRealization, public GM_Object
                      hy_features::attributes::AreaSource preferred =
                          hy_features::attributes::AreaSource::attribute);
 
+    HY_CatchmentArea(std::string catchment_id,
+                     const geojson::Feature& feature,
+                     hy_features::attributes::AreaSource preferred =
+                         hy_features::attributes::AreaSource::attribute);
+
     virtual ~HY_CatchmentArea();
 
     std::optional<double> area_sqkm() const override { return area; }

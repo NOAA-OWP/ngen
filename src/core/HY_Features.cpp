@@ -14,11 +14,22 @@ HY_Features::HY_Features( geojson::GeoJSON fabric, std::shared_ptr<Formulation_M
   */
 }
 
+HY_Features::HY_Features(geojson::GeoJSON fabric)
+  :HY_Features(network::Network(fabric), fabric)
+{
+}
+
 HY_Features::HY_Features( geojson::GeoJSON catchments, std::string* link_key, std::shared_ptr<Formulation_Manager> formulations):
     HY_Features(network::Network(catchments, link_key), formulations, catchments){  
 }
 
 HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_Manager> formulations, geojson::GeoJSON fabric)
+  : HY_Features(network, fabric)
+{
+    bind_formulations(formulations);
+}
+
+HY_Features::HY_Features(network::Network network, geojson::GeoJSON fabric)
   :network(network)
 {
       std::string feat_id;
@@ -32,9 +43,6 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
         destinations  = network.get_destination_ids(feat_id);
         if(hy_features::identifiers::isCatchment(feat_type))
         {
-          //Find and prepare formulation
-          auto formulation = formulations->get_formulation(feat_id);
-
           //Find upstream nexus ids
           origins = network.get_origination_ids(feat_id);
 
@@ -48,8 +56,8 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
               hf_layers.insert(lyr);
           }
 
-          //Realize the catchment as the face it covers, modeled by the formulation
-          auto realization = std::make_shared<HY_CatchmentArea>(feat_id, formulation, cat_json_node);
+          //Realize the catchment as the face it covers
+          auto realization = std::make_shared<HY_CatchmentArea>(feat_id, cat_json_node);
           std::shared_ptr<HY_Catchment> c = realization->realize(origins, destinations, lyr);
 
           _catchments.emplace(feat_id, c);
@@ -67,4 +75,12 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
         }
       }
 
+}
+
+void HY_Features::bind_formulations(std::shared_ptr<Formulation_Manager> formulations)
+{
+    for (std::string const& catchment_id : catchments()) {
+        auto realization = catchment_at(catchment_id);
+        realization->bind_formulation(formulations->get_formulation(catchment_id));
+    }
 }

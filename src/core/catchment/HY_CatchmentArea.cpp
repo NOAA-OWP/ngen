@@ -29,6 +29,14 @@ HY_CatchmentArea::HY_CatchmentArea(std::string catchment_id,
 {
 }
 
+HY_CatchmentArea::HY_CatchmentArea(std::string catchment_id,
+                                   const geojson::Feature& feature,
+                                   hy_features::attributes::AreaSource preferred)
+    : HY_CatchmentArea(std::move(catchment_id), nullptr,
+                       hy_features::attributes::area_sqkm(feature, preferred),
+                       feature->geometry())
+{
+}
 
 HY_CatchmentArea::~HY_CatchmentArea()
 {

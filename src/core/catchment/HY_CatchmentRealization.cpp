@@ -15,7 +15,17 @@ HY_CatchmentRealization::HY_CatchmentRealization(std::string catchment_id,
 {
 }
 
+HY_CatchmentRealization::HY_CatchmentRealization(std::string catchment_id)
+    : catchment_id(std::move(catchment_id))
+{
+}
+
 HY_CatchmentRealization::~HY_CatchmentRealization() = default;
+
+void HY_CatchmentRealization::bind_formulation(std::shared_ptr<realization::Formulation> formulation_in)
+{
+    formulation = std::move(formulation_in);
+}
 
 std::shared_ptr<HY_Catchment> HY_CatchmentRealization::realize(std::vector<std::string> inflows,
                                                                std::vector<std::string> outflows,

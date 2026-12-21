@@ -1,4 +1,5 @@
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
 #include <vector>
@@ -60,7 +61,7 @@ class HY_CatchmentRealization_Test : public ::testing::Test {
     }
 
     void SetUp() override {
-        area = std::make_shared<HY_CatchmentArea>("cat-27", nullptr);
+        area = std::make_shared<HY_CatchmentArea>("cat-27", nullptr, std::nullopt);
         catchment = area->realize({"nex-26"}, {"nex-27"});
     }
 };

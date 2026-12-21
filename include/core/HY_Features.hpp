@@ -88,6 +88,11 @@ namespace hy_features {
         */
         HY_Features( network::Network network, std::shared_ptr<Formulation_Manager> formulations, geojson::GeoJSON fabric);
 
+        HY_Features(geojson::GeoJSON fabric);
+        HY_Features(network::Network network, geojson::GeoJSON fabric);
+
+        void bind_formulations(std::shared_ptr<Formulation_Manager> formulations);
+
         /**
          * @brief Get the HY_CatchmentRealization pointer identified by @p id
          * 
