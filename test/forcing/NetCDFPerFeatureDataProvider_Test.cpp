@@ -4,6 +4,8 @@
 #include <vector>
 #include <netcdf>
 #include "gtest/gtest.h"
+#include <chrono>
+#include "simulation_time/Simulation_Time.hpp"
 #include "test_temp_paths.hpp"
 #include "NetCDFPerFeatureDataProvider.hpp"
 #include "FileChecker.h"
@@ -19,6 +21,7 @@
 
 
 using data_access::NetCDFPerFeatureDataProvider;
+using namespace std::chrono_literals;
 
 class NetCDFPerFeatureDataProviderTest : public ::testing::Test {
 
@@ -54,8 +57,8 @@ void NetCDFPerFeatureDataProviderTest::setupForcing()
         };
     forcing_file_name = utils::FileChecker::find_first_readable(forcing_file_names);
 
-    // Using this to compute epoch times... this is what's done in Formulation_Constructors.hpp, FWIW...
-    forcing_p = std::make_unique<forcing_params>(forcing_file_name, "NetCDF", "2015-12-01 00:00:00", "2015-12-30 23:00:00");
+    const Simulation_Time period(std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h);
+    forcing_p = std::make_unique<forcing_params>(forcing_file_name, "NetCDF", period.get_start_epoch_time(), period.get_end_epoch_time());
 }
 
 ///Test AORC Forcing Object

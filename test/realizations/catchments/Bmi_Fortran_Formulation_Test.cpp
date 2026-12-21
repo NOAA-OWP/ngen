@@ -18,6 +18,8 @@
 #include "Bmi_Fortran_Adapter.hpp"
 #include "CsvPerFeatureForcingProvider.hpp"
 #include "gtest/gtest.h"
+#include <chrono>
+#include "Simulation_Time.hpp"
 #include "gmock/gmock.h"
 #include <iomanip>
 #include <iostream>
@@ -26,15 +28,19 @@
 #include <boost/property_tree/json_parser.hpp>
 #include "FileChecker.h"
 #include "Formulation_Manager.hpp"
-#include <chrono>
 #include <ctime>
 #include <iomanip>
 #include <sstream>
 
 using namespace realization;
+using namespace std::chrono_literals;
 
 class Bmi_Fortran_Formulation_Test : public ::testing::Test {
 protected:
+
+    /// The period covered by the forcing files
+    static inline const Simulation_Time forcing_period{
+        std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h};
 
     static std::string find_file(std::vector<std::string> dir_opts, const std::string& basename) {
         std::vector<std::string> file_opts(dir_opts.size());
@@ -72,17 +78,6 @@ protected:
 
     static double get_friend_var_value_as_double(Bmi_Fortran_Formulation& formulation, const std::string& var_name) {
         return models::bmi::GetValue<double>(*formulation.get_bmi_model(), var_name, 0);
-    }
-
-    static time_t parse_forcing_time(const std::string& date_time_str) {
-        std::tm tm{};
-        std::istringstream is(date_time_str);
-        is >> std::get_time(&tm, "%Y-%m-%d %H:%M:%S");
-
-        using namespace std::chrono;
-        const sys_days date = year{tm.tm_year + 1900} / (tm.tm_mon + 1) / tm.tm_mday;
-        const sys_seconds t = date + hours{tm.tm_hour} + minutes{tm.tm_min} + seconds{tm.tm_sec};
-        return t.time_since_epoch().count();
     }
 
     void SetUp() override;
@@ -183,7 +178,7 @@ void Bmi_Fortran_Formulation_Test::SetUp() {
     /* Set up the derived example details */
     for (int i = 0; i < EX_COUNT; i++) {
         std::shared_ptr<forcing_params> params = std::make_shared<forcing_params>(
-                forcing_params(forcing_file[i], "CsvPerFeature", "2015-12-01 00:00:00", "2015-12-30 23:00:00"));
+                forcing_params(forcing_file[i], "CsvPerFeature", forcing_period.get_start_epoch_time(), forcing_period.get_end_epoch_time()));
         std::string variables_line = (i == 1) ? variables_with_rain_rate : "";
         forcing_params_examples[i] = params;
         config_json[i] = "{"
@@ -384,7 +379,7 @@ TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_b) {
     std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
     time_t forcing_start = get_friend_forcing_start_time(formulation);
 
-    ASSERT_EQ(forcing_start,  parse_forcing_time("2015-12-01 00:00:00"));
+    ASSERT_EQ(forcing_start,  forcing_period.get_start_epoch_time());
 }
 
 TEST_F(Bmi_Fortran_Formulation_Test, determine_model_time_offset_0_c) {

@@ -28,8 +28,8 @@ namespace hy_features {
      * @code {.cpp}
      * geojson::GeoJSON catchment_collection = geojson::read("catchment_data.geojson", std::vector<std::string>());
      * std::shared_ptr<realization::Formulation_Manager> manager = std::make_shared<realization::Formulation_Manager>("realization_config.json");
-     * simulation_time_params simulation_time_config("2015-12-01 00:00:00", "2015-12-30 23:00:00", 3600);
-     * manager->read(simulation_time_config, catchment_collection);
+     * Simulation_Time sim_time(sys_days{2015y/12/1}, sys_days{2015y/12/30} + 23h, 1h);
+     * manager->read(sim_time, catchment_collection);
      * 
      * hy_features::HY_Features features = hy_features::HY_Features(catchment_collection, manager);
      * int time_index = 0;

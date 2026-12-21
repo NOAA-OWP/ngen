@@ -8,6 +8,8 @@
 #include <map>
 #include <vector>
 #include "gtest/gtest.h"
+#include <chrono>
+#include "Simulation_Time.hpp"
 #include "gmock/gmock.h"
 #include "Bmi_Multi_Formulation.hpp"
 #include "Bmi_Cpp_Formulation.hpp"
@@ -19,9 +21,14 @@
 #include "mediator/UnitsHelper.hpp"
 
 using namespace realization;
+using namespace std::chrono_literals;
 
 class Bmi_Cpp_Multi_Array_Test : public ::testing::Test {
 protected:
+
+    /// The period covered by the forcing files
+    static inline const Simulation_Time forcing_period{
+        std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h};
 
     static std::string find_file(std::vector<std::string> dir_opts, const std::string& basename) {
         std::vector<std::string> file_opts(dir_opts.size());
@@ -257,7 +264,7 @@ private:
 
         // TODO: re-implement things to have these be retrieved from the testing util object
         forcing_params_examples[ex_index] = std::make_shared<forcing_params>(
-                forcing_params(example_forcing_files[0], "CsvPerFeature", "2015-12-01 00:00:00", "2015-12-30 23:00:00"));
+                forcing_params(example_forcing_files[0], "CsvPerFeature", forcing_period.get_start_epoch_time(), forcing_period.get_end_epoch_time()));
 
         std::string typeKey;
 

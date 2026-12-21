@@ -414,7 +414,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     std::shared_ptr<realization::Formulation_Manager> manager =
         std::make_shared<realization::Formulation_Manager>(realization_config);
-    manager->read(simulation_time_config, std::move(catchment_collection));
+    manager->read(*sim_time, std::move(catchment_collection));
 
     features.bind_formulations(manager);
 

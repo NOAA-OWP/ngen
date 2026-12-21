@@ -17,6 +17,8 @@
 #include "Bmi_C_Formulation.hpp"
 #include "utilities/bmi/mass_balance.hpp"
 #include "gtest/gtest.h"
+#include <chrono>
+#include "Simulation_Time.hpp"
 #include "test_temp_paths.hpp"
 #include "gmock/gmock.h"
 #include <cstdio>
@@ -29,7 +31,6 @@
 #include <boost/property_tree/json_parser.hpp>
 #include "FileChecker.h"
 #include "Formulation_Manager.hpp"
-#include <chrono>
 #include <ctime>
 #include <iomanip>
 #include <sstream>
@@ -37,9 +38,14 @@
 #include <forcing/CsvPerFeatureForcingProvider.hpp>
 using ::testing::MatchesRegex;
 using namespace realization;
+using namespace std::chrono_literals;
 
 class Bmi_C_Formulation_Test : public ::testing::Test {
 protected:
+
+    /// The period covered by the forcing files
+    static inline const Simulation_Time forcing_period{
+        std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h};
 
     static std::string find_file(std::vector<std::string> dir_opts, const std::string& basename) {
         std::vector<std::string> file_opts(dir_opts.size());
@@ -93,17 +99,6 @@ protected:
 
     static double get_friend_var_value_as_double(Bmi_C_Formulation& formulation, const std::string& var_name) {
         return models::bmi::GetValue<double>(*formulation.get_bmi_model(), var_name, 0);
-    }
-
-    static time_t parse_forcing_time(const std::string& date_time_str) {
-        std::tm tm{};
-        std::istringstream is(date_time_str);
-        is >> std::get_time(&tm, "%Y-%m-%d %H:%M:%S");
-
-        using namespace std::chrono;
-        const sys_days date = year{tm.tm_year + 1900} / (tm.tm_mon + 1) / tm.tm_mday;
-        const sys_seconds t = date + hours{tm.tm_hour} + minutes{tm.tm_min} + seconds{tm.tm_sec};
-        return t.time_since_epoch().count();
     }
 
     void SetUp() override;
@@ -219,7 +214,7 @@ void Bmi_C_Formulation_Test::SetUp() {
     /* Set up the derived example details */
     for (int i = 0; i < EX_COUNT; i++) {
         std::shared_ptr<forcing_params> params = std::make_shared<forcing_params>(
-                forcing_params(forcing_file[i], "legacy", "2015-12-01 00:00:00", "2015-12-30 23:00:00"));
+                forcing_params(forcing_file[i], "legacy", forcing_period.get_start_epoch_time(), forcing_period.get_end_epoch_time()));
         std::string variables_line = (i == 1) ? variables_with_rain_rate : "";
 
         // Add this substring with this key for even indices or if the value for it is true
@@ -672,7 +667,7 @@ TEST_F(Bmi_C_Formulation_Test, determine_model_time_offset_0_b) {
     std::shared_ptr<models::bmi::Bmi_C_Adapter> model_adapter = get_friend_bmi_model(formulation);
     time_t forcing_start = get_friend_forcing_start_time(formulation);
 
-    ASSERT_EQ(forcing_start,  parse_forcing_time("2015-12-01 00:00:00"));
+    ASSERT_EQ(forcing_start,  forcing_period.get_start_epoch_time());
 }
 
 TEST_F(Bmi_C_Formulation_Test, determine_model_time_offset_0_c) {
@@ -983,7 +978,7 @@ protected:
         boost::property_tree::ptree tree;
         boost::property_tree::json_parser::read_json(stream, tree);
         auto provider = std::make_shared<CsvPerFeatureForcingProvider>(
-            forcing_params(forcing_file[0], "legacy", start, end));
+            forcing_params(forcing_file[0], "legacy", parse_simulation_time(start), parse_simulation_time(end)));
         auto formulation = std::make_unique<Bmi_C_Formulation>(catchment_ids[0], provider);
         formulation->create_formulation(tree);
         return formulation;
@@ -993,7 +988,7 @@ protected:
     std::map<time_t, double> reference_run() {
         auto formulation = make_formulation(DAY_START, DAY_END);
         std::map<time_t, double> responses;
-        const time_t start = parse_forcing_time(DAY_START);
+        const time_t start = parse_simulation_time(DAY_START);
         for (int i = 0; i < 24; ++i) {
             responses[start + i * DT] = formulation->get_response(i, DT);
         }
@@ -1006,7 +1001,7 @@ protected:
         auto formulation = make_formulation(DAY_START, MIDDAY,
             "{\"path\": \"" + checkpoint + "\", \"save\": {\"frequency\": " + std::to_string(frequency) +
             ", \"fatal\": true}}");
-        const time_t start = parse_forcing_time(DAY_START);
+        const time_t start = parse_simulation_time(DAY_START);
         std::vector<double> responses;
         for (int i = 0; i < 12; ++i) {
             responses.push_back(formulation->get_response(i, DT));
@@ -1032,7 +1027,7 @@ protected:
     void expect_forcing_anchored_to_start(Bmi_C_Formulation& formulation, const std::string& start) {
         EXPECT_EQ(model_time_seconds(formulation, formulation.get_model_current_time()) +
                       get_friend_bmi_model_start_time_forcing_offset_s(formulation),
-                  parse_forcing_time(start));
+                  parse_simulation_time(start));
     }
 
     /** Restore into [start, end) and compare every step against the reference run. */
@@ -1046,7 +1041,7 @@ protected:
             << "restore did not move the model clock, so this test would not exercise re-anchoring";
         expect_forcing_anchored_to_start(*restored, start);
 
-        const time_t t0 = parse_forcing_time(start);
+        const time_t t0 = parse_simulation_time(start);
         for (int i = 0; i < steps; ++i) {
             EXPECT_DOUBLE_EQ(restored->get_response(i, DT), reference.at(t0 + i * DT))
                 << "step " << i << " (" << format_time(t0 + i * DT) << ")";
@@ -1081,7 +1076,7 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_ResumeFromLastOut
     ASSERT_EQ(get_friend_var_value_as_double(*restored, "OUTPUT_VAR_2"), saved_output);
     expect_forcing_anchored_to_start(*restored, MIDDAY);
 
-    const time_t t0 = parse_forcing_time(MIDDAY);
+    const time_t t0 = parse_simulation_time(MIDDAY);
     for (int i = 0; i < 12; ++i) {
         EXPECT_DOUBLE_EQ(restored->get_response(i, DT), reference.at(t0 + i * DT))
             << "step " << i << " (" << format_time(t0 + i * DT) << ")";
@@ -1121,10 +1116,10 @@ protected:
             << "state was not restored, so this test would not exercise a restore";
         ASSERT_EQ(model->GetCurrentTime(), model->GetStartTime()) << "model clock should not be restored";
         EXPECT_EQ(get_friend_bmi_model_start_time_forcing_offset_s(*restored),
-                  parse_forcing_time(start) - model_time_seconds(*restored, model->GetStartTime()));
+                  parse_simulation_time(start) - model_time_seconds(*restored, model->GetStartTime()));
         expect_forcing_anchored_to_start(*restored, start);
 
-        const time_t t0 = parse_forcing_time(start);
+        const time_t t0 = parse_simulation_time(start);
         for (int i = 0; i < steps; ++i) {
             EXPECT_DOUBLE_EQ(restored->get_response(i, DT), reference.at(t0 + i * DT))
                 << "step " << i << " (" << format_time(t0 + i * DT) << ")";
@@ -1150,10 +1145,10 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, NothingRestored_OffsetUnchanged) {
     auto model = get_friend_bmi_model(*formulation);
     ASSERT_EQ(model->GetCurrentTime(), model->GetStartTime());
     EXPECT_EQ(get_friend_bmi_model_start_time_forcing_offset_s(*formulation),
-              parse_forcing_time(MIDDAY) - model_time_seconds(*formulation, model->GetStartTime()));
+              parse_simulation_time(MIDDAY) - model_time_seconds(*formulation, model->GetStartTime()));
     expect_forcing_anchored_to_start(*formulation, MIDDAY);
 
-    const time_t t0 = parse_forcing_time(MIDDAY);
+    const time_t t0 = parse_simulation_time(MIDDAY);
     for (int i = 0; i < 12; ++i) {
         EXPECT_DOUBLE_EQ(formulation->get_response(i, DT), reference.at(t0 + i * DT))
             << "step " << i << " (" << format_time(t0 + i * DT) << ")";

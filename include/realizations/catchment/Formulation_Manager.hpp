@@ -13,6 +13,7 @@
 #include "features/Features.hpp"
 #include "Formulation_Constructors.hpp"
 #include "LayerData.hpp"
+#include "Simulation_Time.hpp"
 #include "realizations/config/time.hpp"
 #include "realizations/config/routing.hpp"
 #include "realizations/config/config.hpp"
@@ -29,7 +30,7 @@ namespace realization {
 
             ~Formulation_Manager() = default;
 
-            void read(simulation_time_params &simulation_time_config,
+            void read(Simulation_Time const& sim_time,
                       geojson::GeoJSON fabric);
 
             void add_formulation(std::shared_ptr<Formulation> formulation);
@@ -72,14 +73,14 @@ namespace realization {
 
         protected:
             std::shared_ptr<Formulation> construct_formulation_from_config(
-                simulation_time_params &simulation_time_config,
+                Simulation_Time const& sim_time,
                 std::string identifier,
                 realization::config::Config& catchment_formulation
             );
 
-            std::shared_ptr<Formulation> construct_missing_formulation(geojson::Feature& feature, simulation_time_params &simulation_time_config);
+            std::shared_ptr<Formulation> construct_missing_formulation(geojson::Feature& feature, Simulation_Time const& sim_time);
 
-            forcing_params get_forcing_params(const geojson::PropertyMap &forcing_prop_map, std::string identifier, simulation_time_params &simulation_time_config);
+            forcing_params get_forcing_params(const geojson::PropertyMap &forcing_prop_map, std::string identifier, Simulation_Time const& sim_time);
 
             /**
              * @brief Parse a `model_params` property tree and replace external parameters

@@ -4,6 +4,7 @@
 #include "DataProviderSelectors.hpp"
 #include "FileChecker.h"
 #include "gtest/gtest.h"
+#include <chrono>
 #include "test_temp_paths.hpp"
 #include <Formulation_Manager.hpp>
 #include <Formulation.hpp>
@@ -196,11 +197,11 @@ class Formulation_Manager_Test : public ::testing::Test {
      *
      * @param stream Stream holding the (path-fixed) realization config JSON.
      * @param realization_config Property tree populated with the parsed config (output parameter).
-     * @return The simulation time parameters parsed from the config's "time" section.
+     * @return The simulation time described by the config's "time" section.
      * @throws std::runtime_error If the config has no "time" section.
      */
-    simulation_time_params get_time_from_load_realization_config(std::stringstream& stream,
-                                                                 boost::property_tree::ptree& realization_config)
+    Simulation_Time get_time_from_load_realization_config(std::stringstream& stream,
+                                                          boost::property_tree::ptree& realization_config)
     {
         boost::property_tree::json_parser::read_json(stream, realization_config);
 
@@ -210,15 +211,15 @@ class Formulation_Manager_Test : public ::testing::Test {
             throw std::runtime_error("ERROR: No simulation time period defined.");
         }
 
-        return realization::config::Time(*possible_simulation_time).make_params();
+        return Simulation_Time(realization::config::Time(*possible_simulation_time).make_params());
     }
 
     /**
-     * Build a manager from a realization config, along with the time parameters read() needs.
+     * Build a manager from a realization config, along with the simulation time read() needs.
      *
      * @param json Realization config document, already passed through fix_paths
      */
-    static std::pair<realization::Formulation_Manager, simulation_time_params>
+    static std::pair<realization::Formulation_Manager, Simulation_Time>
     manager_and_time(const std::string& json)
     {
         boost::property_tree::ptree tree;
@@ -226,7 +227,7 @@ class Formulation_Manager_Test : public ::testing::Test {
         boost::property_tree::json_parser::read_json(stream, tree);
         return {
             realization::Formulation_Manager(tree),
-            realization::config::Time(tree.get_child("time")).make_params()
+            Simulation_Time(realization::config::Time(tree.get_child("time")).make_params())
         };
     }
 
@@ -372,10 +373,10 @@ protected:
 
     std::filesystem::path root_;
     ForcingLookupManager manager_;
-    simulation_time_params time_{
-        "2015-12-01 00:00:00",
-        "2015-12-02 00:00:00",
-        3600
+    Simulation_Time time_{
+        std::chrono::sys_days{std::chrono::year{2015}/12/1},
+        std::chrono::sys_days{std::chrono::year{2015}/12/2},
+        std::chrono::hours{1}
     };
 };
 
@@ -404,12 +405,12 @@ TEST_F(FormulationManagerForcingTest, WithoutPatternPassesThroughPathProviderAnd
         FormulationManagerForcingTest::get_provider_name()
     );
     EXPECT_EQ(
-        result.start_time,
-        this->time_.start_time
+        result.simulation_start_t,
+        this->time_.get_start_epoch_time()
     );
     EXPECT_EQ(
-        result.end_time,
-        this->time_.end_time
+        result.simulation_end_t,
+        this->time_.get_end_epoch_time()
     );
 }
 
@@ -423,12 +424,12 @@ TEST_F(FormulationManagerForcingTest, WithoutPatternAllowsMissingPathAndProvider
     EXPECT_TRUE(result.path.empty());
     EXPECT_TRUE(result.provider.empty());
     EXPECT_EQ(
-        result.start_time,
-        this->time_.start_time
+        result.simulation_start_t,
+        this->time_.get_start_epoch_time()
     );
     EXPECT_EQ(
-        result.end_time,
-        this->time_.end_time
+        result.simulation_end_t,
+        this->time_.get_end_epoch_time()
     );
 }
 
@@ -465,12 +466,12 @@ TEST_F(FormulationManagerForcingTest, FindsRegularFileWithOrWithoutTrailingSlash
             FormulationManagerForcingTest::get_provider_name()
         );
         EXPECT_EQ(
-            result.start_time,
-            this->time_.start_time
+            result.simulation_start_t,
+            this->time_.get_start_epoch_time()
         );
         EXPECT_EQ(
-            result.end_time,
-            this->time_.end_time
+            result.simulation_end_t,
+            this->time_.get_end_epoch_time()
         );
     }
 }
@@ -1735,7 +1736,7 @@ TEST_F(Formulation_Manager_Test, basic_reading_1) {
     stream << fix_paths(EXAMPLE_1);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
@@ -1744,7 +1745,7 @@ TEST_F(Formulation_Manager_Test, basic_reading_1) {
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -1757,7 +1758,7 @@ TEST_F(Formulation_Manager_Test, basic_reading_2) {
     stream << fix_paths(EXAMPLE_2);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
@@ -1766,7 +1767,7 @@ TEST_F(Formulation_Manager_Test, basic_reading_2) {
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -1837,7 +1838,7 @@ TEST_F(Formulation_Manager_Test, aggregated_catchment_output_writes_single_file)
     std::stringstream stream;
     stream << fix_paths(bmi_cpp_output_config(out_dir, "per_formulation"));
     boost::property_tree::ptree cfg;
-    simulation_time_params sim_time = get_time_from_load_realization_config(stream, cfg);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, cfg);
 
     {
         auto manager = std::make_shared<realization::Formulation_Manager>(cfg);
@@ -1868,14 +1869,14 @@ TEST_F(Formulation_Manager_Test, basic_run_1) {
     stream << fix_paths(EXAMPLE_1);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -1903,13 +1904,13 @@ TEST_F(Formulation_Manager_Test, basic_run_3) {
     stream << fix_paths(EXAMPLE_3);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 1);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -1942,14 +1943,14 @@ TEST_F(Formulation_Manager_Test, basic_run_9) {
     stream << fix_paths(EXAMPLE_9);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -1981,13 +1982,13 @@ TEST_F(Formulation_Manager_Test, basic_run_10) {
     stream << fix_paths(EXAMPLE_10);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 1);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -2022,14 +2023,14 @@ TEST_F(Formulation_Manager_Test, cache_bmi_var_metadata_1) {
     stream << fix_paths(EXAMPLE_1);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -2055,14 +2056,14 @@ TEST_F(Formulation_Manager_Test, cache_bmi_var_metadata_9) {
     stream << fix_paths(EXAMPLE_9);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -2086,14 +2087,14 @@ TEST_F(Formulation_Manager_Test, cache_bmi_var_metadata_10) {
     stream << fix_paths(EXAMPLE_10);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -2118,14 +2119,14 @@ TEST_F(Formulation_Manager_Test, cache_bmi_var_metadata_11) {
     stream << fix_paths(EXAMPLE_11);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-52");
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -2143,7 +2144,7 @@ TEST_F(Formulation_Manager_Test, read_extra) {
     stream << fix_paths(EXAMPLE_3);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
@@ -2151,7 +2152,7 @@ TEST_F(Formulation_Manager_Test, read_extra) {
     ASSERT_TRUE(manager.is_empty());
 
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 1);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -2162,7 +2163,7 @@ TEST_F(Formulation_Manager_Test, init_config_pattern_match_global) {
     stream << fix_paths(EXAMPLE_7);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
@@ -2170,7 +2171,7 @@ TEST_F(Formulation_Manager_Test, init_config_pattern_match_global) {
     ASSERT_TRUE(manager.is_empty());
 
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 1);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -2181,7 +2182,7 @@ TEST_F(Formulation_Manager_Test, init_config_pattern_match_specific) {
     stream << fix_paths(EXAMPLE_8);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
@@ -2189,7 +2190,7 @@ TEST_F(Formulation_Manager_Test, init_config_pattern_match_specific) {
     ASSERT_TRUE(manager.is_empty());
 
     this->add_feature("cat-67");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 1);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -2200,14 +2201,14 @@ TEST_F(Formulation_Manager_Test, forcing_provider_specification) {
     stream << fix_paths(EXAMPLE_4);
 
     boost::property_tree::ptree realization_config;
-    simulation_time_params simulation_time_config = get_time_from_load_realization_config(stream, realization_config);
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
 
 
     realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
 
     this->add_feature("cat-67");
     this->add_feature("cat-27115");
-    manager.read(simulation_time_config, this->fabric);
+    manager.read(sim_time, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
     ASSERT_TRUE(manager.contains("cat-67"));
@@ -2275,7 +2276,7 @@ TEST_F(Formulation_Manager_Test, read_external_attributes) {
     };
 
     boost::property_tree::ptree realization_config_a;
-    simulation_time_params simulation_time_config_a = get_time_from_load_realization_config(stream_a, realization_config_a);
+    Simulation_Time sim_time_a = get_time_from_load_realization_config(stream_a, realization_config_a);
 
     auto manager = realization::Formulation_Manager(realization_config_a);
   
@@ -2294,7 +2295,7 @@ TEST_F(Formulation_Manager_Test, read_external_attributes) {
       { "e",           geojson::JSONProperty{"e",           2.71828 } }
     });
 
-    manager.read(simulation_time_config_a, this->fabric);
+    manager.read(sim_time_a, this->fabric);
 
     ASSERT_EQ(manager.get_size(), 3);
     check_formulation_values(manager, "cat-67",    { 1.70352, 10.0 });
@@ -2306,7 +2307,7 @@ TEST_F(Formulation_Manager_Test, read_external_attributes) {
     this->fabric->remove_feature_by_id("cat-27115");
 
     boost::property_tree::ptree realization_config_b;
-    simulation_time_params simulation_time_config_b = get_time_from_load_realization_config(stream_b, realization_config_b);
+    Simulation_Time sim_time_b = get_time_from_load_realization_config(stream_b, realization_config_b);
 
     manager = realization::Formulation_Manager(realization_config_b);
    
@@ -2325,7 +2326,7 @@ TEST_F(Formulation_Manager_Test, read_external_attributes) {
       { "val",          geojson::JSONProperty{"val", 3} }
     });
     
-    manager.read(simulation_time_config_b, this->fabric);
+    manager.read(sim_time_b, this->fabric);
     
     check_formulation_values(manager, "cat-27",    { 3.00000, 18.0 });
     check_formulation_values(manager, "cat-67", { 7.41722, 9231 });
@@ -2359,8 +2360,8 @@ class CapturedStderr
 TEST_F(Formulation_Manager_Test, read_auxiliary_attributes_1)
 {
     auto fabric = this->aux_fabric_with_joined_attributes();
-    auto [manager, simulation_time_config] = manager_and_time(fix_paths(EXAMPLE_12));
-    manager.read(simulation_time_config, fabric);
+    auto [manager, sim_time] = manager_and_time(fix_paths(EXAMPLE_12));
+    manager.read(sim_time, fabric);
 
     ASSERT_EQ(manager.get_size(), 2);
 
@@ -2381,10 +2382,10 @@ TEST_F(Formulation_Manager_Test, read_auxiliary_attributes_1)
 TEST_F(Formulation_Manager_Test, read_auxiliary_attributes_2)
 {
     auto fabric = this->aux_fabric_with_joined_attributes();
-    auto [manager, simulation_time_config] = manager_and_time(fix_paths(EXAMPLE_12));
+    auto [manager, sim_time] = manager_and_time(fix_paths(EXAMPLE_12));
 
     CapturedStderr capture;
-    manager.read(simulation_time_config, fabric);
+    manager.read(sim_time, fabric);
     const std::string captured = capture.str();
 
     // "Second" has no aux_params_one row, so MODEL_VAR_1 never resolves for it -- and only for it.

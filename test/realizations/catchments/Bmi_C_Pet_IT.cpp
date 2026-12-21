@@ -12,6 +12,8 @@
 #include <string>
 #include <vector>
 #include "gtest/gtest.h"
+#include <chrono>
+#include "Simulation_Time.hpp"
 #include "Bmi_Module_Formulation.hpp"
 #include "Bmi_C_Formulation.hpp"
 #include <boost/property_tree/ptree.hpp>
@@ -22,12 +24,17 @@
 
 using namespace realization;
 using namespace std;
+using namespace std::chrono_literals;
 
 /**
  * Integration test for the BMI PET model library.
  */
 class Bmi_C_Pet_IT : public ::testing::Test {
 protected:
+
+    /// The period covered by the forcing files
+    static inline const Simulation_Time forcing_period{
+        std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h};
 
     static std::string find_file(std::vector<std::string> dir_opts, const std::string& basename) {
         std::vector<std::string> file_opts(dir_opts.size());
@@ -122,7 +129,7 @@ void Bmi_C_Pet_IT::SetUp() {
     int i = 0;
     for (int i = 0; i < EX_COUNT; i++) {
         std::shared_ptr<forcing_params> params = std::make_shared<forcing_params>(
-                forcing_params(forcing_file[i], "legacy", "2015-12-01 00:00:00", "2015-12-30 23:00:00"));
+                forcing_params(forcing_file[i], "legacy", forcing_period.get_start_epoch_time(), forcing_period.get_end_epoch_time()));
         std::string variables_line = (i == 0) ? output_variables : "";
         forcing_params_examples[i] = params;
              config_json[i] = "{"

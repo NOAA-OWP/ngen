@@ -1,5 +1,7 @@
 #include <vector>
 #include "gtest/gtest.h"
+#include <chrono>
+#include "Simulation_Time.hpp"
 #include "CsvPerFeatureForcingProvider.hpp"
 #include "FileChecker.h"
 #include <memory>
@@ -10,6 +12,8 @@
 #include <limits.h>
 #include <ctime>
 #include <time.h>
+
+using namespace std::chrono_literals;
 
 class CsvPerFeatureForcingProviderTest : public ::testing::Test {
 
@@ -47,6 +51,8 @@ void CsvPerFeatureForcingProviderTest::TearDown() {
 //Construct a forcing object
 void CsvPerFeatureForcingProviderTest::setupForcing()
 {
+    using std::chrono::sys_days;
+
     std::vector<std::string> forcing_file_names = { 
         "test/data/forcing/cat-10_2015-12-01 00_00_00_2015-12-30 23_00_00.csv",
         "../test/data/forcing/cat-10_2015-12-01 00_00_00_2015-12-30 23_00_00.csv",
@@ -54,7 +60,8 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
         };
     std::string forcing_file_name = utils::FileChecker::find_first_readable(forcing_file_names);
 
-    forcing_params forcing_p(forcing_file_name, "CsvPerFeature", "2015-12-14 21:00:00", "2015-12-30 23:00:00");
+    const Simulation_Time period(sys_days{2015y/12/14} + 21h, sys_days{2015y/12/30} + 23h, 1h);
+    forcing_params forcing_p(forcing_file_name, "CsvPerFeature", period.get_start_epoch_time(), period.get_end_epoch_time());
 
     Forcing_Object = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p);
 
@@ -65,7 +72,8 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
         };
     forcing_file_name = utils::FileChecker::find_first_readable(forcing_file_names);
 
-    forcing_params forcing_p_2(forcing_file_name, "CsvPerFeature", "2015-12-01 00:00:00", "2015-12-05 02:00:00");
+    const Simulation_Time variant_period(sys_days{2015y/12/1}, sys_days{2015y/12/5} + 2h, 1h);
+    forcing_params forcing_p_2(forcing_file_name, "CsvPerFeature", variant_period.get_start_epoch_time(), variant_period.get_end_epoch_time());
 
     Forcing_Object_2 = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p_2);
 
@@ -76,7 +84,7 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
     };
     forcing_file_name = utils::FileChecker::find_first_readable(forcing_file_names);
 
-    forcing_params forcing_p_3(forcing_file_name, "CsvPerFeature", "2015-12-01 00:00:00", "2015-12-05 02:00:00");
+    forcing_params forcing_p_3(forcing_file_name, "CsvPerFeature", variant_period.get_start_epoch_time(), variant_period.get_end_epoch_time());
 
     Forcing_Object_3 = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p_3);
 }
