@@ -76,7 +76,7 @@ std::vector<double> FeatureCollection::get_bounding_box() const {
 
 Feature FeatureCollection::get_feature(std::string id) const {
     if (feature_by_id.find(id) == feature_by_id.end()) {
-        return Feature();
+        return nullptr;
     }
 
     return feature_by_id.at(id);
