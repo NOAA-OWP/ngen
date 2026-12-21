@@ -68,5 +68,3 @@ HY_Features::HY_Features(network::Network network, std::shared_ptr<Formulation_M
       }
 
 }
-
-HY_Features::~HY_Features() = default;
