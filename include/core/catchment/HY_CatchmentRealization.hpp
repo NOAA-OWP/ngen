@@ -41,7 +41,11 @@ class HY_CatchmentRealization : public std::enable_shared_from_this<HY_Catchment
     HY_CatchmentRealization(std::string catchment_id,
                             std::shared_ptr<realization::Formulation> formulation);
 
+    HY_CatchmentRealization(std::string catchment_id);
+
     virtual ~HY_CatchmentRealization();
+
+    void bind_formulation(std::shared_ptr<realization::Formulation> formulation_in);
 
     /** The model producing this feature's values, or nullptr where the feature is not modeled. */
     const std::shared_ptr<realization::Formulation>& get_formulation() const {
