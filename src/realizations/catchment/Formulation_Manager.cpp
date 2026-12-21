@@ -121,8 +121,8 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
 
     if (possible_catchment_configs) {
         for (std::pair<std::string, boost::property_tree::ptree> catchment_config : *possible_catchment_configs) {
-          int catchment_index = fabric->find(catchment_config.first);
-          if( catchment_index == -1 )
+          auto catchment_feature = fabric->get_feature(catchment_config.first);
+          if( catchment_feature == nullptr )
           {
               #ifndef NGEN_QUIET
               std::cerr<<"WARNING Formulation_Manager::read: Cannot create formulation for catchment "
@@ -131,14 +131,15 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
               #endif
               continue;
           }
-          realization::config::Config catchment_formulation(catchment_config.second);
 
+          realization::config::Config catchment_formulation(catchment_config.second);
           if(!catchment_formulation.has_formulation()){
             throw std::runtime_error("ERROR: No formulations defined for "+catchment_config.first+".");
           }
+
           // Parse catchment-specific model_params
-          auto catchment_feature = fabric->get_feature(catchment_index);
           catchment_formulation.formulation.link_external(catchment_feature);
+
           auto formulation = this->construct_formulation_from_config(
                                                                      simulation_time_config,
                                                                      catchment_config.first,
