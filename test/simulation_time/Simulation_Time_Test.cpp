@@ -1,6 +1,8 @@
 #include "gtest/gtest.h"
 #include "Simulation_Time.hpp"
+#include <chrono>
 #include <memory>
+#include <stdexcept>
 #include <vector>
 #include <string>
 #include <unistd.h>
@@ -8,6 +10,10 @@
 #include <limits.h>
 #include <ctime>
 #include <time.h>
+
+using namespace std::chrono_literals;
+using std::chrono::sys_days;
+using std::chrono::system_clock;
 
 class SimulationTimeTest : public ::testing::Test {
 
@@ -71,6 +77,45 @@ TEST_F(SimulationTimeTest, TestSimulationTime)
 
     EXPECT_EQ(current_timestamp, compare_timestamp); 
 
+}
+
+/// Dates and times are read as UTC, whatever the system's timezone
+TEST_F(SimulationTimeTest, TestParseSimulationTime)
+{
+    EXPECT_EQ(0, parse_simulation_time("1970-01-01 00:00:00"));
+    EXPECT_EQ(system_clock::to_time_t(sys_days{2015y/12/14} + 21h + 5min + 9s), parse_simulation_time("2015-12-14 21:05:09"));
+    EXPECT_EQ(system_clock::to_time_t(sys_days{2016y/2/29}), parse_simulation_time("2016-02-29 0:00:00"));
+}
+
+/// Something that is not a date and time is refused, rather than read as an arbitrary time
+TEST_F(SimulationTimeTest, TestParseSimulationTimeRefusesMalformed)
+{
+    EXPECT_THROW(parse_simulation_time(""), std::invalid_argument);
+    EXPECT_THROW(parse_simulation_time("2015-12-14"), std::invalid_argument);
+    EXPECT_THROW(simulation_time_params("2015-12-14 21:00:00", "not a time", 3600), std::invalid_argument);
+}
+
+/// Time points describe the same period as the equivalent configuration
+TEST_F(SimulationTimeTest, TestConstructFromTimePoints)
+{
+    Simulation_Time from_time_points(sys_days{2015y/12/14} + 21h, sys_days{2015y/12/30} + 23h, 1h);
+
+    EXPECT_EQ(Simulation_Time_Object1->get_start_epoch_time(), from_time_points.get_start_epoch_time());
+    EXPECT_EQ(Simulation_Time_Object1->get_end_epoch_time(), from_time_points.get_end_epoch_time());
+    EXPECT_EQ(Simulation_Time_Object1->get_current_epoch_time(), from_time_points.get_current_epoch_time());
+    EXPECT_EQ(Simulation_Time_Object1->get_output_interval_seconds(), from_time_points.get_output_interval_seconds());
+    EXPECT_EQ(Simulation_Time_Object1->get_total_output_times(), from_time_points.get_total_output_times());
+}
+
+/// The simulation period's bounds stay put as the current time advances
+TEST_F(SimulationTimeTest, TestSimTimeStartAndEnd)
+{
+    simulation_time_params params("2015-12-14 21:00:00", "2015-12-30 23:00:00", 3600);
+
+    Simulation_Time_Object1->advance_timestep();
+
+    EXPECT_EQ(params.start_t, Simulation_Time_Object1->get_start_epoch_time());
+    EXPECT_EQ(params.end_t, Simulation_Time_Object1->get_end_epoch_time());
 }
 
 TEST_F(SimulationTimeTest, TestSimTimeNextIndex)

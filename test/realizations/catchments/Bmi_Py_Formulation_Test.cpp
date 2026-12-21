@@ -1,8 +1,9 @@
 #ifdef NGEN_BMI_PY_TESTS_ACTIVE
 
 #include "gtest/gtest.h"
-#include "gmock/gmock.h"
 #include <chrono>
+#include "Simulation_Time.hpp"
+#include "gmock/gmock.h"
 #include <ctime>
 #include <iomanip>
 #include <sstream>
@@ -23,6 +24,7 @@ using namespace pybind11::literals; // to bring in the `_a` literal for pybind11
 
 using namespace realization;
 using namespace utils::ngenPy;
+using namespace std::chrono_literals;
 
 typedef struct py_formulation_example_scenario {
     std::string catchment_id;
@@ -41,7 +43,11 @@ class Bmi_Py_Formulation_Test : public ::testing::Test {
 private:
     static std::shared_ptr<InterpreterUtil> interpreter;
 protected:
-    
+
+    /// The period covered by the forcing files
+    static inline const Simulation_Time forcing_period{
+        std::chrono::sys_days{2015y/12/1}, std::chrono::sys_days{2015y/12/30} + 23h, 1h};
+
     py::object Path;
 
     std::vector<py_formulation_example_scenario> examples;
@@ -77,17 +83,6 @@ protected:
 
     static double get_friend_var_value_as_double(Bmi_Py_Formulation& formulation, const std::string& var_name) {
         return models::bmi::GetValue<double>(*formulation.get_bmi_model(), var_name, 0);
-    }
-
-    static time_t parse_forcing_time(const std::string& date_time_str) {
-        std::tm tm{};
-        std::istringstream is(date_time_str);
-        is >> std::get_time(&tm, "%Y-%m-%d %H:%M:%S");
-
-        using namespace std::chrono;
-        const sys_days date = year{tm.tm_year + 1900} / (tm.tm_mon + 1) / tm.tm_mday;
-        const sys_seconds t = date + hours{tm.tm_hour} + minutes{tm.tm_min} + seconds{tm.tm_sec};
-        return t.time_since_epoch().count();
     }
 
     /**
@@ -193,8 +188,7 @@ void Bmi_Py_Formulation_Test::SetUp() {
         examples[i].bmi_init_config = "./test/data/bmi/test_bmi_python/test_bmi_python_config_"
                                       + std::to_string(i) + ".yml";
         forcing_file = forcing_data_dir + examples[i].catchment_id + "_2015-12-01 00_00_00_2015-12-30 23_00_00.csv";
-        examples[i].forcing_params = std::make_shared<forcing_params>(forcing_file, "legacy", "2015-12-01 00:00:00",
-                                                                      "2015-12-30 23:00:00");
+        examples[i].forcing_params = std::make_shared<forcing_params>(forcing_file, "legacy", forcing_period.get_start_epoch_time(), forcing_period.get_end_epoch_time());
         generate_realization_config((int)i);
 
         examples[i].formulation = std::make_shared<Bmi_Py_Formulation>(examples[i].catchment_id,
@@ -427,7 +421,7 @@ TEST_F(Bmi_Py_Formulation_Test, determine_model_time_offset_0_a) {
 
     time_t forcing_start = get_friend_forcing_start_time(*examples[ex_index].formulation);
 
-    ASSERT_EQ(forcing_start, parse_forcing_time("2015-12-01 00:00:00"));
+    ASSERT_EQ(forcing_start, forcing_period.get_start_epoch_time());
 }
 
 /**

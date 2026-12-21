@@ -28,7 +28,7 @@
 #define AORC_FIELD_NAME_WIND_V_10M_AG "VGRD_10maboveground"
 #define AORC_FIELD_NAME_SPEC_HUMID_2M_AG "SPFH_2maboveground"
 
-#include <ctime> // std::tm; POSIX strptime, timegm
+#include <ctime> // time_t
 #include <map>
 
 /**
@@ -37,28 +37,16 @@
 struct forcing_params
 {
   std::string path;
-  std::string start_time;
-  std::string end_time;
-  std::string date_format =  "%Y-%m-%d %H:%M:%S";
   std::string provider;
   time_t simulation_start_t;
   time_t simulation_end_t;
-  /*
-    Constructor for forcing_params
-  */
-  forcing_params(std::string path, std::string provider, std::string start_time, std::string end_time):
-    path(path), provider(provider), start_time(start_time), end_time(end_time)
-    {
-      /// \todo converting to UTC can be tricky, especially if thread safety is a concern
-      /* https://stackoverflow.com/questions/530519/stdmktime-and-timezone-info */
-      struct tm tm;
-      strptime(this->start_time.c_str(), this->date_format.c_str() , &tm);
-      //mktime returns time in local time based on system timezone
-      //FIXME use timegm (not standard)? or implement timegm (see above link)
-      this->simulation_start_t = timegm( &tm );
 
-      strptime(this->end_time.c_str(), this->date_format.c_str() , &tm);
-      this->simulation_end_t = timegm( &tm );
+  /*
+    Constructor for forcing_params, with times in seconds since the epoch
+  */
+  forcing_params(std::string path, std::string provider, time_t start_t, time_t end_t):
+    path(path), provider(provider), simulation_start_t(start_t), simulation_end_t(end_t)
+    {
     }
 };
 

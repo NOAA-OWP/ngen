@@ -25,7 +25,7 @@ Formulation_Manager::Formulation_Manager(boost::property_tree::ptree loaded_tree
 {
 }
 
-void Formulation_Manager::read(simulation_time_params &simulation_time_config,
+void Formulation_Manager::read(Simulation_Time const& sim_time,
                                geojson::GeoJSON fabric) {
     auto possible_global_config = tree.get_child_optional("global");
 
@@ -79,7 +79,7 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
             if (layer.has_formulation() && layer.get_domain() == "catchments") {
                 domain_formulations.emplace(
                     layer_desc.id,
-                    construct_formulation_from_config(simulation_time_config,
+                    construct_formulation_from_config(sim_time,
                     "layer-"+std::to_string(layer_desc.id),
                     layer.formulation
                     )
@@ -141,7 +141,7 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
           catchment_formulation.formulation.link_external(catchment_feature);
 
           auto formulation = this->construct_formulation_from_config(
-                                                                     simulation_time_config,
+                                                                     sim_time,
                                                                      catchment_config.first,
                                                                      catchment_formulation
                                                                      );
@@ -160,7 +160,7 @@ void Formulation_Manager::read(simulation_time_params &simulation_time_config,
         }
 
         std::shared_ptr<Formulation> missing_formulation =
-            this->construct_missing_formulation(location, simulation_time_config);
+            this->construct_missing_formulation(location, sim_time);
 
         std::lock_guard insertion(formulations_mutex);
         this->add_formulation(missing_formulation);
@@ -207,7 +207,7 @@ std::map<std::string, std::shared_ptr<Formulation>>::const_iterator Formulation_
 ngen::LayerDataStorage& Formulation_Manager::get_layer_metadata() { return layer_storage; }
 
 std::shared_ptr<Formulation> Formulation_Manager::construct_formulation_from_config(
-    simulation_time_params &simulation_time_config,
+    Simulation_Time const& sim_time,
     std::string identifier,
     realization::config::Config& catchment_formulation
 ) {
@@ -240,7 +240,7 @@ std::shared_ptr<Formulation> Formulation_Manager::construct_formulation_from_con
         throw std::runtime_error(message);
     }
 
-    forcing_params forcing_config = this->get_forcing_params(catchment_formulation.forcing.parameters, identifier, simulation_time_config);
+    forcing_params forcing_config = this->get_forcing_params(catchment_formulation.forcing.parameters, identifier, sim_time);
     std::shared_ptr<Formulation> constructed_formulation = construct_formulation(catchment_formulation.formulation.type, identifier, forcing_config);
     //, geometry);
 
@@ -256,10 +256,10 @@ std::shared_ptr<Formulation> Formulation_Manager::construct_formulation_from_con
     return constructed_formulation;
 }
 
-std::shared_ptr<Formulation> Formulation_Manager::construct_missing_formulation(geojson::Feature& feature, simulation_time_params &simulation_time_config){
+std::shared_ptr<Formulation> Formulation_Manager::construct_missing_formulation(geojson::Feature& feature, Simulation_Time const& sim_time){
     const std::string identifier = feature->get_id();
 
-    forcing_params forcing_config = this->get_forcing_params(global_config.forcing.parameters, identifier, simulation_time_config);
+    forcing_params forcing_config = this->get_forcing_params(global_config.forcing.parameters, identifier, sim_time);
     std::shared_ptr<Formulation> missing_formulation = construct_formulation(global_config.formulation.type, identifier, forcing_config);
     // Need to work with a copy, since it is altered in-place
     realization::config::Config global_copy = global_config;
@@ -457,7 +457,7 @@ namespace {
 forcing_params Formulation_Manager::get_forcing_params(
     const geojson::PropertyMap &forcing_prop_map,
     std::string identifier,
-    simulation_time_params &simulation_time_config
+    Simulation_Time const& sim_time
 ) {
     std::string path;
     if(forcing_prop_map.count("path") > 0){
@@ -477,8 +477,8 @@ forcing_params Formulation_Manager::get_forcing_params(
         return {
             path,
             provider,
-            simulation_time_config.start_time,
-            simulation_time_config.end_time
+            sim_time.get_start_epoch_time(),
+            sim_time.get_end_epoch_time()
         };
     }
 
@@ -539,8 +539,8 @@ forcing_params Formulation_Manager::get_forcing_params(
                 return {
                     path + entry->d_name,
                     provider,
-                    simulation_time_config.start_time,
-                    simulation_time_config.end_time
+                    sim_time.get_start_epoch_time(),
+                    sim_time.get_end_epoch_time()
                 };
             }
             invalid_matches++;

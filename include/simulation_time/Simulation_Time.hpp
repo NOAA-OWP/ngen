@@ -1,10 +1,26 @@
 #ifndef SIMULATION_TIME_H
 #define SIMULATION_TIME_H
 
+#include <chrono>
 #include <ctime>
 #include <time.h>
 #include <string>
 #include <stdexcept>
+
+/**
+ * @brief Convert a UTC date and time to seconds since the epoch
+ * @param date_time Date and time formatted as "%Y-%m-%d %H:%M:%S"
+ * @throws std::invalid_argument If @p date_time is not in that format
+ */
+inline time_t parse_simulation_time(const std::string& date_time)
+{
+    struct tm tm{};
+    if (strptime(date_time.c_str(), "%Y-%m-%d %H:%M:%S", &tm) == nullptr) {
+        throw std::invalid_argument("Cannot parse '" + date_time + "' as a date and time formatted as 'YYYY-MM-DD HH:MM:SS'");
+    }
+    // timegm interprets the time as UTC, where mktime would use the system's timezone
+    return timegm(&tm);
+}
 
 /**
  * @brief simulation_time_params providing configuration information for simulation time period.
@@ -13,7 +29,6 @@ struct simulation_time_params
 {
   std::string start_time;
   std::string end_time;
-  std::string date_format =  "%Y-%m-%d %H:%M:%S";
   time_t start_t;
   time_t end_t;
   int output_interval;
@@ -23,20 +38,13 @@ struct simulation_time_params
    * @param start_time
    * @param end_time
    * @param output_interval
+   * @throws std::invalid_argument If either time cannot be parsed by parse_simulation_time
   */
   simulation_time_params(std::string start_time, std::string end_time, int output_interval):
-    start_time(start_time), end_time(end_time), output_interval(output_interval)
+    start_time(start_time), end_time(end_time),
+    start_t(parse_simulation_time(start_time)), end_t(parse_simulation_time(end_time)),
+    output_interval(output_interval)
     {
-      /// \todo converting to UTC can be tricky, especially if thread safety is a concern
-      /* https://stackoverflow.com/questions/530519/stdmktime-and-timezone-info */
-      struct tm tm;
-      strptime(this->start_time.c_str(), this->date_format.c_str() , &tm);
-      //mktime returns time in local time based on system timezone
-      //FIXME use timegm (not standard)? or implement timegm (see above link)
-      this->start_t = timegm( &tm );
-
-      strptime(this->end_time.c_str(), this->date_format.c_str() , &tm);
-      this->end_t = timegm( &tm );
     }
 };
 
@@ -49,23 +57,33 @@ class Simulation_Time
     public:
     /**
      * @brief Constructor building a Simulation Time object
-     * @param start_date_time_epoch
-     * @param end_date_time_epoch
-     * @param current_date_time_epoch
-     * @param output_interval_seconds
+     * @param start Start of the simulation period, which is also the initial current time
+     * @param end End of the simulation period
+     * @param output_interval Time between outputs
      */
-    Simulation_Time(simulation_time_params simulation_time_config):start_date_time_epoch(simulation_time_config.start_t),
-                                           end_date_time_epoch(simulation_time_config.end_t),
-                                           current_date_time_epoch(simulation_time_config.start_t),
-                                           output_interval_seconds(simulation_time_config.output_interval)
+    Simulation_Time(std::chrono::sys_seconds start, std::chrono::sys_seconds end, std::chrono::seconds output_interval)
+        : output_interval_seconds(output_interval.count())
+        , start_date_time_epoch(std::chrono::system_clock::to_time_t(start))
+        , end_date_time_epoch(std::chrono::system_clock::to_time_t(end))
+        , current_date_time_epoch(start_date_time_epoch)
     {
-
         simulation_total_time_seconds = end_date_time_epoch - start_date_time_epoch;
 
         /**
          * @brief Calculate total output_timess. Adding 1 to account for the first time output_time.
          */
         total_output_times = simulation_total_time_seconds / output_interval_seconds + 1;
+    }
+
+    /**
+     * @brief Constructor building a Simulation Time object from its configuration
+     * @param simulation_time_config
+     */
+    Simulation_Time(simulation_time_params simulation_time_config)
+        : Simulation_Time(std::chrono::sys_seconds(std::chrono::seconds(simulation_time_config.start_t)),
+                          std::chrono::sys_seconds(std::chrono::seconds(simulation_time_config.end_t)),
+                          std::chrono::seconds(simulation_time_config.output_interval))
+    {
     }
 
     Simulation_Time(const Simulation_Time& t, int interval) : Simulation_Time(t)
@@ -90,6 +108,24 @@ class Simulation_Time
     int get_output_interval_seconds() const
     {
         return output_interval_seconds;
+    }
+
+    /**
+     * @brief Accessor to the start of the simulation period
+     * @return start_date_time_epoch
+     */
+    time_t get_start_epoch_time() const
+    {
+        return start_date_time_epoch;
+    }
+
+    /**
+     * @brief Accessor to the end of the simulation period
+     * @return end_date_time_epoch
+     */
+    time_t get_end_epoch_time() const
+    {
+        return end_date_time_epoch;
     }
 
     /**

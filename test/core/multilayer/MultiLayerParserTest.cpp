@@ -79,10 +79,10 @@ TEST_F(MultiLayerParserTest, TestRead0)
         throw std::runtime_error("ERROR: No simulation time period defined.");
     }
 
-    auto simulation_time_config = realization::config::Time(*possible_simulation_time).make_params();
+    Simulation_Time sim_time(realization::config::Time(*possible_simulation_time).make_params());
 
     manager = std::make_shared<realization::Formulation_Manager>(realization_config);
-    manager->read(simulation_time_config, catchment_collection);
+    manager->read(sim_time, catchment_collection);
 
     ASSERT_TRUE(true);
 }
