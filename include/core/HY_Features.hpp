@@ -200,12 +200,6 @@ namespace hy_features {
           std::cout<<"Catchment topology is dendritic."<<std::endl;
         }
 
-        /**
-         * @brief Destroy the hy features object
-         * 
-         */
-        virtual ~HY_Features();
-
       private:
 
         /**
