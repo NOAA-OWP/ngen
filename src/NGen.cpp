@@ -352,9 +352,11 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     init_unit_system();
 
-    geojson::GeoJSON nexus_collection;
+    hy_features::HY_Features features;
     geojson::GeoJSON catchment_collection;
     {
+        geojson::GeoJSON nexus_collection;
+
         //Read the collection of nexus
         std::cout << "Building Nexus collection" << std::endl;
 
@@ -401,20 +403,20 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         std::cout<<"Building Feature Index" <<std::endl;
         std::string link_key = "toid";
         nexus_collection->link_features_from_property(nullptr, &link_key);
+
+	features = hy_features::HY_Features(std::move(nexus_collection));
+
+	//validate dendritic connections
+	features.validate_dendritic();
     }
 
     std::cout<<"Initializing formulations" << std::endl;
 
     std::shared_ptr<realization::Formulation_Manager> manager =
         std::make_shared<realization::Formulation_Manager>(realization_config);
-    manager->read(simulation_time_config, catchment_collection);
+    manager->read(simulation_time_config, std::move(catchment_collection));
 
-    hy_features::HY_Features features = hy_features::HY_Features(nexus_collection, manager);
-    nexus_collection.reset();
-    catchment_collection.reset();
-
-    //validate dendritic connections
-    features.validate_dendritic();
+    features.bind_formulations(manager);
 
     /**
      * Read the output configuration from the configuration file: its "output" block, or else the
