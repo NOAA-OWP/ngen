@@ -144,7 +144,7 @@ TEST_F(Bmi_Py_Serialization_Test, save_writes_record) {
     auto protocols =
         NgenBmiProtocols(std::static_pointer_cast<models::bmi::Bmi_Adapter>(model), properties);
 
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", "py-cat-1"));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", "py-cat-1"));
     EXPECT_TRUE(result.has_value());
 
     // Byte-exact validation: rather than checking a weakly-true
@@ -200,7 +200,7 @@ TEST_F(Bmi_Py_Serialization_Test, save_restore_roundtrip) {
     const double t_ref = model->GetCurrentTime();
 
     // Save at step 1.
-    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, 3, "3600", "py-cat-1"));
+    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", "py-cat-1"));
     ASSERT_TRUE(save_r.has_value());
     ASSERT_TRUE(file_exists(path));
 
@@ -233,7 +233,7 @@ TEST_F(Bmi_Py_Serialization_Test, save_restore_roundtrip) {
 
     // Restore.
     auto restore_r =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "restore", "py-cat-1"));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "restore", "py-cat-1"));
     ASSERT_TRUE(restore_r.has_value());
 
     // Verify every serialized field round-tripped. Because the inputs

@@ -373,7 +373,7 @@ namespace realization {
             // Saved states are keyed by the module's full identity. Mass balance only needs an ID for its messages.
             const bool balance = protocol == models::bmi::protocols::Protocol::MASS_BALANCE;
             const std::string context_id = balance ? id : compound_id();
-            (void) bmi_protocols.run(protocol, {time_step, /*total_steps*/ 0, timestamp, context_id});
+            (void) bmi_protocols.run(protocol, {time_step, timestamp, context_id});
         }
 
     protected:

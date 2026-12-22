@@ -162,7 +162,7 @@ TEST_F(Bmi_Fortran_Serialization_Test, save_writes_record) {
     auto properties = SerializationMock(path).as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
 
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", "fortran-cat-1"));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", "fortran-cat-1"));
     EXPECT_TRUE(result.has_value());
 
     auto records = read_all_records(path);
@@ -202,7 +202,7 @@ TEST_F(Bmi_Fortran_Serialization_Test, save_restore_roundtrip) {
 
     // Save at step 1.
     auto save_r =
-        protocols.run(Protocol::SERIALIZATION, make_context(1, 3, "3600", "fortran-cat-1"));
+        protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", "fortran-cat-1"));
     ASSERT_TRUE(save_r.has_value());
     ASSERT_TRUE(file_exists(path));
 
@@ -238,7 +238,7 @@ TEST_F(Bmi_Fortran_Serialization_Test, save_restore_roundtrip) {
 
     // Restore.
     auto restore_r =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "restore", "fortran-cat-1"));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "restore", "fortran-cat-1"));
     ASSERT_TRUE(restore_r.has_value());
 
     // Verify every serialized field round-tripped. Because the inputs

@@ -163,7 +163,7 @@ TEST_F(Bmi_Serialization_Test, bad_model) {
     EXPECT_THAT(output, MatchesRegex(".*Disabling serialization protocol.\n.*"));
 
     testing::internal::CaptureStderr();
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, time, model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, time, model_name));
     EXPECT_FALSE(result.has_value());
     EXPECT_EQ(result.error().error_code(), models::bmi::protocols::Error::UNITIALIZED_MODEL);
     // Always drain the capture — leaving it active leaks stderr redirection
@@ -174,7 +174,7 @@ TEST_F(Bmi_Serialization_Test, bad_model) {
 TEST_F(Bmi_Serialization_Test, default_construct) {
     auto protocols = NgenBmiProtocols();
     testing::internal::CaptureStderr();
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, time, model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, time, model_name));
     EXPECT_FALSE(result.has_value());
     EXPECT_EQ(result.error().error_code(), models::bmi::protocols::Error::UNITIALIZED_MODEL);
     (void)testing::internal::GetCapturedStderr();
@@ -184,7 +184,7 @@ TEST_F(Bmi_Serialization_Test, unconfigured) {
     auto properties = noneConfig;
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result    = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, time, model_name));
+    auto result    = protocols.run(Protocol::SERIALIZATION, make_context(0, time, model_name));
     EXPECT_TRUE(result.has_value());
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
     EXPECT_FALSE(file_exists(path));
@@ -195,7 +195,7 @@ TEST_F(Bmi_Serialization_Test, disabled) {
                           .as_json_property();
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result    = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, time, model_name));
+    auto result    = protocols.run(Protocol::SERIALIZATION, make_context(0, time, model_name));
     EXPECT_TRUE(result.has_value());
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
     EXPECT_FALSE(file_exists(path));
@@ -213,7 +213,7 @@ TEST_F(Bmi_Serialization_Test, missing_path) {
         testing::HasSubstr("Warning(Protocol)::serialization: 'path' not specified")
     );
 
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, time, model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, time, model_name));
     EXPECT_TRUE(result.has_value());
 }
 
@@ -225,7 +225,7 @@ TEST_F(Bmi_Serialization_Test, save_sub_block_path_overrides_top_level) {
 
     auto properties = SerializationMock(top_path).with_save_path(sub_path).as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name));
     ASSERT_TRUE(result.has_value());
 
     // The record must land in the sub-block path, not the top-level path.
@@ -247,7 +247,7 @@ TEST_F(Bmi_Serialization_Test, save_sub_block_path_only) {
     // No "'path' not specified" warning must fire — sub-block path satisfies it.
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name));
     ASSERT_TRUE(result.has_value());
     EXPECT_TRUE(file_exists(path));
     auto records = read_all_records(path);
@@ -270,10 +270,10 @@ TEST_F(Bmi_Serialization_Test, check_writes_record) {
     // cleanly via parse_formatted_time; the unparseable-input path
     // (sentinel + PROTOCOL_WARNING) is exercised by
     // `unparseable_timestamp_warns_and_uses_sentinel` below.
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name));
     EXPECT_TRUE(result.has_value());
     model->Update();
-    result = protocols.run(Protocol::SERIALIZATION, make_context(1, 2, "3600", model_name));
+    result = protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", model_name));
     EXPECT_TRUE(result.has_value());
 
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
@@ -304,7 +304,7 @@ TEST_F(Bmi_Serialization_Test, unparseable_timestamp_warns_and_uses_sentinel) {
     testing::internal::CaptureStderr();
     auto result = protocols.run(
         Protocol::SERIALIZATION,
-        make_context(0, 2, /*timestamp=*/"definitely-not-an-epoch", model_name)
+        make_context(0, /*timestamp=*/"definitely-not-an-epoch", model_name)
     );
     const std::string captured = testing::internal::GetCapturedStderr();
 
@@ -333,10 +333,10 @@ TEST_F(Bmi_Serialization_Test, multiple_entities_share_one_file) {
     auto protocols  = NgenBmiProtocols(model, properties);
 
     // Fire three times with different ids; each record must be tagged by Context::id.
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", "cat-A"));
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", "cat-B"));
+    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, "0", "cat-A"));
+    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, "0", "cat-B"));
     model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, 2, "3600", "cat-A"));
+    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", "cat-A"));
 
     auto records = read_all_records(path);
     ASSERT_EQ(records.size(), 3u);
@@ -383,9 +383,9 @@ TEST_F(Bmi_Serialization_Test, run_ignores_frequency) {
     auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ 2).as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
 
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 3, "0", model_name));
+    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name));
     model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, 3, "3600", model_name));
+    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", model_name));
 
     auto records = read_all_records(path);
     ASSERT_EQ(records.size(), 2u);
@@ -402,7 +402,7 @@ TEST_F(Bmi_Serialization_Test, write_error_warns) {
     auto properties          = SerializationMock(bad_dir_path, /*fatal*/ false).as_json_property();
     auto protocols           = NgenBmiProtocols(model, properties);
 
-    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
+    auto result = protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name));
     ASSERT_FALSE(result.has_value());
     EXPECT_THAT(
         result.error().to_string(),
@@ -416,7 +416,7 @@ TEST_F(Bmi_Serialization_Test, write_error_throws) {
     auto protocols           = NgenBmiProtocols(model, properties);
 
     ASSERT_THROW(
-        (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name)),
+        (void)protocols.run(Protocol::SERIALIZATION, make_context(0, "0", model_name)),
         ProtocolError
     );
 }

@@ -122,7 +122,6 @@ constexpr const char* const ID_SEPARATORS_KEY = "id_separators";
 
 struct Context {
     const int current_time_step;
-    const int total_steps;
     const std::string& timestamp;
     const std::string& id;
 };

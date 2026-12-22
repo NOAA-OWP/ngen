@@ -685,8 +685,8 @@ this behavior: each submodule's `inner_create_formulation` is called
 from `init_nested_module`, and by that point `compound_id()` already
 returns the injected three-part key.
 
-`ctx.current_time_step`, `ctx.total_steps`, and `ctx.timestamp` are
-not used for record matching — the record to restore is selected by
+`ctx.current_time_step` and `ctx.timestamp` are not used for record
+matching — the record to restore is selected by
 `serialization.restore.step` or `serialization.restore.timestamp`
 from config. The placeholder values here exist only for error-message
 context should restore fail.
