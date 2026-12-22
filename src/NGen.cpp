@@ -445,7 +445,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     // T-ROUTE data storage
     std::unordered_map<std::string, int> nexus_indexes;
-    std::unordered_map<std::string, int> catchment_indexes;
 #if NGEN_WITH_ROUTING
     int nexus_index = 0;
     for (std::string const& feature_id : features.nexuses()) {
@@ -453,13 +452,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         ++nexus_index;
     }
 #endif // NGEN_WITH_ROUTING
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    int catchment_index = 0;
-    for (std::string const& feature_id : features.catchments()) {
-        catchment_indexes[feature_id] = catchment_index;
-        ++catchment_index;
-    }
-#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
     /**
      * Read the output configuration from the configuration file: its "output" block, or else the
@@ -634,7 +626,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     auto simulation = std::make_unique<NgenSimulation>(*sim_time,
                                                        layers,
-                                                       std::move(catchment_indexes),
                                                        std::move(nexus_indexes),
                                                        mpi_rank,
                                                        mpi_num_procs);

@@ -45,9 +45,7 @@ ngen::Layer::Layer(
 // are complete.
 ngen::Layer::~Layer() = default;
 
-void ngen::Layer::update_models(std::span<double> catchment_outflows,
-                                std::unordered_map<std::string, int> const & catchment_indexes,
-                                std::span<double> nexus_downstream_flows,
+void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
                                 std::unordered_map<std::string, int> const& nexus_indexes,
                                 int current_step)
 {
@@ -89,19 +87,6 @@ void ngen::Layer::update_models(std::span<double> catchment_outflows,
                 +" at feature id "+id;
             throw std::runtime_error(msg);
         }
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        int results_index = catchment_indexes.at(id);
-        // XXX: This is currently accumulating in meters of depth, which may not be desirable
-        std::optional<double> depth = response.in(HY_CatchmentRealization::Quantity::depth);
-        if (!depth) {
-            throw std::runtime_error(
-                "Catchment '" + id + "' is realized as " +
-                boost::typeindex::type_id_runtime(*realization).pretty_name() +
-                ", which does not express its value as a depth.");
-        }
-        std::atomic_ref(catchment_outflows[results_index]) += *depth;
-
-#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
         if (catchment_output_mgr) {
             catchment_output_mgr->receive_data_entry(
                 id, current_time_marker,

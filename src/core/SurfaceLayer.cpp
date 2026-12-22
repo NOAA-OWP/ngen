@@ -2,9 +2,7 @@
 
 #include "HY_Features.hpp"
 
-void ngen::SurfaceLayer::update_models(std::span<double> catchment_outflows,
-                                       std::unordered_map<std::string, int> const& catchment_indexes,
-                                       std::span<double> nexus_downstream_flows,
+void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
                                        std::unordered_map<std::string, int> const& nexus_indexes,
                                        int current_step)
 {
@@ -16,7 +14,7 @@ void ngen::SurfaceLayer::update_models(std::span<double> catchment_outflows,
 
     utils::time_marker current_time_marker(current_time_index, current_date_time_epoch, current_timestamp);
 
-    Layer::update_models(catchment_outflows, catchment_indexes, nexus_downstream_flows, nexus_indexes, current_step);
+    Layer::update_models(nexus_downstream_flows, nexus_indexes, current_step);
 
     // On the first time step, check all the nexuses and warn user about ones have no contributing catchments
     if (current_time_index == 0) {

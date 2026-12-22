@@ -13,7 +13,6 @@
 NgenSimulation::NgenSimulation(
     Simulation_Time const& sim_time,
     std::vector<std::shared_ptr<ngen::Layer>> layers,
-    std::unordered_map<std::string, int> catchment_indexes,
     std::unordered_map<std::string, int> nexus_indexes,
     int mpi_rank,
     int mpi_num_procs
@@ -21,13 +20,11 @@ NgenSimulation::NgenSimulation(
     : simulation_step_(0)
     , sim_time_(std::make_shared<Simulation_Time>(sim_time))
     , layers_(std::move(layers))
-    , catchment_indexes_(std::move(catchment_indexes))
     , nexus_indexes_(std::move(nexus_indexes))
     , mpi_rank_(mpi_rank)
     , mpi_num_procs_(mpi_num_procs)
 {
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    catchment_outflows_.reserve(catchment_indexes_.size() * get_num_output_times());
     nexus_downstream_flows_.reserve(nexus_indexes_.size() * get_num_output_times());
 #endif
 }
@@ -42,7 +39,6 @@ void NgenSimulation::run_catchments()
     for (; simulation_step_ < num_times; simulation_step_++) {
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
         // Make room for this output step's results
-        catchment_outflows_.resize(catchment_outflows_.size() + catchment_indexes_.size(), 0.0);
         nexus_downstream_flows_.resize(nexus_downstream_flows_.size() + nexus_indexes_.size(), 0.0);
 #endif
 
@@ -85,17 +81,12 @@ void NgenSimulation::advance_models_one_output_step()
                 }
 
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-                std::span<double> catchment_span(catchment_outflows_.data() + (simulation_step_ * catchment_indexes_.size()),
-                                                   catchment_indexes_.size());
                 std::span<double> nexus_span(nexus_downstream_flows_.data() + (simulation_step_ * nexus_indexes_.size()),
                                                nexus_indexes_.size());
 #else
-                std::span<double> catchment_span;
                 std::span<double> nexus_span;
 #endif
                layer->update_models(
-                                     catchment_span,
-                                     catchment_indexes_,
                                      nexus_span,
                                      nexus_indexes_,
                                      simulation_step_
@@ -272,10 +263,8 @@ void NgenSimulation::serialize(Archive& ar) {
 
     // Layers will be reconstructed, but their internal time keeping needs to be serialized
 
-    // Nexus and catchment indexes could be re-generated, but only if
-    // the set of catchments remains consistent
-    ar & catchment_indexes_;
-    ar & catchment_outflows_;
+    // Nexus indexes could be re-generated, but only if the set of
+    // catchments remains consistent
     ar & nexus_indexes_;
     ar & nexus_downstream_flows_;
 }
