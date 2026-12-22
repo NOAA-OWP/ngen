@@ -389,7 +389,7 @@ std::shared_ptr<utils::CatchmentStepWriter> make_catchment_netcdf_writer(
     const std::string file_name = config.root + netcdf_config.file_name_for_layer(layer.get_id());
     std::vector<utils::CatchmentNetcdfOutputWriter::Variable> variables;
     for (const auto& variable : netcdf_config.variables) {
-        variables.push_back({variable.name, variable.units});
+        variables.push_back({variable.name, variable.units, variable.array_element});
     }
 
     const Simulation_Time& time = layer.get_simulation_time();

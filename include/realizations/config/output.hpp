@@ -84,11 +84,13 @@ namespace realization {
         static constexpr const char* DIMENSIONLESS_UNITS = "1";
         //! The value written for a catchment whose formulation lacks @ref source. Empty means that is an error.
         std::optional<double> placeholder_if_missing;
+        //! Which element of @ref source to write, counting from 0, when it is an array.
+        int array_element = 0;
 
         CatchmentOutputVariable(std::string name, std::string source, std::string units,
-                                std::optional<double> placeholder_if_missing = std::nullopt)
+                                std::optional<double> placeholder_if_missing = std::nullopt, int array_element = 0)
             : name(std::move(name)), source(std::move(source)), units(std::move(units)),
-              placeholder_if_missing(placeholder_if_missing) {}
+              placeholder_if_missing(placeholder_if_missing), array_element(array_element) {}
 
         //! The configuration tree this variable is parsed from, omitting what defaults would supply.
         boost::property_tree::ptree to_tree() const {
@@ -96,6 +98,9 @@ namespace realization {
             tree.put("name", name);
             if (source != name) {
                 tree.put("source", source);
+            }
+            if (array_element != 0) {
+                tree.put("array_element", array_element);
             }
             tree.put("units", units);
             if (placeholder_if_missing) {
@@ -124,6 +129,15 @@ namespace realization {
             if (UnitsHelper::states_no_units(units)) {
                 throw std::runtime_error("Output variable '" + name + "' has units '" + units + "'; write \""
                                          + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
+            }
+            // Not tree.get<int>("array_element", 0), which takes the default if the value isn't an integer
+            if (auto element = tree.get_child_optional("array_element")) {
+                auto index = element->get_value_optional<int>();
+                if (!index || *index < 0) {
+                    throw std::runtime_error("Invalid array_element '" + element->data() + "' for output variable '"
+                                             + name + "'; expected an integer, counting from 0.");
+                }
+                array_element = *index;
             }
             const std::string if_missing = tree.get<std::string>("if_missing", "error");
             if (if_missing != "error") {

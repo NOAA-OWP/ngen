@@ -20,7 +20,7 @@ namespace {
 
 /**
  * Values encoding what was asked for: 1000 per catchment number, plus minutes since the start, plus 0.5 for
- * variable "b". Records the units of the last request per variable.
+ * variable "b", plus 100000 per array element. Records the units of the last request per variable.
  */
 class Encoding_Provider : public data_access::GenericDataProvider {
   public:
@@ -33,7 +33,7 @@ class Encoding_Provider : public data_access::GenericDataProvider {
         last_units[s.get_variable_name()] = s.get_output_units();
         last_duration = s.get_duration_secs();
         double cat = std::stod(s.get_id().substr(s.get_id().find('-') + 1));
-        return cat * 1000 + (s.get_init_time() - start) / 60 + (s.get_variable_name() == "b" ? 0.5 : 0.0);
+        return s.get_array_element() * 100000 + cat * 1000 + (s.get_init_time() - start) / 60 + (s.get_variable_name() == "b" ? 0.5 : 0.0);
     }
 
     std::vector<double> get_values(const CatchmentAggrDataSelector& s, data_access::ReSampleMethod m) override {
@@ -135,6 +135,16 @@ TEST_F(CatchmentNetcdfOutputWriter_Test, LaysOutTimesIdsAndVariablesOnCreation) 
         EXPECT_TRUE(std::isnan(v));
     }
     EXPECT_EQ(provider->requests, 0);
+}
+
+TEST_F(CatchmentNetcdfOutputWriter_Test, RequestsTheArrayElementOfEachVariable) {
+    std::string file = path("elements.nc");
+    Writer writer(file, {{"a", "m"}, {"b", "", 2}}, {start, 3600, 1}, provider, {"cat-1", "cat-2"});
+    writer.update(0, start);
+
+    NetCDF_File nc(file);
+    EXPECT_EQ(nc.values("a", 2, 1), (std::vector<double>{1000, 2000}));
+    EXPECT_EQ(nc.values("b", 2, 1), (std::vector<double>{201000.5, 202000.5}));
 }
 
 TEST_F(CatchmentNetcdfOutputWriter_Test, UpdateWritesEachVariableForEachCatchmentAtTheStep) {

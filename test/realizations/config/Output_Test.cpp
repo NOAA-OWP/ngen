@@ -158,7 +158,8 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
                 "variables": [
                     { "name": "Q_OUT", "units": "m3 s-1" },
                     { "name": "storage", "source": "SOIL_STORAGE", "units": "1", "if_missing": -9999.0 },
-                    { "name": "strict", "units": "m", "if_missing": "error" }
+                    { "name": "strict", "units": "m", "if_missing": "error" },
+                    { "name": "layer_3", "source": "SMC", "units": "1", "array_element": 2 }
                 ]
             }
         }
@@ -169,7 +170,7 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
     const auto& nc = *out.catchment_netcdf;
     EXPECT_TRUE(nc.names_layer());
     EXPECT_EQ(nc.file_name_for_layer(0), "cats_0.nc");
-    ASSERT_EQ(nc.variables.size(), 3u);
+    ASSERT_EQ(nc.variables.size(), 4u);
     EXPECT_EQ(nc.variables[0].name, "Q_OUT");
     EXPECT_EQ(nc.variables[0].source, "Q_OUT");
     EXPECT_EQ(nc.variables[0].units, "m3 s-1");
@@ -178,6 +179,9 @@ TEST(Output_Config_Test, ParsesCatchmentNetcdf)
     EXPECT_EQ(nc.variables[1].units, "1");
     EXPECT_EQ(nc.variables[1].placeholder_if_missing, -9999.0);
     EXPECT_FALSE(nc.variables[2].placeholder_if_missing.has_value());
+    EXPECT_EQ(nc.variables[2].array_element, 0);
+    EXPECT_EQ(nc.variables[3].source, "SMC");
+    EXPECT_EQ(nc.variables[3].array_element, 2);
 }
 
 TEST(Output_Config_Test, CatchmentNetcdfDefaultsAndAbsence)
@@ -208,6 +212,11 @@ TEST(Output_Config_Test, InvalidCatchmentNetcdfThrows)
         R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"none"}]}}})",
         R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"-"}]}}})",
         R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"dimensionless"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","array_element":-1}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","array_element":1.5}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","array_element":"last"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","array_element":""}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","array_element":[0, 1]}]}}})",
     };
     for (const auto& json : invalid) {
         EXPECT_THROW(Output::from_realization(parse(json)), std::runtime_error) << json;
@@ -223,6 +232,7 @@ TEST(Output_Config_Test, CatchmentNetcdfRoundTrips)
         CatchmentOutputVariable("Q_OUT", "Q_OUT", "m"),
         CatchmentOutputVariable("storage", "SOIL_STORAGE", "1", -9999.0),
         CatchmentOutputVariable("partial", "partial", "m s-1", std::nan("")),
+        CatchmentOutputVariable("layer_3", "SMC", "1", std::nullopt, 2),
     });
     boost::property_tree::ptree output;
     output.put_child("catchment", original.to_tree());
@@ -238,16 +248,18 @@ TEST(Output_Config_Test, CatchmentNetcdfRoundTrips)
     EXPECT_EQ(out.catchment.format, OutputFormat::netcdf);
     const auto& parsed = *out.catchment_netcdf;
     EXPECT_EQ(parsed.file_name, original.file_name);
-    ASSERT_EQ(parsed.variables.size(), 3u);
-    for (size_t i = 0; i < 3; ++i) {
+    ASSERT_EQ(parsed.variables.size(), 4u);
+    for (size_t i = 0; i < 4; ++i) {
         EXPECT_EQ(parsed.variables[i].name, original.variables[i].name);
         EXPECT_EQ(parsed.variables[i].source, original.variables[i].source);
         EXPECT_EQ(parsed.variables[i].units, original.variables[i].units);
+        EXPECT_EQ(parsed.variables[i].array_element, original.variables[i].array_element);
     }
     EXPECT_FALSE(parsed.variables[0].placeholder_if_missing.has_value());
     EXPECT_EQ(parsed.variables[1].placeholder_if_missing, -9999.0);
     ASSERT_TRUE(parsed.variables[2].placeholder_if_missing.has_value());
     EXPECT_TRUE(std::isnan(*parsed.variables[2].placeholder_if_missing));
-    // The default source is left out
+    // The default source and array element are left out
     EXPECT_FALSE(original.variables[0].to_tree().get_optional<std::string>("source").has_value());
+    EXPECT_FALSE(original.variables[0].to_tree().get_optional<int>("array_element").has_value());
 }
