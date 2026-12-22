@@ -20,8 +20,8 @@ namespace {
             cats.push_back(features.catchment_at(id));
         }
         std::ranges::sort(cats, {},
-                          [](auto const& cat)
-                          { return cat->get_realized_catchment()->get_outflow_nexuses().at(0); } );
+                          [](auto const& cat) -> auto const&
+                          { return cat->get_realized_catchment()->get_outflow_nexuses(); } );
         return cats;
     }
 }
