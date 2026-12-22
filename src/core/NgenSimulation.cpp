@@ -10,6 +10,8 @@
 
 #include "parallel_utils.h"
 
+#include <algorithm>
+
 NgenSimulation::NgenSimulation(
     Simulation_Time const& sim_time,
     std::vector<std::shared_ptr<ngen::Layer>> layers,
@@ -52,56 +54,28 @@ void NgenSimulation::run_catchments()
 
 void NgenSimulation::advance_models_one_output_step()
 {
-    // The Inner loop will advance all layers unless doing so will break one of two constraints
-    // 1) A layer may not proceed ahead of the master simulation object's current time
-    // 2) A layer may not proceed ahead of any layer that is computed before it
-    // The do while loop ensures that all layers are tested at least once while allowing
-    // layers with small time steps to be updated more than once
-    // If a layer with a large time step is after a layer with a small time step the
-    // layer with the large time step will wait for multiple timesteps from the preceeding
-    // layer.
+    // Keep running whichever layer is furthest behind, until each one's next step is beyond this
+    // output step. Layers at the same time run in order, so that none gets ahead of those before it.
+    const time_t output_time = sim_time_->get_current_epoch_time();
 
-    // this is the time that layers are trying to reach (or get as close as possible)
-    auto next_time = sim_time_->next_timestep_epoch_time();
+    while (!layers_.empty()) {
+        auto const& layer = *std::ranges::min_element(layers_, {}, &ngen::Layer::next_timestep_epoch_time);
+        if (layer->next_timestep_epoch_time() > output_time) {
+            break;
+        }
 
-    // this is the time that the layer above the current layer is at
-    auto prev_layer_time = next_time;
-
-    // this is the time that the least advanced layer is at
-    auto layer_min_next_time = next_time;
-    do {
-        for (auto& layer : layers_) {
-            auto layer_next_time = layer->next_timestep_epoch_time();
-
-            // only advance if you would not pass the master next time and the previous layer
-            // next time
-            if (layer_next_time <= next_time && layer_next_time <= prev_layer_time) {
-                if (simulation_step_ % 100 == 0) {
-                    std::cout << "Updating layer: '" + layer->get_name() + "' at output step " + std::to_string(simulation_step_) << std::endl;
-                }
+        if (simulation_step_ % 100 == 0) {
+            std::cout << "Updating layer: '" + layer->get_name() + "' at output step " + std::to_string(simulation_step_) << std::endl;
+        }
 
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-                std::span<double> nexus_span(nexus_downstream_flows_.data() + (simulation_step_ * nexus_indexes_.size()),
-                                               nexus_indexes_.size());
+        std::span<double> nexus_span(nexus_downstream_flows_.data() + (simulation_step_ * nexus_indexes_.size()),
+                                     nexus_indexes_.size());
 #else
-                std::span<double> nexus_span;
+        std::span<double> nexus_span;
 #endif
-               layer->update_models(
-                                     nexus_span,
-                                     nexus_indexes_,
-                                     simulation_step_
-                                     ); // assume update_models() calls time->advance_timestep()
-                prev_layer_time = layer_next_time;
-            } else {
-                layer_min_next_time = prev_layer_time = layer->current_timestep_epoch_time();
-            }
-
-            if (layer_min_next_time > layer_next_time) {
-                layer_min_next_time = layer_next_time;
-            }
-        } // done layers
-    } while (layer_min_next_time < next_time); // rerun the loop until the last layer would pass the master next time
-
+        layer->update_models(nexus_span, nexus_indexes_, simulation_step_);
+    }
 }
 
 int NgenSimulation::get_nexus_index(std::string const& nexus_id) const
