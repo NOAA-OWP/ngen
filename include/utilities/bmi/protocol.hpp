@@ -65,7 +65,8 @@ class ProtocolError : public std::exception {
 
     ProtocolError(Error err, const std::string& message = "")
         : err(std::move(err))
-        , message(std::move(message)) {
+        , message(std::move(message))
+        , description(to_string()) {
     }
 
     ProtocolError(const ProtocolError& other)                = default;
@@ -100,13 +101,14 @@ class ProtocolError : public std::exception {
     }
 
     const char* what() const noexcept override {
-        message = to_string();
-        return message.c_str();
+        return description.c_str();
     }
 
   private:
     Error err;
-    mutable std::string message;
+    std::string message;
+    // The message with the kind of error, kept for what()
+    std::string description;
 };
 
 /** Optional property naming the characters that bound a segment of the ids
