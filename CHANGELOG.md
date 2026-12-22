@@ -22,6 +22,8 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - Hydrofabric data files are recognized by their contents rather than their file names. A GeoPackage is identified by the SQLite header it begins with, so it is read as one whatever it is called, and anything else is read as GeoJSON. The previous test required a name ending in a lowercase `gpkg`, which missed `.GPKG`, matched unrelated names ending in those letters, and — because loading a subdivided hydrofabric under MPI appends a rank suffix to both data paths — missed every GeoPackage in that mode.
 - The `INFO: hydrofabric detected: ...` line now reports for either format and fires exactly once per run. GeoJSON hydrofabrics previously reported nothing, and a single-file GeoPackage hydrofabric reported twice, once per file opened.
 - Python 3.12 is the minimum Python version for builds with Python enabled (`NGEN_WITH_PYTHON`), up from 3.6.8, matching what CI tests. Configuring with an older Python now fails.
+- Progress is reported at every 100th time step of each layer, along with the time being simulated. This replaces separate messages at every 100th output interval and every 1000th time step.
+- A layer's output for a time step is written once all of its catchments have run it, rather than as each one does, so a simulation that fails partway through a time step leaves no output from it.
 
 ### Changed
 
@@ -46,6 +48,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - Domain layers now have their mass balance checked and their states saved, as configured. Previously only catchments did, so a simulation with a domain layer couldn't be restored from its saved states.
 - NetCDF nexus output now works with an output interval other than the surface layer's time step. Previously, a longer one made the simulation fail partway through, and a shorter one left the end of the file unfilled.
 - Under MPI, a process with no nexuses in its partition no longer reads all of them, and writes to the other processes' nexus output files.
+- With `NGEN_WITH_ROUTING_TROUTE_BMI`, t-route is now given the nexus flows from each of the surface layer's time steps. They were previously added up over each output interval, so when that was longer than the time step, t-route was given several times the actual flows.
 
 - Hydrofabric schema detection now reads each layer's columns from the file that holds it. A v4.0 hydrofabric split across a catchment file and a nexus file was previously detected as v4.0beta1, because `divides.flowpath_toid` -- the column that separates the two -- is absent from the nexus file; its divides were then joined through a `flowpaths` table that need not be there, leaving them with no downstream reference.
 

@@ -16,14 +16,14 @@ namespace {
     {
     public:
         RecordingLayer(std::string const& name, Simulation_Time const& time, hy_features::HY_Features& features, Runs& runs)
-            : Layer({name, "s", 0, double(time.get_output_interval_seconds())}, time, features, nullptr)
+            : Layer({name, "s", 0, double(time.get_output_interval_seconds())}, time, features)
             , runs_(runs)
         {}
 
-        void update_models(std::span<double>, std::unordered_map<std::string, int> const&, int) override
+    protected:
+        void update_models(ngen::Step const& step) override
         {
-            runs_.push_back(get_name() + " " + simulation_time.get_current_step().timestamp.substr(11, 5));
-            simulation_time.advance_timestep();
+            runs_.push_back(get_name() + " " + step.timestamp.substr(11, 5));
         }
 
     private:
@@ -39,7 +39,7 @@ namespace {
         NgenSimulation simulation(time,
                                   {std::make_shared<RecordingLayer>("upper", Simulation_Time(time, upper_time_step), features, runs),
                                    std::make_shared<RecordingLayer>("surface", Simulation_Time(time, surface_time_step), features, runs)},
-                                  {}, 0, 1);
+                                  0, 1);
         simulation.run_catchments();
         return runs;
     }
@@ -69,7 +69,6 @@ TEST(NgenSimulation_Test, Construction)
     simulation_time_params time_params("2025-10-15 08:00:00", "2025-11-13 15:00:00", 3600);
     Simulation_Time sim_time(time_params);
     std::vector<std::shared_ptr<ngen::Layer>> layers;
-    std::unordered_map<std::string, int> nexus_indexes;
     int mpi_rank = 0;
     int mpi_num_procs = 1;
 
@@ -77,7 +76,6 @@ TEST(NgenSimulation_Test, Construction)
         new NgenSimulation(
                            sim_time,
                            layers,
-                           nexus_indexes,
                            mpi_rank,
                            mpi_num_procs
                            )};
@@ -146,7 +144,7 @@ TEST(NgenSimulation_Test, LayerOfCatchmentsWithoutNexuses)
     auto features = make_features("");
     Simulation_Time time(simulation_time_params("2025-10-15 00:00:00", "2025-10-15 02:00:00", 3600));
 
-    EXPECT_NO_THROW(ngen::Layer({"upper", "s", 20, 3600}, time, features, nullptr));
+    EXPECT_NO_THROW(ngen::Layer({"upper", "s", 20, 3600}, time, features));
 }
 
 /// Nexuses can't combine flows from different time steps, but layers that don't use them can have any
@@ -158,11 +156,11 @@ TEST(NgenSimulation_Test, TimeStepsOfLayersThatUseNexuses)
         NgenSimulation(time,
                        {std::make_shared<ngen::Layer>(
                             ngen::LayerDescription{"upper", "s", 20, double(upper_time_step)},
-                            Simulation_Time(time, upper_time_step), features, nullptr),
+                            Simulation_Time(time, upper_time_step), features),
                         std::make_shared<ngen::SurfaceLayer>(
                             ngen::LayerDescription{"surface", "s", 0, 3600},
-                            Simulation_Time(time, 3600), features, nullptr, nullptr)},
-                       {}, 0, 1);
+                            Simulation_Time(time, 3600), features)},
+                       0, 1);
     };
 
     EXPECT_NO_THROW(construct("nex-1", 3600));
@@ -170,4 +168,60 @@ TEST(NgenSimulation_Test, TimeStepsOfLayersThatUseNexuses)
     EXPECT_THROW(construct("nex-1", 7200), std::invalid_argument);
     EXPECT_NO_THROW(construct("", 1800));
     EXPECT_NO_THROW(construct("", 7200));
+}
+
+namespace {
+    /// Run part of an hourly simulation with one half-hourly layer, and list the timesteps and tasks in the order they run
+    Runs run_with_tasks(int first_step, int last_step)
+    {
+        Simulation_Time time(simulation_time_params("2025-10-15 00:00:00", "2025-10-15 03:00:00", 3600));
+        time.limit_execution(first_step, last_step);
+        hy_features::HY_Features features;
+        Runs runs;
+        auto layer = std::make_shared<RecordingLayer>("layer", Simulation_Time(time, 1800), features, runs);
+        NgenSimulation simulation(time, {layer}, 0, 1);
+
+        auto note = [&runs](std::string const& event) {
+            return [&runs, event](ngen::Step const& step) { runs.push_back(event + " " + step.timestamp.substr(11, 5)); };
+        };
+        simulation.tasks().at_step_begin(ngen::every(1), note("begin"));
+        simulation.tasks().at_step_end(ngen::every(1), note("end"));
+        simulation.tasks().at_step_end(ngen::execution_end, note("finish"));
+        layer->tasks().at_step_begin(ngen::every(1), note("before"));
+        layer->tasks().at_step_end(ngen::every(1), note("after"));
+
+        simulation.run_catchments();
+        return runs;
+    }
+}
+
+/// The simulation's tasks go around everything in its steps, and a layer's go around that layer's own timesteps
+TEST(NgenSimulation_Test, Tasks)
+{
+    EXPECT_EQ(Runs({
+                "begin 00:00",
+                    "before 00:00", "layer 00:00", "after 00:00",
+                "end 00:00",
+                "begin 01:00",
+                    "before 00:30", "layer 00:30", "after 00:30",
+                    "before 01:00", "layer 01:00", "after 01:00",
+                "end 01:00", "finish 01:00",
+              }),
+              run_with_tasks(0, 1));
+}
+
+/// An execution that resumes a simulation starts with the first timestep after those of the last execution
+TEST(NgenSimulation_Test, TasksOfResumedExecution)
+{
+    EXPECT_EQ(Runs({
+                "begin 02:00",
+                    "before 01:30", "layer 01:30", "after 01:30",
+                    "before 02:00", "layer 02:00", "after 02:00",
+                "end 02:00",
+                "begin 03:00",
+                    "before 02:30", "layer 02:30", "after 02:30",
+                    "before 03:00", "layer 03:00", "after 03:00",
+                "end 03:00", "finish 03:00",
+              }),
+              run_with_tasks(2, 3));
 }

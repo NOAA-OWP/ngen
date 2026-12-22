@@ -5,7 +5,6 @@
 
 #include <boost/type_index.hpp>
 #include <Formulation.hpp>
-#include <CatchmentOutputsMgr.hpp>
 
 #include "HY_Features.hpp"
 
@@ -29,13 +28,11 @@ namespace {
 ngen::Layer::Layer(
         const LayerDescription& desc,
         const Simulation_Time& s_t,
-        hy_features::HY_Features& f,
-        std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr) :
+        hy_features::HY_Features& f) :
     description(desc),
     processing_units(layer_catchments(f, desc.id)),
     simulation_time(s_t),
-    features(f),
-    catchment_output_mgr(cat_output_mgr)
+    features(f)
 {
 }
 
@@ -50,16 +47,26 @@ bool ngen::Layer::uses_nexuses() const
     });
 }
 
-void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
-                                std::unordered_map<std::string, int> const& nexus_indexes,
-                                int current_step)
+std::vector<std::shared_ptr<realization::Formulation>> ngen::Layer::get_formulations() const
 {
-    const Simulation_Time::Step step = simulation_time.get_current_step();
-    if(step.index%1000 == 0) std::cout<<"Running timestep " << step.index <<std::endl;
-    // Catchment output (if enabled) is pushed to this layer's output manager, which owns the
-    // sinks and decides formatting/aggregation. Build the time marker once for all catchments
-    // in this timestep (mirrors SurfaceLayer).
-    utils::time_marker current_time_marker(step.index, step.epoch_time, step.timestamp);
+    std::vector<std::shared_ptr<realization::Formulation>> formulations;
+    for (const auto& realization : processing_units) {
+        formulations.push_back(realization->get_formulation());
+    }
+    return formulations;
+}
+
+void ngen::Layer::run_timestep()
+{
+    const Step step = simulation_time.get_current_step();
+    timer_wheel.begin_step(step);
+    update_models(step);
+    timer_wheel.end_step(step);
+    simulation_time.advance_timestep();
+}
+
+void ngen::Layer::update_models(const Step& step)
+{
     // The time duration passed to the model for this step is the output interval in seconds.
     // TODO output_interval is really not the best thing here, but it is what we have for now...
     const long model_step_seconds = simulation_time.get_output_interval_seconds();
@@ -90,11 +97,6 @@ void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
                 +" at feature id "+id;
             throw std::runtime_error(msg);
         }
-        if (catchment_output_mgr) {
-            catchment_output_mgr->receive_data_entry(
-                id, current_time_marker,
-                formulation->get_output_values_for_timestep(step.index));
-        }
         // Get the volumetric flow rate from the realization's response
         std::optional<double> flow_m3_s =
             response.in(HY_CatchmentRealization::Quantity::volumetric_flow);
@@ -117,6 +119,4 @@ void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
         }
                 
     } //done catchments
-
-    simulation_time.advance_timestep();
 }

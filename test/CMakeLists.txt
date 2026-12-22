@@ -772,6 +772,7 @@ ngen_add_test(
         core/DomainLayer_Test.cpp
         core/catchment/HY_CatchmentRealization_Test.cpp
         core/HY_Features_Attributes_Test.cpp
+        tasks/SimulationTasks_Test.cpp
         realizations/Formulation_Manager_Test.cpp
         realizations/config/AuxiliaryAttributes_Test.cpp
         utils/PerFormulationNexusOutputMgr_Test.cpp
@@ -792,6 +793,7 @@ ngen_add_test(
         NGen::path_tokens
         NGen::ngen_bmi
         NGen::output
+        NGen::tasks
         ${NGEN_GEOPACKAGE_WHEN_ENABLED}
         testbmicppmodel
 )

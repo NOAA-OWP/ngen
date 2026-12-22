@@ -367,6 +367,7 @@ add_subdirectory("src/realizations/catchment")
 add_subdirectory("src/forcing")
 add_subdirectory("src/utilities")
 add_subdirectory("src/partitioning")
+add_subdirectory("src/tasks")
 add_subdirectory("src/utilities/logging")
 add_subdirectory("src/utilities/path_tokens")
 add_subdirectory("src/utilities/serialization")
@@ -388,6 +389,7 @@ target_link_libraries(ngen
         NGen::bmi_protocols
         NGen::output
         NGen::parallel
+        NGen::tasks
 )
 
 if(NGEN_WITH_HDF5)

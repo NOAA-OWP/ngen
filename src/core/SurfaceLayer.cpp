@@ -5,14 +5,12 @@
 ngen::SurfaceLayer::SurfaceLayer(
         const LayerDescription& desc,
         const Simulation_Time& s_t,
-        hy_features::HY_Features& f,
-        const std::shared_ptr<utils::NexusOutputsMgr> &nexus_outputs_mgr,
-        std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr) :
-    Layer(desc, s_t, f, catchment_output_mgr),
-    nexus_outputs_mgr(nexus_outputs_mgr)
+        hy_features::HY_Features& f) :
+    Layer(desc, s_t, f)
 {
     for (const auto& id : features.nexuses()) {
         nexuses.push_back(features.nexus_at(id));
+        nexus_flows.push_back({id, 0.0});
         if (nexuses.back()->get_contributing_catchments().empty()) {
             // Likely this means a flow value of 0.0, but that's dependent on the nexus class implementation
             std::cout << "WARNING: Nexus "<< id << " has no contributing catchments for flow values!" << std::endl;
@@ -20,26 +18,15 @@ ngen::SurfaceLayer::SurfaceLayer(
     }
 }
 
-void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
-                                       std::unordered_map<std::string, int> const& nexus_indexes,
-                                       int current_step)
+void ngen::SurfaceLayer::update_models(const Step& step)
 {
-    // Get the step before updating the models advances the clock
-    const Simulation_Time::Step step = simulation_time.get_current_step();
-    utils::time_marker current_time_marker(step.index, step.epoch_time, step.timestamp);
+    Layer::update_models(step);
 
-    Layer::update_models(nexus_downstream_flows, nexus_indexes, current_step);
-
-    std::unique_ptr<utils::FormulationStepOutput> step_output;
-    if (nexus_outputs_mgr) {
-        // TODO: (later) eventually may want to use this form, if we support multiple formulations per catchment
-        //step_output = nexus_outputs_mgr->prepare_for_step(form_id, current_time_marker);
-        step_output = nexus_outputs_mgr->prepare_for_step(current_time_marker);
-    }
-
-    // Once contributing catchments are updated for this timestep, dump the nexus output
-    for(const auto& nexus : nexuses)
+    // Once contributing catchments are updated for this timestep, collect the flow through each nexus
+    for (std::size_t i = 0; i < nexuses.size(); ++i)
     {
+        const auto& nexus = nexuses[i];
+
         // Get the correct "requesting" id for downstream_flow
         const auto& cat_ids = nexus->get_receiving_catchments();
         const auto& id = nexus->get_id();
@@ -59,24 +46,12 @@ void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
             cat_id = "terminal";
         }
 
-        double contribution_at_t = nexus->get_downstream_flow(cat_id, step.index, 100.0);
-
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        int nexus_index = nexus_indexes.at(id);
-        nexus_downstream_flows[nexus_index] += contribution_at_t;
-#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-
-        if (step_output) {
-            step_output->receive_data_entry(id, contribution_at_t);
-        }
+        nexus_flows[i].m3_s = nexus->get_downstream_flow(cat_id, step.index, 100.0);
 
         // Release this nexus's accumulated per-timestep state to bound memory on
         // long runs. clear_completed=true is safe here: this nexus's contribution
-        // for the current time step has just been collected and committed, and
-        // nothing re-reads it afterward for this step.
+        // for the current time step has just been collected, and nothing re-reads
+        // it afterward for this step.
         nexus->flush(true);
     } //done nexuses
-    if (nexus_outputs_mgr) {
-        nexus_outputs_mgr->commit_writes();
-    }
 }

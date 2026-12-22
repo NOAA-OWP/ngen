@@ -6,16 +6,20 @@
 #include "LayerData.hpp"
 #include "Simulation_Time.hpp"
 #include "State_Exception.hpp"
+#include "TimerWheel.hpp"
 #include "geojson/FeatureBuilder.hpp"
-#include <span>
 #include <memory>
+#include <vector>
 
 namespace hy_features
 {
     class HY_Features;
 }
 
-namespace utils { class CatchmentOutputsMgr; }
+namespace realization
+{
+    class Formulation;
+}
 
 class HY_CatchmentRealization;
 
@@ -33,13 +37,11 @@ namespace ngen
          * @param desc
          * @param s_t
          * @param f
-         * @param cat_output_mgr Catchment output sink for this layer (may be null when output is disabled)
          */
         Layer(
                 const LayerDescription& desc,
                 const Simulation_Time& s_t,
-                hy_features::HY_Features& f,
-                std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr);
+                hy_features::HY_Features& f);
 
         virtual ~Layer();   // out-of-line; see Layer.cpp
 
@@ -50,6 +52,11 @@ namespace ngen
         */
         time_t next_timestep_epoch_time() const { return simulation_time.get_current_epoch_time(); }
 
+
+        /***
+         * @brief Return the clock that this layer is stepped by
+        */
+        const Simulation_Time& get_simulation_time() const { return simulation_time; }
 
         /***
          * @brief Return the numeric id of this layer
@@ -84,13 +91,26 @@ namespace ngen
         virtual bool uses_nexuses() const;
 
         /***
-         * @brief Run one simulation timestep for each model in this layer
+         * @brief Return the formulations that this layer runs, in the order that it runs them
         */
-        virtual void update_models(std::span<double> nexus_downstream_flows,
-                                   std::unordered_map<std::string, int> const& nexus_indexes,
-                                   int current_step);
+        virtual std::vector<std::shared_ptr<realization::Formulation>> get_formulations() const;
+
+        /***
+         * @brief Return the tasks to run along with this layer's timesteps, to add to them
+        */
+        TimerWheel& tasks() { return timer_wheel; }
+
+        /***
+         * @brief Run this layer's next timestep, and the tasks that are due along with it
+        */
+        void run_timestep();
 
         protected:
+
+        /***
+         * @brief Run one simulation timestep for each model in this layer
+        */
+        virtual void update_models(const Step& step);
 
         const LayerDescription description;
         //TODO is this really required at the top level?
@@ -98,9 +118,10 @@ namespace ngen
         const std::vector<std::shared_ptr<HY_CatchmentRealization>> processing_units;
         Simulation_Time simulation_time;
         hy_features::HY_Features& features;
-        //! Catchment output sink for this layer's per-timestep push; null when output is disabled.
-        std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr = nullptr;
 
+        private:
+
+        TimerWheel timer_wheel;
     };
 }
 
