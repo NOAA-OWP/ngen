@@ -38,8 +38,7 @@ namespace {
         Runs runs;
         NgenSimulation simulation(time,
                                   {std::make_shared<RecordingLayer>("upper", Simulation_Time(time, upper_time_step), features, runs),
-                                   std::make_shared<RecordingLayer>("surface", Simulation_Time(time, surface_time_step), features, runs)},
-                                  0, 1);
+                                   std::make_shared<RecordingLayer>("surface", Simulation_Time(time, surface_time_step), features, runs)});
         simulation.run_catchments();
         return runs;
     }
@@ -69,16 +68,8 @@ TEST(NgenSimulation_Test, Construction)
     simulation_time_params time_params("2025-10-15 08:00:00", "2025-11-13 15:00:00", 3600);
     Simulation_Time sim_time(time_params);
     std::vector<std::shared_ptr<ngen::Layer>> layers;
-    int mpi_rank = 0;
-    int mpi_num_procs = 1;
 
-    std::unique_ptr<NgenSimulation> simulation{
-        new NgenSimulation(
-                           sim_time,
-                           layers,
-                           mpi_rank,
-                           mpi_num_procs
-                           )};
+    std::unique_ptr<NgenSimulation> simulation{new NgenSimulation(sim_time, layers)};
 }
 
 /// At each step, layers run in the order they're given
@@ -159,8 +150,7 @@ TEST(NgenSimulation_Test, TimeStepsOfLayersThatUseNexuses)
                             Simulation_Time(time, upper_time_step), features),
                         std::make_shared<ngen::SurfaceLayer>(
                             ngen::LayerDescription{"surface", "s", 0, 3600},
-                            Simulation_Time(time, 3600), features)},
-                       0, 1);
+                            Simulation_Time(time, 3600), features)});
     };
 
     EXPECT_NO_THROW(construct("nex-1", 3600));
@@ -179,7 +169,7 @@ namespace {
         hy_features::HY_Features features;
         Runs runs;
         auto layer = std::make_shared<RecordingLayer>("layer", Simulation_Time(time, 1800), features, runs);
-        NgenSimulation simulation(time, {layer}, 0, 1);
+        NgenSimulation simulation(time, {layer});
 
         auto note = [&runs](std::string const& event) {
             return [&runs, event](ngen::Step const& step) { runs.push_back(event + " " + step.timestamp.substr(11, 5)); };
