@@ -11,18 +11,18 @@ namespace ngen
     {
         public:
         
+        /**
+         * @brief Construct a layer whose catchments' flows are collected at the nexuses of @p f
+         *
+         * Warns about any nexus that has no contributing catchments.
+         */
         SurfaceLayer(
                 const LayerDescription& desc, 
                 const Simulation_Time& s_t, 
                 hy_features::HY_Features& f,
                 long idx,
                 const std::shared_ptr<utils::NexusOutputsMgr> &nexus_outputs_mgr,
-                std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr) :
-                    Layer(desc,s_t,f,idx,catchment_output_mgr),
-                    nexus_outputs_mgr(nexus_outputs_mgr)
-        {
-
-        }
+                std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr);
 
         /***
          * @brief Run one simulation timestep for each model in this layer

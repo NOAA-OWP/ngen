@@ -2,6 +2,25 @@
 
 #include "HY_Features.hpp"
 
+ngen::SurfaceLayer::SurfaceLayer(
+        const LayerDescription& desc,
+        const Simulation_Time& s_t,
+        hy_features::HY_Features& f,
+        long idx,
+        const std::shared_ptr<utils::NexusOutputsMgr> &nexus_outputs_mgr,
+        std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr) :
+    Layer(desc, s_t, f, idx, catchment_output_mgr),
+    nexus_outputs_mgr(nexus_outputs_mgr)
+{
+    for (const auto& id : features.nexuses()) {
+        nexuses.push_back(features.nexus_at(id));
+        if (nexuses.back()->get_contributing_catchments().empty()) {
+            // Likely this means a flow value of 0.0, but that's dependent on the nexus class implementation
+            std::cout << "WARNING: Nexus "<< id << " has no contributing catchments for flow values!" << std::endl;
+        }
+    }
+}
+
 void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
                                        std::unordered_map<std::string, int> const& nexus_indexes,
                                        int current_step)
@@ -15,20 +34,6 @@ void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
     utils::time_marker current_time_marker(current_time_index, current_date_time_epoch, current_timestamp);
 
     Layer::update_models(nexus_downstream_flows, nexus_indexes, current_step);
-
-    // On the first time step, check all the nexuses and warn user about ones have no contributing catchments
-    if (current_time_index == 0) {
-        auto nexuses_iterator = features.nexuses();
-        nexuses.reserve(size(nexuses_iterator));
-        for(const auto& id : nexuses_iterator) {
-            if (features.nexus_at(id)->get_contributing_catchments().size() == 0)
-            {
-                // Likely this means a flow value of 0.0, but that's dependent on the nexus class implementation
-                std::cout << "WARNING: Nexus "<< id << " has no contributing catchments for flow values!" << std::endl;
-            }
-            nexuses.push_back(features.nexus_at(id));
-        }
-    }
 
     std::unique_ptr<utils::FormulationStepOutput> step_output;
     if (nexus_outputs_mgr) {
