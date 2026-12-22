@@ -429,6 +429,39 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     features.bind_formulations(manager);
 
     /**
+     * Read routing configurations from configuration file
+     */
+    std::optional<std::string> routing_config_path;
+    if (auto possible_routing_configs = realization_config.get_child_optional("routing")) {
+        //Since it is possible to build NGEN without routing support, if we see it in the config
+        //but it isn't enabled in the build, we should at least put up a warning
+#if NGEN_WITH_ROUTING
+        routing_config_path = realization::config::Routing(*possible_routing_configs).params->t_route_config_file_with_path;
+#else
+        std::cerr<<"WARNING: The configuration file contains routing configuration"
+                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
+#endif //NGEN_WITH_ROUTING
+    }
+
+    // T-ROUTE data storage
+    std::unordered_map<std::string, int> nexus_indexes;
+    std::unordered_map<std::string, int> catchment_indexes;
+#if NGEN_WITH_ROUTING
+    int nexus_index = 0;
+    for (std::string const& feature_id : features.nexuses()) {
+        nexus_indexes[feature_id] = nexus_index;
+        ++nexus_index;
+    }
+#endif // NGEN_WITH_ROUTING
+#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
+    int catchment_index = 0;
+    for (std::string const& feature_id : features.catchments()) {
+        catchment_indexes[feature_id] = catchment_index;
+        ++catchment_index;
+    }
+#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
+
+    /**
      * Read the output configuration from the configuration file: its "output" block, or else the
      * deprecated top-level keys it replaces
      */
@@ -489,31 +522,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                 output_config, std::move(descriptors));
         }
     }
-
-    /**
-     * Read routing configurations from configuration file
-     */
-    std::optional<std::string> routing_config_path;
-    if (auto possible_routing_configs = realization_config.get_child_optional("routing")) {
-        //Since it is possible to build NGEN without routing support, if we see it in the config
-        //but it isn't enabled in the build, we should at least put up a warning
-#if NGEN_WITH_ROUTING
-        routing_config_path = realization::config::Routing(*possible_routing_configs).params->t_route_config_file_with_path;
-#else
-        std::cerr<<"WARNING: The configuration file contains routing configuration"
-                 <<", but routing support isn't enabled. No routing will occur."<<std::endl;
-#endif //NGEN_WITH_ROUTING
-    }
-
-    // T-ROUTE data storage
-    std::unordered_map<std::string, int> nexus_indexes;
-#if NGEN_WITH_ROUTING
-    int nexus_index = 0;
-    for (std::string const& feature_id : features.nexuses()) {
-        nexus_indexes[feature_id] = nexus_index;
-        ++nexus_index;
-    }
-#endif // NGEN_WITH_ROUTING
 
     std::shared_ptr<utils::NexusOutputsMgr> nexus_outputs_mgr;
     const auto& nexus_output = output_config.nexus;
@@ -623,16 +631,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
             }
         }
     }
-
-    // T-ROUTE data storage
-    std::unordered_map<std::string, int> catchment_indexes;
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    int catchment_index = 0;
-    for (std::string const& feature_id : features.catchments()) {
-        catchment_indexes[feature_id] = catchment_index;
-        ++catchment_index;
-    }
-#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
     auto simulation = std::make_unique<NgenSimulation>(*sim_time,
                                                        layers,
