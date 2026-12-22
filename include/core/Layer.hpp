@@ -33,14 +33,12 @@ namespace ngen
          * @param desc
          * @param s_t
          * @param f
-         * @param idx
          * @param cat_output_mgr Catchment output sink for this layer (may be null when output is disabled)
          */
         Layer(
                 const LayerDescription& desc,
                 const Simulation_Time& s_t,
                 hy_features::HY_Features& f,
-                long idx,
                 std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr);
 
         virtual ~Layer();   // out-of-line; see Layer.cpp
@@ -48,12 +46,9 @@ namespace ngen
         /***
          * @brief Return the next timestep that will be processed by this layer in epoch time units
          *
-         * Once the layer has processed its last timestep, this is beyond the end of the simulation
+         * Once the layer has processed its last timestep, this is beyond the end of the execution
         */
-        time_t next_timestep_epoch_time() const {
-            return simulation_time.get_start_epoch_time()
-                + time_t(output_time_index) * simulation_time.get_output_interval_seconds();
-        }
+        time_t next_timestep_epoch_time() const { return simulation_time.get_current_epoch_time(); }
 
 
         /***
@@ -103,7 +98,6 @@ namespace ngen
         const std::vector<std::shared_ptr<HY_CatchmentRealization>> processing_units;
         Simulation_Time simulation_time;
         hy_features::HY_Features& features;
-        long output_time_index;
         //! Catchment output sink for this layer's per-timestep push; null when output is disabled.
         std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr = nullptr;
 

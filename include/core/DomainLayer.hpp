@@ -36,7 +36,6 @@ namespace ngen
          * @param desc LayerDescription for the domain layer
          * @param s_t Simulation_Time object associated with the domain layer
          * @param features collection of HY_Features associated with the domain
-         * @param idx index of the layer
          * @param formulation Formulation associated with the domain
          * @param output_mgr Shared, driver-owned catchment output manager (may be null when output is
          *        disabled). The layer registers as its own feature (formulation id "layer_<id>",
@@ -47,10 +46,9 @@ namespace ngen
                 const LayerDescription& desc,
                 const Simulation_Time& s_t,
                 hy_features::HY_Features& features,
-                long idx,
                 std::shared_ptr<realization::Formulation> formulation,
                 std::shared_ptr<utils::CatchmentOutputsMgr> output_mgr):
-                    Layer(desc, s_t, features, idx, std::move(output_mgr)), formulation(formulation),
+                    Layer(desc, s_t, features, std::move(output_mgr)), formulation(formulation),
                     output_formulation_id("layer_" + std::to_string(desc.id)),
                     output_catchment_id(desc.name)
         {
@@ -69,20 +67,20 @@ namespace ngen
         void update_models(std::span<double> nexus_downstream_flows,
                            std::unordered_map<std::string, int> const& nexus_indexes,
                            int current_step) override {
-            std::string current_timestamp = simulation_time.get_timestamp(output_time_index);
+            const Simulation_Time::Step step = simulation_time.get_current_step();
             try{
                 // Advance the model, get outputs as needed through the output variables.
                 // This doesn't use `get_response` since as of now, the semantics of
                 // "distill a domain layer to a single value" aren't well established.
-                formulation->update(output_time_index, simulation_time.get_output_interval_seconds());
+                formulation->update(step.index, simulation_time.get_output_interval_seconds());
                 // Check mass balance and save state if they're configured, as is done for catchments
-                formulation->check_mass_balance(output_time_index, simulation_time.get_total_output_times(), current_timestamp);
-                formulation->checkpoint_state(output_time_index, simulation_time.get_total_output_times(), current_timestamp);
+                formulation->check_mass_balance(step.index, simulation_time.get_total_output_times(), step.timestamp);
+                formulation->checkpoint_state(step.index, simulation_time.get_total_output_times(), step.timestamp);
             }
             catch(models::external::State_Exception& e){
                 std::string msg = e.what();
-                msg = msg+" at timestep "+std::to_string(output_time_index)
-                            +" ("+current_timestamp+")"
+                msg = msg+" at timestep "+std::to_string(step.index)
+                            +" ("+step.timestamp+")"
                             +" at domain layer "+description.name
                             +" (layer id: "+std::to_string(description.id)+")";
                 throw models::external::State_Exception(msg);
@@ -90,15 +88,10 @@ namespace ngen
             if (catchment_output_mgr) {
                 catchment_output_mgr->receive_data_entry(
                     output_formulation_id, output_catchment_id,
-                    utils::time_marker(output_time_index, simulation_time.get_current_epoch_time(), current_timestamp),
-                    formulation->get_output_values_for_timestep(output_time_index));
+                    utils::time_marker(step.index, step.epoch_time, step.timestamp),
+                    formulation->get_output_values_for_timestep(step.index));
             }
-            ++output_time_index;
-            if ( output_time_index < simulation_time.get_total_output_times() )
-            {
-               simulation_time.advance_timestep();
-            }
-    
+            simulation_time.advance_timestep();
         }
 
         private:

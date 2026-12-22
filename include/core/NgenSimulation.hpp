@@ -62,9 +62,7 @@ public:
 private:
     void advance_models_one_output_step();
 
-    int simulation_step_;
-
-    std::shared_ptr<Simulation_Time> sim_time_;
+    Simulation_Time sim_time_;
 
     // Catchment data
     std::vector<std::shared_ptr<ngen::Layer>> layers_;

@@ -26,6 +26,7 @@ or to either parser's contract surfaces as a clear failure.
 */
 #include "gtest/gtest.h"
 
+#include "simulation_time/Simulation_Time.hpp"
 #include "utilities/serialization/record.hpp"
 
 #include <limits>
@@ -201,18 +202,12 @@ TEST(unparseable_timestamp_sentinel, distinct_from_any_parsed_value) {
 // =========================================================================
 
 TEST(parse_timestamp, matches_simulation_time_format) {
-    // If this fails, ngen's `Simulation_Time::get_timestamp` has
-    // changed its strftime format. Update TIMESTAMP_STRPTIME_FORMAT
-    // in record.hpp to match, or producer and consumer will silently
-    // disagree on `simulation_timestamp` encoding.
-    //
-    // The expected string MUST be byte-for-byte what
-    // `Simulation_Time::get_timestamp` produces for a known epoch.
-    // 1448931600 = 2015-12-01T01:00:00Z.
-    const int64_t got = parse_timestamp("2015-12-01 01:00:00");
-    EXPECT_NE(got, UNPARSEABLE_TIMESTAMP_SENTINEL)
-        << "Format mismatch with Simulation_Time::get_timestamp. "
+    // If this fails, `format_simulation_time` has changed its format.
+    // Update TIMESTAMP_STRPTIME_FORMAT in record.hpp to match, or
+    // producer and consumer will silently disagree on
+    // `simulation_timestamp` encoding.
+    const int64_t epoch = 1448931600; // 2015-12-01T01:00:00Z
+    EXPECT_EQ(parse_timestamp(format_simulation_time(epoch)), epoch)
         << "TIMESTAMP_STRPTIME_FORMAT is currently '"
         << TIMESTAMP_STRPTIME_FORMAT << "'.";
-    EXPECT_EQ(got, int64_t{1448931600});
 }
