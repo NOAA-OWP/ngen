@@ -455,7 +455,7 @@ double Bmi_Multi_Formulation::get_response(time_step_t t_index, time_step_t t_de
                 << " provider {'" << uce.provider_model_name
                 << "' source variable '" << uce.provider_var_name << "'"
                 << " raw value " << uce.unconverted_values[0] << "}"
-                << " message \"" << uce.what() << "\"";
+                << " message \"" << uce.what() << "\"\n";
             logging::warning(ss.str().c_str()); ss.str("");
         }
         var_value = uce.unconverted_values[0];

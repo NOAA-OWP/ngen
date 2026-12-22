@@ -57,7 +57,7 @@ void AbstractCLibBmiAdapter::dynamic_library_load() {
         throw std::runtime_error(this->init_exception_msg);
     }
     if (dyn_lib_handle != nullptr) {
-        std::string message = "AbstractCLibBmiAdapter::dynamic_library_load: ignoring attempt to reload dynamic shared library '" + bmi_lib_file + "' for " + this->model_name;
+        std::string message = "AbstractCLibBmiAdapter::dynamic_library_load: ignoring attempt to reload dynamic shared library '" + bmi_lib_file + "' for " + this->model_name + "\n";
         logging::warning(message.c_str());
         return;
     }

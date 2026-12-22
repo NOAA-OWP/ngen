@@ -32,7 +32,7 @@ namespace realization {
             }
             static std::atomic_flag no_conversion_message_logged;
             if (!no_conversion_message_logged.test_and_set()) {
-                logging::warning("Output variables do not have unit conversion. Capability not yet implemented in ngen.");
+                logging::warning("Output variables do not have unit conversion. Capability not yet implemented in ngen.\n");
             }
 
             auto const & names = get_output_variable_names();
@@ -105,7 +105,7 @@ namespace realization {
                         << " provider {'" << uce.provider_model_name
                         << "' source variable '" << uce.provider_var_name << "'"
                         << " raw value " << uce.unconverted_values[0] << "}"
-                        << " message \"" << uce.what() << "\"";
+                        << " message \"" << uce.what() << "\"\n";
                     logging::warning(ss.str().c_str()); ss.str("");
                 }
                 var_value = uce.unconverted_values[0];
@@ -529,7 +529,7 @@ namespace realization {
                     }
                     catch (const std::exception &e)
                     {
-                        logging::warning((std::string("Exception setting parameter value: ")+e.what()).c_str());
+                        logging::warning((std::string("Exception setting parameter value: ")+e.what()+"\n").c_str());
                         logging::warning(("Skipping parameter: "+param.first+"\n").c_str());
                     }
                     catch (...)
