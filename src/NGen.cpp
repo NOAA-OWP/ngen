@@ -389,6 +389,13 @@ void load_fabric(NgenArgs const& args,
     full_fabric->link_features_from_property(nullptr, &link_key);
 }
 
+/**
+ * The simulation's time, with a layer's own time step in place of the output interval.
+ */
+Simulation_Time layer_simulation_time(Simulation_Time const& sim_time, ngen::LayerDescription const& layer) {
+    return Simulation_Time(sim_time, UnitsHelper::get_converted_value(layer.time_step_units, layer.time_step, "s"));
+}
+
 int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     auto time_start = std::chrono::steady_clock::now();
 
@@ -529,7 +536,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         // TODO: (later) use nullptr for now, until full support for multiple formulations per catchment is available
         std::shared_ptr<std::vector<std::string>> formulation_ids = nullptr;
 
-        size_t timesteps = sim_time->get_total_output_times();
+        // Nexus output is written at each of the surface layer's time steps, which may differ from the output interval
+        size_t timesteps =
+            layer_simulation_time(*sim_time, manager->get_layer_metadata().get_layer(0)).get_total_output_times();
         #if NGEN_WITH_MPI
         int local_nexus_write_offset, total_nexus_count;
         int local_nexus_count = nexus_ids.size();
@@ -593,9 +602,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     for (long i = 0; i < keys.size(); ++i) {
         auto& desc = layer_meta_data.get_layer(keys[i]);
 
-        // make a new simulation time object with the layer's own time step as its output interval
-        double time_step = UnitsHelper::get_converted_value(desc.time_step_units, desc.time_step, "s");
-        Simulation_Time layer_sim_time(*sim_time, time_step);
+        Simulation_Time layer_sim_time = layer_simulation_time(*sim_time, desc);
         if (manager->has_domain_formulation(keys[i])) {
             // create a domain wide layer
             auto formulation = manager->get_domain_formulation(keys[i]);
