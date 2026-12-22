@@ -413,7 +413,7 @@ if(NGEN_WITH_OPENMP)
 endif()
 
 add_executable(partitionGenerator src/partitionGenerator.cpp)
-target_include_directories(partitionGenerator PUBLIC "${PROJECT_BINARY_DIR}/include")
+target_include_directories(partitionGenerator PUBLIC "${PROJECT_BINARY_DIR}/include" "${NGEN_INC_DIR}/utilities")
 if(NGEN_WITH_SQLITE)
     target_include_directories(partitionGenerator PUBLIC AFTER "${NGEN_INC_DIR}/geopackage")
 endif()
