@@ -46,13 +46,14 @@ namespace ngen
         }
 
         /** 
-         * @brief store a new layer description in the indicated id slot
+         * @brief store a layer description in the indicated id slot, replacing any that's already there
         */
 
         void put_layer(const LayerDescription& desc, int id) 
         {
-             stored_layers[id] = desc;
-             keys.push_back(id);
+             if (stored_layers.insert_or_assign(id, desc).second) {
+                 keys.push_back(id);
+             }
         }
 
         /***
