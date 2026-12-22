@@ -708,6 +708,7 @@ ngen_add_test(
     LIBRARIES
         NGen::core
         NGen::geojson
+        NGen::realizations_catchment
         NGen::logging
         NGen::core_mediator
         NGen::ngen_bmi
