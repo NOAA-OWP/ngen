@@ -234,26 +234,28 @@ void ngen_usage(char const* program) {
  */
 struct NgenArgs {
     std::string catchment_data_path;
-    //! Catchments to simulate; empty for all
-    std::vector<std::string> catchment_subset_ids;
+    //! Catchments to simulate, or nullopt for all
+    std::optional<std::vector<std::string>> catchment_subset_ids;
     std::string nexus_data_path;
-    //! Nexuses to simulate; empty for all
-    std::vector<std::string> nexus_subset_ids;
+    //! Nexuses to simulate, or nullopt for all. Empty if an MPI process's catchments don't flow to any.
+    std::optional<std::vector<std::string>> nexus_subset_ids;
     std::string realization_config_path;
     //! Partition config file; empty when none was given, or AUTOMATIC_PARTITION_ARG was given, to partition automatically
     std::optional<std::string> partition_path;
 };
 
 /**
- * Split a comma separated list of ids from the command line, treating "all" or an empty string as no subset.
+ * Split a comma separated list of ids from the command line.
+ *
+ * @return The ids, or nullopt if the argument is "all" or an empty string, meaning all features
  */
-std::vector<std::string> parse_subset_ids(char const* arg) {
-    std::vector<std::string> ids;
-    boost::split(ids, arg, [](char c){return c == ','; } );
-    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-    if (ids.size() == 1 && (ids[0] == "all" || ids[0] == "")) {
-        ids.pop_back();
+std::optional<std::vector<std::string>> parse_subset_ids(char const* arg) {
+    std::string const list = arg;
+    if (list == "all" || list.empty()) {
+        return std::nullopt;
     }
+    std::vector<std::string> ids;
+    boost::split(ids, list, [](char c){return c == ','; } );
     return ids;
 }
 

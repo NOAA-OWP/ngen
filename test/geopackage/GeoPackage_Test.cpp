@@ -73,7 +73,7 @@ TEST_F(GeoPackage_Test, geopackage_read_test)
 
 TEST_F(GeoPackage_Test, geopackage_idsubset_test)
 {
-    const auto gpkg = ngen::geopackage::make_reader(this->path).read("test", { "First" });
+    const auto gpkg = ngen::geopackage::make_reader(this->path).read("test", std::vector<std::string>{ "First" });
     EXPECT_NE(gpkg->find("First"), -1);
     EXPECT_EQ(gpkg->find("Second"), -1);
 
@@ -86,7 +86,16 @@ TEST_F(GeoPackage_Test, geopackage_idsubset_test)
     ASSERT_TRUE(gpkg->get_feature(1) == nullptr);
 }
 
-// this test is essentially the same as the above, however, the coordinates
+// An empty subset selects no features, unlike having no subset, which selects all of them.
+TEST_F(GeoPackage_Test, geopackage_empty_idsubset_test)
+{
+    const auto reader = ngen::geopackage::make_reader(this->path);
+    EXPECT_EQ(reader.read("test", std::vector<std::string>{})->get_size(), 0);
+    EXPECT_EQ(reader.read("test", std::nullopt)->get_size(), 2);
+    EXPECT_EQ(reader.read("test")->get_size(), 2);
+}
+
+// this test is essentially the same as the idsubset test, however, the coordinates
 // are stored in EPSG:3857. When read in, they should convert to EPSG:4326.
 TEST_F(GeoPackage_Test, geopackage_projection_test)
 {

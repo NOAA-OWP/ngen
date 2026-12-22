@@ -12,6 +12,7 @@
 #include <boost/algorithm/string.hpp>
 #include <algorithm>
 #include <iterator>
+#include <optional>
 #include <set>
 #include <vector>
 #include <unordered_set>
@@ -126,8 +127,8 @@ void read_arguments(int argc, char* argv[],
                     std::string& nexusDataFile,
                     std::string& partitionOutFile,
                     int& numPartitions,
-                    std::vector<std::string>& catchment_subset_ids,
-                    std::vector<std::string>& nexus_subset_ids)
+                    std::optional<std::vector<std::string>>& catchment_subset_ids,
+                    std::optional<std::vector<std::string>>& nexus_subset_ids)
 {
     if( argc < 7 ){
         std::cout << "Missing required args:" << std::endl;
@@ -167,17 +168,12 @@ void read_arguments(int argc, char* argv[],
         error = true;
     }
 
-    //split the subset strings into vectors
-    boost::split(catchment_subset_ids, argv[5], [](char c){return c == ','; } );
-    boost::split(nexus_subset_ids, argv[6], [](char c){return c == ','; } );
-
-    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-    //if we get an empty string, pop it from the subset list.
-    if(catchment_subset_ids.size() == 1 && catchment_subset_ids[0] == "") {
-        catchment_subset_ids.pop_back();
+    //split the subset strings into vectors. An empty string means no subset, so leaves its ids unset.
+    if (*argv[5] != '\0') {
+        boost::split(catchment_subset_ids.emplace(), argv[5], [](char c){return c == ','; } );
     }
-    if(nexus_subset_ids.size() == 1 && nexus_subset_ids[0] == "") {
-        nexus_subset_ids.pop_back();
+    if (*argv[6] != '\0') {
+        boost::split(nexus_subset_ids.emplace(), argv[6], [](char c){return c == ','; } );
     }
 
     if (error) exit(-1);
@@ -187,8 +183,9 @@ int main(int argc, char* argv[])
 {
     std::string catchmentDataFile, nexusDataFile;
     std::string partitionOutFile;
-    std::vector<std::string> catchment_subset_ids;
-    std::vector<std::string> nexus_subset_ids;
+    // The features to partition, or nullopt for all of them
+    std::optional<std::vector<std::string>> catchment_subset_ids;
+    std::optional<std::vector<std::string>> nexus_subset_ids;
     int num_partitions = 0;
 
     read_arguments(argc, argv,
@@ -196,7 +193,7 @@ int main(int argc, char* argv[])
                    num_partitions,
                    catchment_subset_ids, nexus_subset_ids);
 
-    if (!nexus_subset_ids.empty()) {
+    if (nexus_subset_ids) {
         std::cerr << "Warning: nexus subset ids are ignored; each catchment's nexus is partitioned with it" << std::endl;
     }
 

@@ -61,9 +61,21 @@ TEST_F(GeoJSONHydrofabricReader_Test, geojson_hydrofabric_honors_id_subsets)
     const std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
         ngen::hydrofabric::make_hydrofabric_reader(this->catchment_path, this->nexus_path);
 
-    const geojson::GeoJSON divides = hydrofabric->read_divides({"cat-67", "cat-NOT-PRESENT"});
+    const geojson::GeoJSON divides = hydrofabric->read_divides(std::vector<std::string>{"cat-67", "cat-NOT-PRESENT"});
     ASSERT_EQ(divides->get_size(), 1);
     EXPECT_NE(divides->find("cat-67"), -1);
+}
+
+// An empty subset selects nothing, unlike having no subset, which selects everything.
+TEST_F(GeoJSONHydrofabricReader_Test, geojson_hydrofabric_reads_nothing_for_empty_subsets)
+{
+    const std::unique_ptr<ngen::hydrofabric::HydrofabricReader> hydrofabric =
+        ngen::hydrofabric::make_hydrofabric_reader(this->catchment_path, this->nexus_path);
+
+    EXPECT_EQ(hydrofabric->read_divides(std::vector<std::string>{})->get_size(), 0);
+    EXPECT_EQ(hydrofabric->read_nexus(std::vector<std::string>{})->get_size(), 0);
+    EXPECT_EQ(hydrofabric->read_divides(std::nullopt)->get_size(), 3);
+    EXPECT_EQ(hydrofabric->read_nexus(std::nullopt)->get_size(), 3);
 }
 
 // Without SQLite there is no GeoPackage implementation to dispatch to, and this is the only build

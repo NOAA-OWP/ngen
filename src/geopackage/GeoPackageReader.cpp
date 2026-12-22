@@ -4,6 +4,7 @@
 #include <iostream>
 #include <limits>
 #include <regex>
+#include <span>
 #include <stdexcept>
 
 #include <boost/algorithm/string/predicate.hpp>
@@ -53,7 +54,7 @@ const sqlite::database& GeoPackageReader::db() const noexcept
 
 std::shared_ptr<geojson::FeatureCollection> GeoPackageReader::read(
     const std::string& layer,
-    const std::vector<std::string>& ids,
+    const std::optional<std::vector<std::string>>& ids,
     const std::string& id_column
 ) const
 {
@@ -87,18 +88,21 @@ std::shared_ptr<geojson::FeatureCollection> GeoPackageReader::read(
     // so that it can be bound by SQLite.
     // This is safer than trying to concatenate
     // the IDs together.
+    // With an empty list of IDs, `IN ()` selects nothing.
     std::string joined_ids = "";
-    if (!ids.empty()) {
-        joined_ids = " WHERE "+id_column+" IN (?";
-        for (size_t i = 1; i < ids.size(); i++) {
-            joined_ids += ", ?";
+    std::span<const std::string> id_binds;
+    if (ids) {
+        joined_ids = " WHERE "+id_column+" IN (";
+        for (size_t i = 0; i < ids->size(); i++) {
+            joined_ids += i == 0 ? "?" : ", ?";
         }
         joined_ids += ")";
+        id_binds = *ids;
     }
 
     // Get number of features
     sqlite::database::iterator query_get_layer_count =
-        db_.query("SELECT COUNT(*) FROM " + layer_identifier + joined_ids, ids);
+        db_.query("SELECT COUNT(*) FROM " + layer_identifier + joined_ids, id_binds);
     query_get_layer_count.next();
     const int layer_feature_count = query_get_layer_count.get<int>(0);
 
@@ -106,9 +110,9 @@ std::shared_ptr<geojson::FeatureCollection> GeoPackageReader::read(
     // output debug info on what is read exactly
     std::cout << "Reading " << layer_feature_count << " features from layer " << layer << " using ID column `"
               << id_column << "`";
-    if (!ids.empty()) {
+    if (ids) {
         std::cout << " (id subset:";
-        for (const std::string& id : ids) {
+        for (const std::string& id : *ids) {
             std::cout << " " << id;
         }
         std::cout << ")";
@@ -124,7 +128,7 @@ std::shared_ptr<geojson::FeatureCollection> GeoPackageReader::read(
     const std::string layer_geometry_column = query_get_layer_geom_meta.get<std::string>(0);
 
     // Get layer
-    sqlite::database::iterator query_get_layer = db_.query("SELECT * FROM " + layer_identifier + joined_ids, ids);
+    sqlite::database::iterator query_get_layer = db_.query("SELECT * FROM " + layer_identifier + joined_ids, id_binds);
     query_get_layer.next();
 
     // build features out of layer query

@@ -1,6 +1,7 @@
 #ifndef NGEN_GEOJSON_HYDROFABRIC_READER_H
 #define NGEN_GEOJSON_HYDROFABRIC_READER_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -36,9 +37,9 @@ class GeoJSONHydrofabricReader : public HydrofabricReader
     //! Always V1_GEOJSON: the format carries no release marker to read.
     HydrofabricVersion version() const noexcept override;
 
-    geojson::GeoJSON read_divides(const std::vector<std::string>& ids = {}) override;
+    geojson::GeoJSON read_divides(const std::optional<std::vector<std::string>>& ids = std::nullopt) override;
 
-    geojson::GeoJSON read_nexus(const std::vector<std::string>& ids = {}) override;
+    geojson::GeoJSON read_nexus(const std::optional<std::vector<std::string>>& ids = std::nullopt) override;
 
   private:
     const std::string divides_path_;

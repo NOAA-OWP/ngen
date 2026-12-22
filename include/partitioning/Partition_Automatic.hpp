@@ -43,7 +43,7 @@ namespace partitioning {
      *
      * @param catchment_data_path Path to the hydrofabric's divides. Used only on @p root.
      * @param nexus_data_path Path to the hydrofabric's nexuses. Used only on @p root.
-     * @param catchment_subset_ids Divides to partition, or all of them if empty. Used only on @p root.
+     * @param catchment_subset_ids Divides to partition, or nullopt for all of them. Used only on @p root.
      * @param root The rank that reads the divides and computes the partitioning
      * @param comm The communicator to partition across, one part per rank
      * @param strategy How partition_by_nexus() balances the parts
@@ -52,7 +52,7 @@ namespace partitioning {
      */
     std::optional<PartitionData> partition_automatically(const std::string& catchment_data_path,
                                                          const std::string& nexus_data_path,
-                                                         const std::vector<std::string>& catchment_subset_ids,
+                                                         const std::optional<std::vector<std::string>>& catchment_subset_ids,
                                                          int root,
                                                          MPI_Comm comm,
                                                          Strategy strategy = default_strategy);
@@ -65,13 +65,16 @@ namespace partitioning {
      * @param catchment_data_path The catchment hydrofabric, for automatic partitioning
      * @param nexus_data_path The nexus hydrofabric, for automatic partitioning
      * @param partition_path The partition config, or nothing to partition automatically
-     * @param catchment_subset_ids The catchment subset given on the command line, replaced by this process's catchments
-     * @param nexus_subset_ids The nexus subset given on the command line, replaced by this process's nexuses
+     * @param catchment_subset_ids The catchment subset given on the command line, or nullopt for all of them, replaced
+     *                             by this process's catchments
+     * @param nexus_subset_ids The nexus subset given on the command line, or nullopt for all of them, replaced by this
+     *                         process's nexuses. That's an empty vector if its catchments don't flow to any.
      * @param comm The processes to partition the hydrofabric among
      */
     void read_partition_data(std::string const& catchment_data_path, std::string const& nexus_data_path,
                              std::optional<std::string> const& partition_path,
-                             std::vector<std::string>& catchment_subset_ids, std::vector<std::string>& nexus_subset_ids,
+                             std::optional<std::vector<std::string>>& catchment_subset_ids,
+                             std::optional<std::vector<std::string>>& nexus_subset_ids,
                              MPI_Comm comm);
 
 } // namespace partitioning

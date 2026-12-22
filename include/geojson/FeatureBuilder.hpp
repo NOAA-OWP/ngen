@@ -7,9 +7,11 @@
 
 #include <iostream>
 #include <memory>
+#include <optional>
 #include <ostream>
 #include <exception>
 #include <string>
+#include <vector>
 #include <algorithm>
 
 #include <boost/property_tree/ptree.hpp>
@@ -370,9 +372,10 @@ namespace geojson {
     /**
      * @brief helper function to build a GeoJSON FeatureCollection from a property tree
      * @param tree boost::property_tree::ptree holding the parsed GeoJSON
-     * @param ids optional subset of string feature ids, only features in tree with these ids will be in the collection
+     * @param ids The ids of the features in tree to include in the collection, or nullopt for all of them. An empty
+     *            vector includes none.
      */
-    static GeoJSON build_collection(const boost::property_tree::ptree& tree, const std::vector<std::string>& ids={}) {
+    static GeoJSON build_collection(const boost::property_tree::ptree& tree, const std::optional<std::vector<std::string>>& ids = std::nullopt) {
         std::vector<double> bbox_values;
         std::vector<Feature> features;
         PropertyMap foreign_members;
@@ -411,8 +414,8 @@ namespace geojson {
                           }
                         }
                         
-                        if( ids.empty() || std::find(ids.begin(), ids.end(), tmp_id) != ids.end() ) {
-                          //ids is empty, meaning we want all features,
+                        if( !ids || std::find(ids->begin(), ids->end(), tmp_id) != ids->end() ) {
+                          //no ids are given, meaning we want all features,
                           //or feature id was found in the provided ids vector
                           //so hold the feature to add to collection later
 
@@ -442,11 +445,11 @@ namespace geojson {
         return collection;
     }
 
-    static GeoJSON read(const std::string &file_path, const std::vector<std::string> &ids = {}) {
+    static GeoJSON read(const std::string &file_path, const std::optional<std::vector<std::string>> &ids = std::nullopt) {
         return build_collection(ptree_from_json_file(file_path), ids);
     }
 
-    static GeoJSON read(std::stringstream &data, const std::vector<std::string> &ids = {}) {
+    static GeoJSON read(std::stringstream &data, const std::optional<std::vector<std::string>> &ids = std::nullopt) {
         boost::property_tree::ptree tree;
         boost::property_tree::json_parser::read_json(data, tree);
         return build_collection(tree, ids);

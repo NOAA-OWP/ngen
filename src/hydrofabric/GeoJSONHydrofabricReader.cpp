@@ -15,12 +15,12 @@ HydrofabricVersion GeoJSONHydrofabricReader::version() const noexcept
     return HydrofabricVersion::V1_GEOJSON;
 }
 
-geojson::GeoJSON GeoJSONHydrofabricReader::read_divides(const std::vector<std::string>& ids)
+geojson::GeoJSON GeoJSONHydrofabricReader::read_divides(const std::optional<std::vector<std::string>>& ids)
 {
     return geojson::read(divides_path_, ids);
 }
 
-geojson::GeoJSON GeoJSONHydrofabricReader::read_nexus(const std::vector<std::string>& ids)
+geojson::GeoJSON GeoJSONHydrofabricReader::read_nexus(const std::optional<std::vector<std::string>>& ids)
 {
     return geojson::read(nexus_path_, ids);
 }

@@ -104,6 +104,16 @@ TEST(AutomaticPartitionTest, ScatterPartitionsRejectsWrongPartCount)
     EXPECT_THROW(scatter_partitions(partitions, 0, MPI_COMM_SELF), std::invalid_argument);
 }
 
+// The subsets given are only replaced when the hydrofabric is partitioned
+TEST(AutomaticPartitionTest, SingleProcessKeepsItsSubsets)
+{
+    std::optional<std::vector<std::string>> all;
+    std::optional<std::vector<std::string>> some = std::vector<std::string>{"nex-1"};
+    read_partition_data("", "", std::nullopt, all, some, MPI_COMM_SELF);
+    EXPECT_FALSE(all.has_value());
+    EXPECT_EQ(some, std::vector<std::string>{"nex-1"});
+}
+
 #ifdef NGEN_WITH_SQLITE3
 
 namespace {
@@ -166,7 +176,8 @@ TEST(AutomaticPartitionTest, PartitionAutomaticallyASubset)
         GTEST_SKIP() << "the subset drains to only two nexuses";
     }
 
-    auto const local = partition_automatically(path, path, {"cat-11410", "cat-11224"}, 0, MPI_COMM_WORLD);
+    auto const local = partition_automatically(path, path, std::vector<std::string>{"cat-11410", "cat-11224"}, 0,
+                                               MPI_COMM_WORLD);
     ASSERT_TRUE(local.has_value());
 
     std::vector<std::string> const all = all_catchments(*local, MPI_COMM_WORLD);

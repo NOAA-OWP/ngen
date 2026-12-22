@@ -1,6 +1,7 @@
 #ifndef NGEN_HYDROFABRIC_READER_H
 #define NGEN_HYDROFABRIC_READER_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -41,23 +42,23 @@ class HydrofabricReader
     /**
      * Read the hydrofabric's divides.
      *
-     * @param[in] ids Optional subset of divide IDs to capture; if empty, all divides are read. IDs
-     *            that the hydrofabric does not contain are silently ignored, so the result is the
-     *            intersection of the hydrofabric and @p ids.
+     * @param[in] ids Divide IDs to capture, or nullopt to read all divides. An empty vector captures
+     *            none. IDs that the hydrofabric does not contain are silently ignored, so the result
+     *            is the intersection of the hydrofabric and @p ids.
      * @return geojson::GeoJSON Collection of divide features
      * @throws std::runtime_error if the divides cannot be read
      */
-    virtual geojson::GeoJSON read_divides(const std::vector<std::string>& ids = {}) = 0;
+    virtual geojson::GeoJSON read_divides(const std::optional<std::vector<std::string>>& ids = std::nullopt) = 0;
 
     /**
      * Read the hydrofabric's nexuses.
      *
-     * @param[in] ids Optional subset of nexus IDs to capture; if empty, all nexuses are read. IDs
-     *            that the hydrofabric does not contain are silently ignored.
+     * @param[in] ids Nexus IDs to capture, or nullopt to read all nexuses. An empty vector captures
+     *            none. IDs that the hydrofabric does not contain are silently ignored.
      * @return geojson::GeoJSON Collection of nexus features
      * @throws std::runtime_error if the nexuses cannot be read
      */
-    virtual geojson::GeoJSON read_nexus(const std::vector<std::string>& ids = {}) = 0;
+    virtual geojson::GeoJSON read_nexus(const std::optional<std::vector<std::string>>& ids = std::nullopt) = 0;
 };
 
 } // namespace hydrofabric

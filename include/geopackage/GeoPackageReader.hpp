@@ -1,6 +1,7 @@
 #ifndef NGEN_GEOPACKAGE_READER_H
 #define NGEN_GEOPACKAGE_READER_H
 
+#include <optional>
 #include <string>
 #include <vector>
 
@@ -42,9 +43,9 @@ class GeoPackageReader
      * Build a feature collection from one layer of this GeoPackage.
      *
      * @param[in] layer Layer (table) name within the GeoPackage
-     * @param[in] ids Optional subset of feature IDs to capture; if empty, the entire layer is
-     *            converted. IDs absent from the layer are silently ignored, so the result is the
-     *            intersection of the layer and @p ids.
+     * @param[in] ids Feature IDs to capture, or nullopt to convert the entire layer. An empty
+     *            vector captures no features. IDs absent from the layer are silently ignored, so
+     *            the result is the intersection of the layer and @p ids.
      * @param[in] id_column Column to read each feature's id from, which is also the column @p ids
      *            is matched against. Defaults to the conventional "id"; a caller that knows the
      *            layer names it otherwise passes that name here.
@@ -55,7 +56,7 @@ class GeoPackageReader
      */
     std::shared_ptr<geojson::FeatureCollection> read(
         const std::string& layer,
-        const std::vector<std::string>& ids = {},
+        const std::optional<std::vector<std::string>>& ids = std::nullopt,
         const std::string& id_column = "id"
     ) const;
 
