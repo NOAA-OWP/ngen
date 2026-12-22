@@ -13,6 +13,7 @@
 #include <SurfaceLayer.hpp>
 #include "routing/NexusFlows.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"
+#include "utilities/output/CatchmentStepWriter.hpp"
 #include "utilities/output/NexusOutputsMgr.hpp"
 
 #include "../utils/bmi/MockConfig.hpp"
@@ -85,6 +86,25 @@ namespace {
         void commit_writes() override {}
         void close() override {}
         bool is_closed() override { return false; }
+    };
+
+    /// Gets the values of a layer's catchments for itself
+    struct RecordingStepWriter : utils::CatchmentStepWriter
+    {
+        Layer const& layer;
+        Lines lines;
+
+        explicit RecordingStepWriter(Layer const& l) : layer(l) {}
+
+        void update(long time_index, time_t epoch_time) override
+        {
+            lines.push_back(line(time_index, " ", epoch_time));
+            for (auto const& formulation : layer.get_formulations()) {
+                lines.push_back(line(formulation->get_feature_id(), ": ",
+                                     formulation->get_output_values_for_timestep(time_index).at(0)));
+            }
+        }
+        void close() override { lines.push_back("close"); }
     };
 
     struct RecordingNexusOutputs : utils::NexusOutputsMgr
@@ -311,6 +331,41 @@ TEST(SimulationTasks_Test, CatchmentOutput)
                 "1 1448931600 2015-12-01 01:00:00 default cat-2: 20",
               }),
               outputs->lines);
+}
+
+TEST(SimulationTasks_Test, CatchmentStepWriter)
+{
+    auto features = make_features();
+    SurfaceLayer layer({"surface", "s", 0, 3600}, make_time("2015-12-01 01:00:00"), features);
+    auto writer = std::make_shared<RecordingStepWriter>(layer);
+    schedule_catchment_output(layer, writer);
+
+    run(layer);
+    EXPECT_EQ(Lines({
+                "0 1448928000", "cat-1: 1", "cat-2: 10",
+                "1 1448931600", "cat-1: 2", "cat-2: 20",
+                "close",
+              }),
+              writer->lines);
+}
+
+/// A writer that doesn't get to write everything that it has space for still needs closing
+TEST(SimulationTasks_Test, CatchmentStepWriterOfPartialExecution)
+{
+    auto features = make_features();
+    Simulation_Time time = make_time("2015-12-01 05:00:00");
+    time.limit_execution(0, 1);
+    SurfaceLayer layer({"surface", "s", 0, 3600}, time, features);
+    auto writer = std::make_shared<RecordingStepWriter>(layer);
+    schedule_catchment_output(layer, writer);
+
+    run(layer);
+    EXPECT_EQ(Lines({
+                "0 1448928000", "cat-1: 1", "cat-2: 10",
+                "1 1448931600", "cat-1: 2", "cat-2: 20",
+                "close",
+              }),
+              writer->lines);
 }
 
 TEST(SimulationTasks_Test, DomainOutput)
