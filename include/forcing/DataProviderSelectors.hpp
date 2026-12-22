@@ -1,6 +1,7 @@
 #ifndef NGEN_DATA_SELECTORS_HPP
 #define NGEN_DATA_SELECTORS_HPP
 
+#include <stdexcept>
 #include <string>
 
 class CatchmentAggrDataSelector
@@ -27,13 +28,16 @@ class CatchmentAggrDataSelector
      * @param dur The duration for this selector   
      * @param units The units to output the result in
      * @param id the id of the associated catchment
+     * @param array_element The element to access of a variable that holds an array
      */
-    CatchmentAggrDataSelector(std::string id, std::string var, time_t start, long dur, std::string units) : 
+    CatchmentAggrDataSelector(std::string id, std::string var, time_t start, long dur, std::string units,
+                              int array_element = 0) :
         id_str(id),
         variable_name(var), 
         init_time(start), 
         duration_s(dur), 
-        output_units(units)
+        output_units(units),
+        array_element(array_element)
     {}
 
     /**
@@ -63,6 +67,27 @@ class CatchmentAggrDataSelector
      * @return std::string 
      */
     std::string get_output_units() const { return output_units; }
+
+    /**
+     * @brief Get which element of an array variable is requested by this selector
+     *
+     * This applies to requests for a single value. Requests for all of a variable's values disregard it.
+     *
+     * @return int The index of the element, counting from 0
+     */
+    int get_array_element() const { return array_element; }
+
+    /**
+     * @brief Check that this selector is for the first element, for providers whose variables hold a single value
+     *
+     * @throws std::out_of_range If another element is requested
+     */
+    void require_first_array_element() const {
+        if (array_element != 0) {
+            throw std::out_of_range("Cannot get array element " + std::to_string(array_element) + " of variable '"
+                                    + variable_name + "' for '" + id_str + "', which holds a single value.");
+        }
+    }
 
     /**
      * @brief Set the variable name for this selector
@@ -113,6 +138,7 @@ class CatchmentAggrDataSelector
     long duration_s;  //!< The duration of the query
     std::string output_units; //!< required units for the result to be return in
     std::string id_str; //< the catchment to access data for
+    int array_element = 0; //!< The element of the variable to access, if it holds an array
 };
 
 #endif

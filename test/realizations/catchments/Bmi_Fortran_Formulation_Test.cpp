@@ -307,6 +307,31 @@ TEST_F(Bmi_Fortran_Formulation_Test, GetOutputLineForTimestep_0_a) {
     EXPECT_THAT(output, ::testing::Pointwise(::testing::DoubleNear(1e-15), std::vector<double>{0.0, 0.018600000068545341, 0.0, 2.0, 10.0, 10.0}));
 }
 
+/** Elements of a multidimensional output are requested by their index in the model's flattened array. */
+TEST_F(Bmi_Fortran_Formulation_Test, GetValueOfArrayElement_0_a) {
+    int ex_index = 0;
+
+    Bmi_Fortran_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+    std::shared_ptr<models::bmi::Bmi_Fortran_Adapter> model_adapter = get_friend_bmi_model(formulation);
+    std::vector<int> shape = {2,3};
+    model_adapter->SetValue("grid_1_shape", shape.data());
+    shape = {2,2,3};
+    model_adapter->SetValue("grid_2_shape", shape.data());
+    formulation.get_response(0, 3600);
+
+    CatchmentAggrDataSelector all(catchment_ids[ex_index], "GRID_VAR_3", 0, 3600, "");
+    const std::vector<double> values = formulation.get_values(all, data_access::MEAN);
+    ASSERT_EQ(values.size(), 12u);
+    ASSERT_NE(values.front(), values.back());
+    for (int i = 0; i < values.size(); ++i) {
+        CatchmentAggrDataSelector element(catchment_ids[ex_index], "GRID_VAR_3", 0, 3600, "", i);
+        EXPECT_EQ(formulation.get_value(element, data_access::MEAN), values[i]) << i;
+    }
+    CatchmentAggrDataSelector beyond(catchment_ids[ex_index], "GRID_VAR_3", 0, 3600, "", 12);
+    EXPECT_THROW(formulation.get_value(beyond, data_access::MEAN), std::out_of_range);
+}
+
 /** Test that a 'real' the module reports as 8 bytes wide is read as a double at full width, not through a float. */
 TEST_F(Bmi_Fortran_Formulation_Test, get_var_value_as_double_widened_real_0_a) {
     int ex_index = 0;

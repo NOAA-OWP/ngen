@@ -210,7 +210,8 @@ namespace realization {
                 //Get forcing value from BMI variable
                 // TODO: consider different way of handling (and how to document) cases like long double or unsigned
                 //  long long that don't fit or might convert inappropriately
-                double value = models::bmi::GetValue<double>(*get_bmi_model(), bmi_var_name, 0);
+                double value = models::bmi::GetValue<double>(*get_bmi_model(), bmi_var_name,
+                                                             selector.get_array_element());
 
                 // Convert units
                 std::string native_units = get_bmi_model()->GetVarUnits(bmi_var_name);

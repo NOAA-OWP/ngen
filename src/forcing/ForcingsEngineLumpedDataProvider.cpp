@@ -74,6 +74,8 @@ Provider::data_type Provider::get_value(
     data_access::ReSampleMethod m
 )
 {
+    selector.require_first_array_element();
+
     assert(divide_id_ == convert_divide_id_stoi(selector.get_id()));
 
     auto variable = ensure_variable(selector.get_variable_name());

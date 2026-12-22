@@ -352,6 +352,18 @@ TEST_F(NetCDFCacheLayoutTest, SinglePageShorterThanCacheLine)
     EXPECT_DOUBLE_EQ(provider.get_value(all, data_access::SUM), expected_sum);
 }
 
+// Forcing variables hold a single value for each catchment and time.
+TEST_F(NetCDFCacheLayoutTest, OnlyFirstArrayElementCanBeRead)
+{
+    auto path = makeForcing("nc_cache_array_element.nc", 3, 10, 0);
+    NetCDFPerFeatureDataProvider provider(path, kStartEpoch, kStartEpoch + 10 * kStride);
+
+    CatchmentAggrDataSelector first("cat-1", "temp", kStartEpoch, kStride, "K", 0);
+    CatchmentAggrDataSelector second("cat-1", "temp", kStartEpoch, kStride, "K", 1);
+    EXPECT_DOUBLE_EQ(provider.get_value(first, data_access::MEAN), cellValue(1, 0));
+    EXPECT_THROW(provider.get_value(second, data_access::MEAN), std::out_of_range);
+}
+
 // A time dimension not divisible by the cache line size leaves a shorter final
 // page; per-catchment reads there must use the final page's row stride.
 TEST_F(NetCDFCacheLayoutTest, PartialLastPageRead)

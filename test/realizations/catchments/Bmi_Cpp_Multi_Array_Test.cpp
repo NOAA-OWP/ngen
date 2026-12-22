@@ -375,6 +375,33 @@ TEST_F(Bmi_Cpp_Multi_Array_Test, Pass_Bmi_Array_0) {
     ASSERT_EQ(data,  expected);
 }
 
+/** Any element of an array output can be requested, with the first as the default. */
+TEST_F(Bmi_Cpp_Multi_Array_Test, GetValueOfArrayElement) {
+    int ex_index = 0;
+
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]), forcing_params_examples[ex_index]->simulation_start_t);
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+    formulation.get_response(0, 3600);
+
+    const time_t start = forcing_params_examples[ex_index]->simulation_start_t;
+    auto get_element = [&](const std::string& name, int element) {
+        return formulation.get_value(
+            CatchmentAggrDataSelector(catchment_ids[ex_index], name, start, 3600, "", element), data_access::MEAN);
+    };
+    EXPECT_EQ(get_element("OUTPUT_VAR_3", 0), 1);
+    EXPECT_EQ(get_element("OUTPUT_VAR_3", 1), 2);
+    EXPECT_EQ(get_element("OUTPUT_VAR_3", 2), 3);
+    EXPECT_EQ(formulation.get_value(CatchmentAggrDataSelector(catchment_ids[ex_index], "OUTPUT_VAR_3", start, 3600, ""),
+                                    data_access::MEAN), 1);
+
+    EXPECT_THROW(get_element("OUTPUT_VAR_3", 3), std::out_of_range);
+    EXPECT_THROW(get_element("OUTPUT_VAR_3", -1), std::out_of_range);
+
+    // Forcings are available from the formulation too, but hold single values
+    EXPECT_NO_THROW(get_element(AORC_FIELD_NAME_PRECIP_RATE, 0));
+    EXPECT_THROW(get_element(AORC_FIELD_NAME_PRECIP_RATE, 1), std::out_of_range);
+}
+
 /**
  * Simple test of output for example 0.
  */

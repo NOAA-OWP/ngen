@@ -859,6 +859,8 @@ double NetCDFPerFeatureDataProvider::get_value(const CatchmentAggrDataSelector& 
      * p dim: page index
      */
 
+    selector.require_first_array_element();
+
     if (selector.get_duration_secs() <= 0) {
         throw std::invalid_argument("Read of '" + selector.get_variable_name() + "' for '" + selector.get_id()
                                     + "' from NetCDF file '" + file_path + "' has a duration of "

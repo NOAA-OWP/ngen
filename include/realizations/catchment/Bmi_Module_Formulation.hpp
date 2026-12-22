@@ -279,12 +279,12 @@ namespace realization {
          *
          * An @ref std::out_of_range exception should be thrown if the data for the time period is not available.
          *
-         * @param output_name The name of the forcing property of interest.
-         * @param init_time_epoch The epoch time (in seconds) of the start of the time period.
-         * @param duration_seconds The length of the time period, in seconds.
-         * @param output_units The expected units of the desired output value.
+         * @param selector The variable of interest, the time period, and the expected units of the value. For a
+         *                 variable that holds an array, also which of its elements to get.
+         * @param m How to resample data over the time period.
          * @return The value of the forcing property for the described time period, with units converted if needed.
-         * @throws std::out_of_range If data for the time period is not available.
+         * @throws std::out_of_range If data for the time period is not available, or the variable doesn't have the
+         *         requested array element.
          * @see ForcingProvider::get_value
          */
         double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override;
