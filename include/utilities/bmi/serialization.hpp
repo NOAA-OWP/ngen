@@ -14,6 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
+Version 0.3
+Implement get_frequency(), and save whenever run() is called
+
 Version 0.2
 Interface of the save-side ngen BMI state serialization protocol. Pairs
 with NgenDeserializationProtocol (restore, see deserialization.hpp) and
@@ -97,13 +100,7 @@ class NgenSerializationProtocol : public NgenBmiProtocol {
     virtual ~NgenSerializationProtocol() override;
 
   private:
-    /** @brief Append one state record to the shared file when the frequency fires.
-     *
-     * Frequency semantics match NgenMassBalance::run():
-     *   frequency > 0 : fire every `frequency` time steps
-     *   frequency < 0 : fire only at the final time step
-     *   frequency == 0 : disabled at initialize() time
-     */
+    /** @brief Append one state record to the shared file. */
     auto run(const ModelPtr& model, const Context& ctx) const
         -> expected<RunStatus, ProtocolError> override;
 
@@ -117,7 +114,7 @@ class NgenSerializationProtocol : public NgenBmiProtocol {
      * Recognized keys:
      *   serialization.path            (string, required when save.check is true)
      *   serialization.save.check      (bool,   default true when `save` block present)
-     *   serialization.save.frequency  (int,    default 1; see run())
+     *   serialization.save.frequency  (int,    default 1; see get_frequency())
      *   serialization.save.fatal      (bool,   default true)
      *
      * Absent top-level or save sub-block disables the protocol silently.
@@ -126,6 +123,9 @@ class NgenSerializationProtocol : public NgenBmiProtocol {
         -> expected<void, ProtocolError> override;
 
     bool is_supported() const override final;
+
+    /** @brief The configured frequency, or 0 if state isn't to be saved. */
+    int get_frequency() const override final;
 
   private:
     int frequency;

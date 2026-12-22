@@ -69,9 +69,6 @@ namespace ngen
                 // This doesn't use `get_response` since as of now, the semantics of
                 // "distill a domain layer to a single value" aren't well established.
                 formulation->update(step.index, simulation_time.get_output_interval_seconds());
-                // Check mass balance and save state if they're configured, as is done for catchments
-                formulation->check_mass_balance(step.index, simulation_time.get_total_output_times(), step.timestamp);
-                formulation->checkpoint_state(step.index, simulation_time.get_total_output_times(), step.timestamp);
             }
             catch(models::external::State_Exception& e){
                 std::string msg = e.what();

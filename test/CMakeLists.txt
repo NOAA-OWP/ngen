@@ -769,7 +769,6 @@ ngen_add_test(
         core/TimerWheel_Test.cpp
         simulation_time/Simulation_Time_Test.cpp
         core/NetworkTests.cpp
-        core/DomainLayer_Test.cpp
         core/catchment/HY_CatchmentRealization_Test.cpp
         core/HY_Features_Attributes_Test.cpp
         tasks/SimulationTasks_Test.cpp

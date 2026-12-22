@@ -14,6 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
+Version 0.4
+Implement get_frequency(), and check mass balance whenever run() is called
+
 Version 0.3
 Implement is_supported()
 Re-align members for more better memory layout/padding
@@ -81,11 +84,6 @@ class NgenMassBalance : public NgenBmiProtocol {
     /**
      * @brief Run the mass balance protocol
      *
-     * If the configured frequency is -1, the mass balance will only be checked at the end
-     * of the simulation. If the frequency is greater than 0, the mass balance will be checked
-     * at the specified frequency based on the current_time_step and the total_steps provided
-     * in the Context.
-     *
      * Warns or errors at each check if total mass balance is not within the configured
      * acceptable tolerance.
      *
@@ -122,7 +120,9 @@ class NgenMassBalance : public NgenBmiProtocol {
      *                      tolerance: double, default 1.0E-16.
      *                      check: bool, default true. Whether to perform mass balance check.
      *                      frequency: int, default 1. How often (in time steps) to check mass
-     * balance. fatal: bool, default false. Whether to treat mass balance errors as fatal.
+     * balance, or negative to only check it at the last one.
+     *                      fatal: bool, default false. Whether to treat mass balance errors as
+     * fatal.
      *                   Otherwise, mass balance checking will be disabled (check will be false)
      *
      * @return expected<void, ProtocolError> May contain a ProtocolError if
@@ -140,6 +140,9 @@ class NgenMassBalance : public NgenBmiProtocol {
      * @return false the model does not support mass balance checking via this protocol
      */
     bool is_supported() const override final;
+
+    /** @brief The configured frequency, or 0 if mass balance isn't to be checked. */
+    int get_frequency() const override final;
 
   private:
     double tolerance;

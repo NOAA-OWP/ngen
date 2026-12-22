@@ -16,6 +16,8 @@
 
 namespace realization {
 
+    class Bmi_Module_Formulation;
+
     /**
      * A model attached to a feature: what is run for that feature, and what it emits.
      *
@@ -94,19 +96,13 @@ namespace realization {
             virtual void create_formulation(boost::property_tree::ptree &config, geojson::PropertyMap *global = nullptr) = 0;
             virtual void create_formulation(geojson::PropertyMap properties) = 0;
 
-            virtual void check_mass_balance(const int& iteration, const int& total_steps, const std::string& timestamp) const = 0;
-
             /**
-             * @brief Invoke the state-save side of the ngen BMI Serialization Protocol.
+             * The BMI modules that make up this formulation, in the order that it runs them
              *
-             * Called from the per-timestep driver (see `core/Layer.cpp`) alongside
-             * `check_mass_balance`. Implementations build a protocol Context from
-             * the arguments and the formulation's own compound identity, then
-             * forward to the `NgenBmiProtocols` container. Non-BMI formulations
-             * may implement as a no-op; unconfigured save protocols short-circuit
-             * inside `run()` so the cost is just the virtual dispatch.
+             * Each has its own configuration of the protocols to run on it, such as mass balance checks and saving
+             * its state. There are no modules in a formulation that isn't made of them.
              */
-            virtual void checkpoint_state(const int& iteration, const int& total_steps, const std::string& timestamp) const = 0;
+            virtual std::vector<Bmi_Module_Formulation const*> get_bmi_modules() const { return {}; }
 
             /**
              * Advance the backing model formulation through the given time step.

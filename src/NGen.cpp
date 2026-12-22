@@ -601,6 +601,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     // Tasks that are due at the same point in a layer's timestep run in the order that they're scheduled here
     auto add_layer = [&layers](std::shared_ptr<ngen::Layer> layer) {
         ngen::schedule_progress_reports(*layer);
+        ngen::schedule_protocols(*layer);
         layers.push_back(std::move(layer));
     };
 

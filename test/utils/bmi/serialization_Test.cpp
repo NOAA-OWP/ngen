@@ -349,103 +349,48 @@ TEST_F(Bmi_Serialization_Test, multiple_entities_share_one_file) {
 }
 
 // ---------------------------------------------------------------------
-// Frequency gating (mirrors mass balance).
+// Frequency (mirrors mass balance). This is for the caller of run() to
+// go by. See ngen::schedule_protocols().
 // ---------------------------------------------------------------------
 
-TEST_F(Bmi_Serialization_Test, frequency) {
-    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ 2).as_json_property();
-    auto protocols  = NgenBmiProtocols(model, properties);
-
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 4, "0", model_name));    // fires
-    model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, 4, "3600", model_name)); // skipped
-    model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(2, 4, "7200", model_name)); // fires
-
-    auto records = read_all_records(path);
-    ASSERT_EQ(records.size(), 2u);
-    EXPECT_EQ(records[0].time_step, 0);
-    EXPECT_EQ(records[1].time_step, 2);
-}
-
-TEST_F(Bmi_Serialization_Test, frequency_zero) {
-    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ 0).as_json_property();
-    auto protocols  = NgenBmiProtocols(model, properties);
-
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
-    EXPECT_FALSE(file_exists(path));
-}
-
-TEST_F(Bmi_Serialization_Test, frequency_end) {
-    // Context contract: current_time_step is drawn from [0, total_steps - 1],
-    // so for a 2-step run the indices are 0 and 1, and frequency=-1 must
-    // fire on index 1 (the last step), not on an out-of-range index 2.
-    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ -1).as_json_property();
-    auto protocols  = NgenBmiProtocols(model, properties);
-
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 2, "0", model_name));
-    model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(1, 2, "3600", model_name));
-
-    auto records = read_all_records(path);
-    ASSERT_EQ(records.size(), 1u);
-    EXPECT_EQ(records[0].time_step, 1);
-}
-
-TEST_F(Bmi_Serialization_Test, frequency_end_single_step) {
-    // Boundary case: N=1, where the first step is also the last.
-    // current_time_step=0 and total_steps=1, so the sentinel
-    // (current_time_step == total_steps - 1) is `0 == 0` and must fire.
-    // The pre-fix comparison `current == total` was `0 == 1` here — false —
-    // so a single-step run with frequency=-1 would have produced no record.
-    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ -1).as_json_property();
-    auto protocols  = NgenBmiProtocols(model, properties);
-
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 1, "0", model_name));
-
-    auto records = read_all_records(path);
-    ASSERT_EQ(records.size(), 1u);
-    EXPECT_EQ(records[0].time_step, 0);
-}
-
-TEST_F(Bmi_Serialization_Test, frequency_end_large_n) {
-    // Confirm that across a longer run the end-sentinel fires exactly once,
-    // on the last step, and not on any intermediate step.
-    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ -1).as_json_property();
-    auto protocols  = NgenBmiProtocols(model, properties);
-
-    constexpr int N = 5;
-    for (int k = 0; k < N; ++k) {
-        (void)protocols.run(
-            Protocol::SERIALIZATION,
-            make_context(k, N, std::to_string(k * 3600), model_name)
-        );
-        model->Update();
+TEST_F(Bmi_Serialization_Test, get_frequency) {
+    struct Case {
+        int configured;
+        bool check;
+        int expected;
+    };
+    const Case cases[] =
+        {
+        //  configured  check  expected
+            {        1,  true,        1}
+        ,   {        2,  true,        2}
+        ,   {        0,  true,        0}
+        ,   {       -1,  true,       -1}
+        ,   {     -100,  true,     -100}
+        ,   {        2, false,        0}
+        };
+    for (const auto& c : cases) {
+        auto properties = SerializationMock(path, true, c.configured, c.check).as_json_property();
+        EXPECT_EQ(NgenBmiProtocols(model, properties).get_frequency(Protocol::SERIALIZATION), c.expected)
+            << "configured as " << c.configured << ", check " << c.check;
     }
 
-    auto records = read_all_records(path);
-    ASSERT_EQ(records.size(), 1u);
-    EXPECT_EQ(records[0].time_step, N - 1);
+    EXPECT_EQ(NgenBmiProtocols(model, noneConfig).get_frequency(Protocol::SERIALIZATION), 0);
+    EXPECT_EQ(NgenBmiProtocols().get_frequency(Protocol::SERIALIZATION), 0); // no model to support it
 }
 
-TEST_F(Bmi_Serialization_Test, frequency_negative_other_than_minus_one) {
-    // Any negative frequency takes the same end-of-run branch — the protocol
-    // only special-cases the `frequency > 0` modulo path; the `else` branch
-    // is reached for all non-positive frequencies (and `frequency == 0` is
-    // disabled at initialize time, so it never reaches run()).
-    auto properties =
-        SerializationMock(path, /*fatal*/ true, /*frequency*/ -100).as_json_property();
-    auto protocols = NgenBmiProtocols(model, properties);
+TEST_F(Bmi_Serialization_Test, run_ignores_frequency) {
+    auto properties = SerializationMock(path, /*fatal*/ true, /*frequency*/ 2).as_json_property();
+    auto protocols  = NgenBmiProtocols(model, properties);
 
     (void)protocols.run(Protocol::SERIALIZATION, make_context(0, 3, "0", model_name));
     model->Update();
     (void)protocols.run(Protocol::SERIALIZATION, make_context(1, 3, "3600", model_name));
-    model->Update();
-    (void)protocols.run(Protocol::SERIALIZATION, make_context(2, 3, "7200", model_name));
 
     auto records = read_all_records(path);
-    ASSERT_EQ(records.size(), 1u);
-    EXPECT_EQ(records[0].time_step, 2);
+    ASSERT_EQ(records.size(), 2u);
+    EXPECT_EQ(records[0].time_step, 0);
+    EXPECT_EQ(records[1].time_step, 1);
 }
 
 // ---------------------------------------------------------------------

@@ -14,6 +14,9 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
+Version 0.3
+Add get_frequency()
+
 Version 0.2.1
 Fix NgenBmiProtocols constructor to initialize protocols map when model is null
 Fix run() to return the expected<void, ProtocolError> returned by the wrapped call
@@ -77,6 +80,16 @@ class NgenBmiProtocols {
      */
     auto run(const Protocol& protocol_name, const Context& ctx) const
         -> expected<RunStatus, ProtocolError>;
+
+    /**
+     * @brief How often a specific BMI protocol is configured to run
+     *
+     * @param protocol_name The name of the protocol
+     *
+     * @return Every how many time steps to `run()` it, or a negative number to only do so at the
+     *         last one. 0 if it isn't to be run at time steps.
+     */
+    auto get_frequency(const Protocol& protocol_name) const -> int;
 
   private:
     /**

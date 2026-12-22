@@ -1,5 +1,6 @@
 #include "tasks/SimulationTasks.hpp"
 
+#include <Bmi_Module_Formulation.hpp>
 #include <DomainLayer.hpp>
 #include <Formulation.hpp>
 #include <SurfaceLayer.hpp>
@@ -8,7 +9,10 @@
 #include "utilities/output/NexusOutputsMgr.hpp"
 
 #include <iostream>
+#include <map>
+#include <stdexcept>
 #include <string>
+#include <vector>
 
 namespace {
     utils::time_marker time_marker(ngen::Step const& step)
@@ -22,6 +26,40 @@ void ngen::schedule_progress_reports(Layer& layer)
     layer.tasks().at_step_begin(every(100), [name = layer.get_name()](Step const& step) {
         std::cout << "Running timestep " << step.index << " (" << step.timestamp << ") of layer '" << name << "'" << std::endl;
     });
+}
+
+void ngen::schedule_protocols(Layer& layer)
+{
+    using models::bmi::protocols::Protocol;
+    using Modules = std::vector<realization::Bmi_Module_Formulation const*>;
+
+    for (Protocol protocol : {Protocol::MASS_BALANCE, Protocol::SERIALIZATION}) {
+        // Usually all of them have the same configuration, and there may be very many, so they share tasks
+        std::map<int, Modules> modules_by_frequency;
+        for (auto const& formulation : layer.get_formulations()) {
+            for (auto const* module : formulation->get_bmi_modules()) {
+                modules_by_frequency[module->get_protocol_frequency(protocol)].push_back(module);
+            }
+        }
+
+        for (auto const& [frequency, modules] : modules_by_frequency) {
+            if (frequency == 0) {
+                continue;
+            }
+            const Schedule due = frequency > 0 ? every(frequency) : execution_end;
+            layer.tasks().at_step_end(due, [protocol, modules = modules](Step const& step) {
+                for (auto const* module : modules) {
+                    try {
+                        module->run_protocol(protocol, step.index, step.timestamp);
+                    }
+                    catch (std::exception const& e) {
+                        throw std::runtime_error(std::string(e.what()) + " at timestep " + std::to_string(step.index)
+                                                 + " (" + step.timestamp + ") at feature id " + module->get_feature_id());
+                    }
+                }
+            });
+        }
+    }
 }
 
 void ngen::schedule_catchment_output(Layer& layer, std::shared_ptr<utils::CatchmentOutputsMgr> outputs)

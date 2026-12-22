@@ -44,26 +44,19 @@ namespace realization {
 
         virtual ~Bmi_Multi_Formulation() {};
 
-        virtual void check_mass_balance(const int& iteration, const int& total_steps, const std::string& timestamp) const final {
-            for( const auto &module : modules ) {
-                // TODO may need to check on outputs form each module indepdently???
-                // Right now, the assumption is that if each component is mass balanced
-                // then the entire formulation is mass balanced
-                module->check_mass_balance(iteration, total_steps, timestamp);
-            }
-        };
-
-        /** @brief Per-timestep save hook — dispatches to each submodule.
+        /**
+         * The modules that this runs, each with its own protocols
          *
-         * The enclosing multi has no state of its own to checkpoint; each
-         * submodule's `checkpoint_state` writes a record tagged with its
-         * compound id (already populated with the three-part key by
-         * `init_nested_module`).
+         * The assumption is that if each of the modules is mass balanced, then the entire formulation is. It has no
+         * state of its own to save, only theirs.
          */
-        void checkpoint_state(const int& iteration, const int& total_steps, const std::string& timestamp) const override final {
+        std::vector<Bmi_Module_Formulation const*> get_bmi_modules() const override final {
+            std::vector<Bmi_Module_Formulation const*> all_modules;
             for (const auto& module : modules) {
-                module->checkpoint_state(iteration, total_steps, timestamp);
+                const auto nested = module->get_bmi_modules();
+                all_modules.insert(all_modules.end(), nested.begin(), nested.end());
             }
+            return all_modules;
         }
 
         /**

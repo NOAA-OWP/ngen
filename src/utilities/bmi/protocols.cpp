@@ -14,7 +14,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
-Version 0.2.1 (See bmi/protocols.hpp for details)
+Version 0.3 (See bmi/protocols.hpp for details)
 
 Version 0.2
 Implement error handling via expected<T, ProtocolError> and error_or_warning
@@ -93,6 +93,10 @@ auto NgenBmiProtocols::run(const Protocol& protocol_name, const Context& ctx) co
             ProtocolError(Error::UNSUPPORTED_PROTOCOL, ss.str())
         );
     }
+}
+
+auto NgenBmiProtocols::get_frequency(const Protocol& protocol_name) const -> int {
+    return protocols.at(protocol_name)->get_frequency();
 }
 
 } // namespace protocols

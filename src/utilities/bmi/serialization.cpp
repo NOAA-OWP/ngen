@@ -113,20 +113,6 @@ auto NgenSerializationProtocol::run(const ModelPtr& model, const Context& ctx) c
         return RunStatus::not_supported;
     }
 
-    bool checkpoint_step = false;
-    if (frequency > 0) {
-        checkpoint_step = (ctx.current_time_step % frequency) == 0;
-    }
-    // Context contract: current_time_step is the index of the step just
-    // computed, in [0, total_steps - 1]. The end-of-run sentinel at this
-    // position is therefore total_steps - 1.
-    else if (ctx.current_time_step == ctx.total_steps - 1) {
-        checkpoint_step = true;
-    }
-    if (!checkpoint_step) {
-        return RunStatus::finished;
-    }
-
     int64_t size = 0;
     try {
         // (create, free) scope is RAII-managed so any throw from
@@ -383,6 +369,10 @@ auto NgenSerializationProtocol::initialize(const ModelPtr& model, const Properti
 
 bool NgenSerializationProtocol::is_supported() const {
     return this->supported;
+}
+
+int NgenSerializationProtocol::get_frequency() const {
+    return check && supported ? frequency : 0;
 }
 
 } // namespace protocols
