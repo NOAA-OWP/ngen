@@ -154,7 +154,7 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
                 // if this process has the id, copy the values to the buffer
                 int nexus_index = nexus_indexes_[nexus_id];
                 for (int step = 0; step < number_of_timesteps; ++step) {
-                    int offset = step * nexus_indexes_.size() + nexus_index;
+                    std::size_t offset = step * nexus_indexes_.size() + nexus_index;
                     local_buffer[step] = nexus_downstream_flows_[offset];
                 }
             } else {
@@ -166,7 +166,7 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
                 // copy reduce values to a combined downflows vector
                 all_nexus_indexes[nexus_id] = i;
                 for (int step = 0; step < number_of_timesteps; ++step) {
-                    int offset = step * all_nexus_ids.size() + i;
+                    std::size_t offset = step * all_nexus_ids.size() + i;
                     all_nexus_downflows[offset] = receive_buffer[step];
                     receive_buffer[step] = 0.0;
                 }
