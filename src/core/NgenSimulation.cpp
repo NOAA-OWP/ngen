@@ -11,6 +11,28 @@
 #include "parallel_utils.h"
 
 #include <algorithm>
+#include <stdexcept>
+
+namespace {
+    // Nexuses would otherwise pass on flows from the wrong time, or lose them
+    void require_same_time_step_at_nexuses(std::vector<std::shared_ptr<ngen::Layer>> const& layers)
+    {
+        ngen::Layer const* first = nullptr;
+        for (auto const& layer : layers) {
+            if (!layer->uses_nexuses()) {
+                continue;
+            }
+            if (!first) {
+                first = layer.get();
+            } else if (layer->get_time_step_seconds() != first->get_time_step_seconds()) {
+                throw std::invalid_argument(
+                    "Layers '" + first->get_name() + "' and '" + layer->get_name() + "' both use nexuses, but have time steps of "
+                    + std::to_string(first->get_time_step_seconds()) + " and " + std::to_string(layer->get_time_step_seconds())
+                    + " seconds. Layers whose catchments flow to nexuses must have the same time step as the surface layer.");
+            }
+        }
+    }
+}
 
 NgenSimulation::NgenSimulation(
     Simulation_Time const& sim_time,
@@ -26,6 +48,8 @@ NgenSimulation::NgenSimulation(
     , mpi_rank_(mpi_rank)
     , mpi_num_procs_(mpi_num_procs)
 {
+    require_same_time_step_at_nexuses(layers_);
+
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
     nexus_downstream_flows_.reserve(nexus_indexes_.size() * get_num_output_times());
 #endif

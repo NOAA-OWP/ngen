@@ -1,11 +1,9 @@
 #include <gtest/gtest.h>
 
-#include <Formulation_Manager.hpp>
 #include <HY_Features.hpp>
-#include <Layer.hpp>
 #include <NgenSimulation.hpp>
+#include <SurfaceLayer.hpp>
 
-#include <memory>
 #include <sstream>
 #include <string>
 #include <vector>
@@ -49,15 +47,6 @@ namespace {
         return runs;
     }
 
-    /// Gives the catchments of make_features() no formulations
-    struct NoFormulations : realization::Formulation_Manager
-    {
-        NoFormulations() : Formulation_Manager(boost::property_tree::ptree{})
-        {
-            formulations = {{"cat-1", nullptr}, {"agg-1", nullptr}, {"agg-2", nullptr}};
-        }
-    };
-
     /// The features of cat-1 in the surface layer, which flows to nex-1, and two catchments in layer 20
     hy_features::HY_Features make_features(std::string const& upper_nexus)
     {
@@ -73,7 +62,7 @@ namespace {
         geojson::GeoJSON fabric = geojson::read(json);
         std::string link_key = "toid";
         fabric->link_features_from_property(nullptr, &link_key);
-        return hy_features::HY_Features(std::move(fabric), std::make_shared<NoFormulations>());
+        return hy_features::HY_Features(std::move(fabric));
     }
 }
 
@@ -161,4 +150,27 @@ TEST(NgenSimulation_Test, LayerOfCatchmentsWithoutNexuses)
     Simulation_Time time(simulation_time_params("2025-10-15 00:00:00", "2025-10-15 02:00:00", 3600));
 
     EXPECT_NO_THROW(ngen::Layer({"upper", "s", 20, 3600}, time, features, 0, nullptr));
+}
+
+/// Nexuses can't combine flows from different time steps, but layers that don't use them can have any
+TEST(NgenSimulation_Test, TimeStepsOfLayersThatUseNexuses)
+{
+    auto construct = [](std::string const& upper_nexus, int upper_time_step) {
+        Simulation_Time time(simulation_time_params("2025-10-15 00:00:00", "2025-10-15 03:00:00", 3600));
+        auto features = make_features(upper_nexus);
+        NgenSimulation(time,
+                       {std::make_shared<ngen::Layer>(
+                            ngen::LayerDescription{"upper", "s", 20, double(upper_time_step)},
+                            Simulation_Time(time, upper_time_step), features, 0, nullptr),
+                        std::make_shared<ngen::SurfaceLayer>(
+                            ngen::LayerDescription{"surface", "s", 0, 3600},
+                            Simulation_Time(time, 3600), features, 0, nullptr, nullptr)},
+                       {}, 0, 1);
+    };
+
+    EXPECT_NO_THROW(construct("nex-1", 3600));
+    EXPECT_THROW(construct("nex-1", 1800), std::invalid_argument);
+    EXPECT_THROW(construct("nex-1", 7200), std::invalid_argument);
+    EXPECT_NO_THROW(construct("", 1800));
+    EXPECT_NO_THROW(construct("", 7200));
 }

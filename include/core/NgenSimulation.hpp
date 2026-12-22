@@ -19,6 +19,9 @@ namespace routing_py_adapter {
 class NgenSimulation
 {
 public:
+    /**
+     * @throws std::invalid_argument If layers that use nexuses have different time steps
+     */
     NgenSimulation(
                    Simulation_Time const& sim_time,
                    std::vector<std::shared_ptr<ngen::Layer>> layers,

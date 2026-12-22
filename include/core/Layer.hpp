@@ -77,6 +77,18 @@ namespace ngen
         const std::string& get_time_step_units() const { return this->description.time_step_units; }
 
         /***
+         * @brief Return the time between this layer's timesteps, in seconds
+        */
+        int get_time_step_seconds() const { return simulation_time.get_output_interval_seconds(); }
+
+        /***
+         * @brief Whether this layer adds flows to nexuses, or collects them
+         *
+         * Flows are matched up by the index of the timestep, so all layers that do either need the same time step
+        */
+        virtual bool uses_nexuses() const;
+
+        /***
          * @brief Run one simulation timestep for each model in this layer
         */
         virtual void update_models(std::span<double> nexus_downstream_flows,

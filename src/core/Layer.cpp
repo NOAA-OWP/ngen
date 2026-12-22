@@ -45,6 +45,13 @@ ngen::Layer::Layer(
 // are complete.
 ngen::Layer::~Layer() = default;
 
+bool ngen::Layer::uses_nexuses() const
+{
+    return std::ranges::any_of(processing_units, [](auto const& cat) {
+        return !cat->get_realized_catchment()->get_outflow_nexuses().empty();
+    });
+}
+
 void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
                                 std::unordered_map<std::string, int> const& nexus_indexes,
                                 int current_step)

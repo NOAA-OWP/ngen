@@ -24,6 +24,8 @@ namespace ngen
                 const std::shared_ptr<utils::NexusOutputsMgr> &nexus_outputs_mgr,
                 std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr);
 
+        bool uses_nexuses() const override { return true; }
+
         /***
          * @brief Run one simulation timestep for each model in this layer
         */
