@@ -34,7 +34,7 @@ var searchData=
   ['error_20categorization_31',['3.2 Error categorization',['../md_include_2utilities_2serialization_2_r_e_a_d_m_e.html#autotoc_md15',1,'']]],
   ['error_20category_20branching_32',['4.3 Error category branching',['../md_include_2utilities_2serialization_2_r_e_a_d_m_e.html#autotoc_md29',1,'']]],
   ['error_5fcode_33',['error_code',['../classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html#aa4081c2fbcf40910ea4c442cc3f21a98',1,'models::bmi::protocols::ProtocolError']]],
-  ['error_5for_5fwarning_34',['error_or_warning',['../classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aca11929f23379414c3832821ea76c1ea',1,'models::bmi::protocols::NgenBmiProtocol']]],
+  ['error_5for_5fwarning_34',['error_or_warning',['../classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aad095ef35b725ceee6837822ab40b7ca',1,'models::bmi::protocols::NgenBmiProtocol']]],
   ['escape_20hatch_35',['4.2 Low-level factories (the escape hatch)',['../md_include_2utilities_2serialization_2_r_e_a_d_m_e.html#autotoc_md28',1,'']]],
   ['every_20backend_20must_20satisfy_36',['3. Rules every backend must satisfy',['../md_include_2utilities_2serialization_2_r_e_a_d_m_e.html#autotoc_md13',1,'']]],
   ['evict_5fstale_5fvalues_37',['evict_stale_values',['../namespacemultithreading.html#a01c486d0017360b0ca20a924487b4b1c',1,'multithreading']]],

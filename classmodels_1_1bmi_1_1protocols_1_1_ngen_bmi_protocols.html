@@ -121,9 +121,9 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:acf29428511216939c188402c3841a2b1" id="r_acf29428511216939c188402c3841a2b1"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#acf29428511216939c188402c3841a2b1">NgenBmiProtocols</a> (std::shared_ptr&lt; <a class="el" href="classmodels_1_1bmi_1_1_bmi___adapter.html">models::bmi::Bmi_Adapter</a> &gt; <a class="el" href="#ad8e0eb3e3f86e3e0e0b5dbbc7352ea50">model</a>, const <a class="el" href="namespacegeojson.html#a6eabe3c674d580523aa920438fb82d34">geojson::PropertyMap</a> &amp;properties)</td></tr>
 <tr class="memdesc:acf29428511216939c188402c3841a2b1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a new Ngen <a class="el" href="struct_bmi.html">Bmi</a> Protocols object for use with a known model.  <br /></td></tr>
 <tr class="separator:acf29428511216939c188402c3841a2b1"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a69fb546446da5929d102ecb276c9ac9d" id="r_a69fb546446da5929d102ecb276c9ac9d"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a69fb546446da5929d102ecb276c9ac9d">run</a> (const <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02d">Protocol</a> &amp;protocol_name, const <a class="el" href="structmodels_1_1bmi_1_1protocols_1_1_context.html">Context</a> &amp;ctx) const -&gt; expected&lt; void, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html">ProtocolError</a> &gt;</td></tr>
-<tr class="memdesc:a69fb546446da5929d102ecb276c9ac9d"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run a specific BMI protocol by name with a given context.  <br /></td></tr>
-<tr class="separator:a69fb546446da5929d102ecb276c9ac9d"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a351d98e4622247a5b272f9e038e1f3c6" id="r_a351d98e4622247a5b272f9e038e1f3c6"><td class="memItemLeft" align="right" valign="top">auto&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a351d98e4622247a5b272f9e038e1f3c6">run</a> (const <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02d">Protocol</a> &amp;protocol_name, const <a class="el" href="structmodels_1_1bmi_1_1protocols_1_1_context.html">Context</a> &amp;ctx) const -&gt; expected&lt; <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5">RunStatus</a>, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html">ProtocolError</a> &gt;</td></tr>
+<tr class="memdesc:a351d98e4622247a5b272f9e038e1f3c6"><td class="mdescLeft">&#160;</td><td class="mdescRight">Run a specific BMI protocol by name with a given context.  <br /></td></tr>
+<tr class="separator:a351d98e4622247a5b272f9e038e1f3c6"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pri-attribs" name="pri-attribs"></a>
 Private Attributes</h2></td></tr>
@@ -190,8 +190,8 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Member Function Documentation</h2>
-<a id="a69fb546446da5929d102ecb276c9ac9d" name="a69fb546446da5929d102ecb276c9ac9d"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a69fb546446da5929d102ecb276c9ac9d">&#9670;&#160;</a></span>run()</h2>
+<a id="a351d98e4622247a5b272f9e038e1f3c6" name="a351d98e4622247a5b272f9e038e1f3c6"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a351d98e4622247a5b272f9e038e1f3c6">&#9670;&#160;</a></span>run()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -204,7 +204,7 @@ Private Attributes</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">const <a class="el" href="structmodels_1_1bmi_1_1protocols_1_1_context.html">Context</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>&#160;) const -&gt; expected&lt;void, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html">ProtocolError</a>&gt;</td>
+          <td class="paramtype">const <a class="el" href="structmodels_1_1bmi_1_1protocols_1_1_context.html">Context</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>ctx</em></span>&#160;) const -&gt; expected&lt;<a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5">RunStatus</a>, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html">ProtocolError</a>&gt;</td>
         </tr>
       </table>
 </div><div class="memdoc">
@@ -219,7 +219,7 @@ Private Attributes</h2></td></tr>
 </dl>
 <dl class="section return"><dt>Returns</dt><dd>expected&lt;void, ProtocolError&gt; May contain a <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html">ProtocolError</a> if the protocol fails for any reason. </dd></dl>
 
-<p class="reference">References <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02dac4c41b5e3a7ae62fb13c1b28cae26246">models::bmi::protocols::DESERIALIZATION</a>, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aca11929f23379414c3832821ea76c1ea">models::bmi::protocols::NgenBmiProtocol::error_or_warning()</a>, <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02da901d3c007f56dd095ef89db62a0d3731">models::bmi::protocols::MASS_BALANCE</a>, <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02da1e9b0ec6eace5b06bb4b944ab3b9a45b">models::bmi::protocols::SERIALIZATION</a>, and <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#aa0aa8e7c2fca284c07c66b6186d9fb93a735c3d53d46c84c25dc772162b02ca6c">models::bmi::protocols::UNSUPPORTED_PROTOCOL</a>.</p>
+<p class="reference">References <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02dac4c41b5e3a7ae62fb13c1b28cae26246">models::bmi::protocols::DESERIALIZATION</a>, <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aad095ef35b725ceee6837822ab40b7ca">models::bmi::protocols::NgenBmiProtocol::error_or_warning()</a>, <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02da901d3c007f56dd095ef89db62a0d3731">models::bmi::protocols::MASS_BALANCE</a>, <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02da1e9b0ec6eace5b06bb4b944ab3b9a45b">models::bmi::protocols::SERIALIZATION</a>, and <a class="el" href="namespacemodels_1_1bmi_1_1protocols.html#aa0aa8e7c2fca284c07c66b6186d9fb93a735c3d53d46c84c25dc772162b02ca6c">models::bmi::protocols::UNSUPPORTED_PROTOCOL</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="classrealization_1_1_bmi___module___formulation.html#a289cd8db8cd2b7cbfab86eb205d59301">realization::Bmi_Module_Formulation::check_mass_balance()</a>, <a class="el" href="classrealization_1_1_bmi___module___formulation.html#a83781ef5c7c90cfeb09f01ab57510157">realization::Bmi_Module_Formulation::checkpoint_state()</a>, and <a class="el" href="classrealization_1_1_bmi___module___formulation.html#a7c62e8f7f7db1d06cfef28ee66554def">realization::Bmi_Module_Formulation::inner_create_formulation()</a>.</p>
 
@@ -289,7 +289,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacemodels.html">models</a></li><li class="navelem"><a class="el" href="namespacemodels_1_1bmi.html">bmi</a></li><li class="navelem"><a class="el" href="namespacemodels_1_1bmi_1_1protocols.html">protocols</a></li><li class="navelem"><a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocols.html">NgenBmiProtocols</a></li>
-    <li class="footer">Generated on Mon Dec 14 2026 17:46:03 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 23 2026 22:28:00 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

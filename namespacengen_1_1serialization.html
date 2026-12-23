@@ -151,18 +151,21 @@ Enumerations</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:ad6be534258678b69cb130c171dfef399" id="r_ad6be534258678b69cb130c171dfef399"><td class="memItemLeft" align="right" valign="top">std::vector&lt; std::string_view &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad6be534258678b69cb130c171dfef399">segments</a> (std::string_view id, std::string_view separators=<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)</td></tr>
+<tr class="memdesc:ad6be534258678b69cb130c171dfef399"><td class="mdescLeft">&#160;</td><td class="mdescRight">Split <code>id</code> into its segments on any character in <code>separators</code>.  <br /></td></tr>
+<tr class="separator:ad6be534258678b69cb130c171dfef399"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aca9057cf8e595566c3fe8ae39b5738b2" id="r_aca9057cf8e595566c3fe8ae39b5738b2"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aca9057cf8e595566c3fe8ae39b5738b2">exact_id</a> (std::string target)</td></tr>
 <tr class="memdesc:aca9057cf8e595566c3fe8ae39b5738b2"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the id equals <code>target</code> exactly.  <br /></td></tr>
 <tr class="separator:aca9057cf8e595566c3fe8ae39b5738b2"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a32fe07e60dc9339451c7ca5c36e90cd0" id="r_a32fe07e60dc9339451c7ca5c36e90cd0"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a32fe07e60dc9339451c7ca5c36e90cd0">primary_prefix</a> (std::string prefix)</td></tr>
-<tr class="memdesc:a32fe07e60dc9339451c7ca5c36e90cd0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the first <code>:</code>/<code>. </code> <br /></td></tr>
-<tr class="separator:a32fe07e60dc9339451c7ca5c36e90cd0"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:aa7d82a00b3bedb10647694e5edb44aad" id="r_aa7d82a00b3bedb10647694e5edb44aad"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aa7d82a00b3bedb10647694e5edb44aad">contains_segment</a> (std::string segment)</td></tr>
-<tr class="memdesc:aa7d82a00b3bedb10647694e5edb44aad"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: <code>segment</code> appears as any <code>:</code>/<code>. </code> <br /></td></tr>
-<tr class="separator:aa7d82a00b3bedb10647694e5edb44aad"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a2abe0702ee648c230f48c6fa95803016" id="r_a2abe0702ee648c230f48c6fa95803016"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a2abe0702ee648c230f48c6fa95803016">at_position</a> (std::size_t n, std::string value)</td></tr>
-<tr class="memdesc:a2abe0702ee648c230f48c6fa95803016"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the <code>n'th</code> (zero-indexed) <code>:</code>/<code>. </code> <br /></td></tr>
-<tr class="separator:a2abe0702ee648c230f48c6fa95803016"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a279369ef739ab6d95416ed8b4901774e" id="r_a279369ef739ab6d95416ed8b4901774e"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a279369ef739ab6d95416ed8b4901774e">segment_prefix</a> (std::string prefix, std::string separators=std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>))</td></tr>
+<tr class="memdesc:a279369ef739ab6d95416ed8b4901774e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the id begins with <code>prefix</code>, and <code>prefix</code> ends where a segment does — at one of <code>separators</code> or at the end of the id.  <br /></td></tr>
+<tr class="separator:a279369ef739ab6d95416ed8b4901774e"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a487d9cc3da1070b8abc1a5e2bd29d8b3" id="r_a487d9cc3da1070b8abc1a5e2bd29d8b3"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a487d9cc3da1070b8abc1a5e2bd29d8b3">contains_segment</a> (std::string segment, std::string separators=std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>))</td></tr>
+<tr class="memdesc:a487d9cc3da1070b8abc1a5e2bd29d8b3"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: <code>segment</code> appears as any <code>separators-delimited</code> token in the id.  <br /></td></tr>
+<tr class="separator:a487d9cc3da1070b8abc1a5e2bd29d8b3"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ad0fea8cca74622549580bf6d279472aa" id="r_ad0fea8cca74622549580bf6d279472aa"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad0fea8cca74622549580bf6d279472aa">at_position</a> (std::size_t n, std::string value, std::string separators=std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>))</td></tr>
+<tr class="memdesc:ad0fea8cca74622549580bf6d279472aa"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the <code>n'th</code> (zero-indexed) <code>separators-delimited</code> segment of the id equals <code>value</code>.  <br /></td></tr>
+<tr class="separator:ad0fea8cca74622549580bf6d279472aa"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1a066470dd08b1662c07b54839f6f21f" id="r_a1a066470dd08b1662c07b54839f6f21f"><td class="memItemLeft" align="right" valign="top"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a066470dd08b1662c07b54839f6f21f">starts_with</a> (std::string prefix)</td></tr>
 <tr class="memdesc:a1a066470dd08b1662c07b54839f6f21f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Match: the id begins with the substring <code>prefix</code>.  <br /></td></tr>
 <tr class="separator:a1a066470dd08b1662c07b54839f6f21f"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -187,6 +190,9 @@ Functions</h2></td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="var-members" name="var-members"></a>
 Variables</h2></td></tr>
+<tr class="memitem:ab3a8411de08409d9878b5ebdadcbb64a" id="r_ab3a8411de08409d9878b5ebdadcbb64a"><td class="memItemLeft" align="right" valign="top">constexpr std::string_view&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a> = &quot;:.&quot;</td></tr>
+<tr class="memdesc:ab3a8411de08409d9878b5ebdadcbb64a"><td class="mdescLeft">&#160;</td><td class="mdescRight">The <code>:</code>/<code>. </code> <br /></td></tr>
+<tr class="separator:ab3a8411de08409d9878b5ebdadcbb64a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a829292226ab92ad045570da3f0a6883e" id="r_a829292226ab92ad045570da3f0a6883e"><td class="memItemLeft" align="right" valign="top">constexpr const char *&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a829292226ab92ad045570da3f0a6883e">TIMESTAMP_STRPTIME_FORMAT</a> = &quot;%Y-%m-%d %T&quot;</td></tr>
 <tr class="memdesc:a829292226ab92ad045570da3f0a6883e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Tests in <code>parse_timestamp_Test.cpp</code> pin both <code>TIMESTAMP_STRPTIME_FORMAT</code> and <code>UNPARSEABLE_TIMESTAMP_SENTINEL</code> so producer/consumer drift surfaces as a test failure.  <br /></td></tr>
 <tr class="separator:a829292226ab92ad045570da3f0a6883e"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -343,8 +349,8 @@ Variables</h2></td></tr>
 
 </div>
 </div>
-<a id="a2abe0702ee648c230f48c6fa95803016" name="a2abe0702ee648c230f48c6fa95803016"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a2abe0702ee648c230f48c6fa95803016">&#9670;&#160;</a></span>at_position()</h2>
+<a id="ad0fea8cca74622549580bf6d279472aa" name="ad0fea8cca74622549580bf6d279472aa"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad0fea8cca74622549580bf6d279472aa">&#9670;&#160;</a></span>at_position()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -360,7 +366,12 @@ Variables</h2></td></tr>
         <tr>
           <td class="paramkey"></td>
           <td></td>
-          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>value</em></span>&#160;)</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>value</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>separators</em></span><span class="paramdefsep"> = </span><span class="paramdefval">std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -370,13 +381,13 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Match: the <code>n'th</code> (zero-indexed) <code>:</code>/<code>. </code></p>
-<p>-delimited segment of the id equals <code>value</code>. Returns false if the id has fewer than <code>n</code> + 1 segments. </p>
+<p>Match: the <code>n'th</code> (zero-indexed) <code>separators-delimited</code> segment of the id equals <code>value</code>. </p>
+<p>Returns false if the id has fewer than <code>n</code> + 1 segments. Positions count in the view <code>separators</code> selects, so a coarser set indexes coarser segments &ndash; for a scheme with a hierarchy, a depth. </p>
 
 </div>
 </div>
-<a id="aa7d82a00b3bedb10647694e5edb44aad" name="aa7d82a00b3bedb10647694e5edb44aad"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa7d82a00b3bedb10647694e5edb44aad">&#9670;&#160;</a></span>contains_segment()</h2>
+<a id="a487d9cc3da1070b8abc1a5e2bd29d8b3" name="a487d9cc3da1070b8abc1a5e2bd29d8b3"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a487d9cc3da1070b8abc1a5e2bd29d8b3">&#9670;&#160;</a></span>contains_segment()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -387,8 +398,12 @@ Variables</h2></td></tr>
         <tr>
           <td class="memname"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> ngen::serialization::contains_segment </td>
           <td>(</td>
-          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>segment</em></span></td><td>)</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>segment</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>separators</em></span><span class="paramdefsep"> = </span><span class="paramdefval">std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -398,8 +413,8 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Match: <code>segment</code> appears as any <code>:</code>/<code>. </code></p>
-<p>-delimited token in the id. Exact-token match — <code>"key_1"</code> does not match <code>"key_10"</code>. </p>
+<p>Match: <code>segment</code> appears as any <code>separators-delimited</code> token in the id. </p>
+<p>Exact-token match — <code>"key_1"</code> does not match <code>"key_10"</code>. </p>
 
 </div>
 </div>
@@ -429,7 +444,7 @@ Variables</h2></td></tr>
 <p>Match: the id equals <code>target</code> exactly. </p>
 <p>The default common case for restore-by-known-id. </p>
 
-<p class="reference">Referenced by <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_deserialization_protocol.html#a042bd97906a10264fe76709c457c4c3e">models::bmi::protocols::NgenDeserializationProtocol::run()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_deserialization_protocol.html#a4edc68342daa0270335a41492d437cfb">models::bmi::protocols::NgenDeserializationProtocol::run()</a>.</p>
 
 </div>
 </div>
@@ -557,8 +572,8 @@ Variables</h2></td></tr>
 
 </div>
 </div>
-<a id="a32fe07e60dc9339451c7ca5c36e90cd0" name="a32fe07e60dc9339451c7ca5c36e90cd0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a32fe07e60dc9339451c7ca5c36e90cd0">&#9670;&#160;</a></span>primary_prefix()</h2>
+<a id="a279369ef739ab6d95416ed8b4901774e" name="a279369ef739ab6d95416ed8b4901774e"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a279369ef739ab6d95416ed8b4901774e">&#9670;&#160;</a></span>segment_prefix()</h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -567,10 +582,14 @@ Variables</h2></td></tr>
   <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> ngen::serialization::primary_prefix </td>
+          <td class="memname"><a class="el" href="#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> ngen::serialization::segment_prefix </td>
           <td>(</td>
-          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>prefix</em></span></td><td>)</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>prefix</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
           <td></td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>separators</em></span><span class="paramdefsep"> = </span><span class="paramdefval">std::string(<a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)</span>&#160;)</td>
         </tr>
       </table>
   </td>
@@ -580,10 +599,43 @@ Variables</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Match: the first <code>:</code>/<code>. </code></p>
-<p>-delimited segment of the id equals <code>prefix</code>. Encodes the ngen v0.2 composition convention where <code>"cat-1"</code> matches both <code>"cat-1:cfe"</code> and <code>"cat-1.0:cfe:multi"</code>. </p>
+<p>Match: the id begins with <code>prefix</code>, and <code>prefix</code> ends where a segment does — at one of <code>separators</code> or at the end of the id. </p>
+<p>With separators <code>":."</code>, <code>"a"</code> matches <code>"a:x"</code> and <code>"a:x.0:y"</code>, <code>"a:x"</code> matches <code>"a:x.0:y"</code>, and neither matches <code>"a:xx"</code>.</p>
+<p>Matches the entire segment, use stats_with for partial matches. With no separators provided, the prefix is exact_id. </p>
 
-<p class="reference">Referenced by <a class="el" href="namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02deserialization_8cpp_03.html#a5c1395c7f12507c41924c9406eb56387">models::bmi::protocols::anonymous_namespace{deserialization.cpp}::make_scope()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02deserialization_8cpp_03.html#a5de4f350435b4dc3b1930de7bf90dc60">models::bmi::protocols::anonymous_namespace{deserialization.cpp}::make_scope()</a>.</p>
+
+</div>
+</div>
+<a id="ad6be534258678b69cb130c171dfef399" name="ad6be534258678b69cb130c171dfef399"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ad6be534258678b69cb130c171dfef399">&#9670;&#160;</a></span>segments()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::vector&lt; std::string_view &gt; ngen::serialization::segments </td>
+          <td>(</td>
+          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::string_view</td>          <td class="paramname"><span class="paramname"><em>separators</em></span><span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Split <code>id</code> into its segments on any character in <code>separators</code>. </p>
+<p>The library has no segment convention of its own — whoever composes the ids says what delimits them, and the helpers below take the same parameter. Returns views into <code>id</code>, valid for as long as it is. Allocates, so it is for callers that want the whole split; the predicates below walk the id in place instead, being on the index-build path. </p>
 
 </div>
 </div>
@@ -616,6 +668,33 @@ Variables</h2></td></tr>
 </div>
 </div>
 <h2 class="groupheader">Variable Documentation</h2>
+<a id="ab3a8411de08409d9878b5ebdadcbb64a" name="ab3a8411de08409d9878b5ebdadcbb64a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ab3a8411de08409d9878b5ebdadcbb64a">&#9670;&#160;</a></span>LEGACY_SEPARATORS</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::string_view ngen::serialization::LEGACY_SEPARATORS = &quot;:.&quot;</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">constexpr</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>The <code>:</code>/<code>. </code></p>
+<p>convention these helpers were originally written against, kept as the default so a caller that has not yet said what delimits its ids reads them as it always did. </p>
+
+<p class="reference">Referenced by <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_deserialization_protocol.html#a25f256d2a8051d5bc3f4cda89906bede">models::bmi::protocols::NgenDeserializationProtocol::initialize()</a>.</p>
+
+</div>
+</div>
 <a id="aff24c1a5112f35b3202ed473217b8f56" name="aff24c1a5112f35b3202ed473217b8f56"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#aff24c1a5112f35b3202ed473217b8f56">&#9670;&#160;</a></span>LIBRARY_VERSION_MAJOR</h2>
 
@@ -756,7 +835,7 @@ Variables</h2></td></tr>
 <p>Out-of-band value returned by <code>parse_timestamp</code> and its helpers when the input string cannot be resolved to a Unix epoch. </p>
 <p>INT64_MIN interpreted as Unix epoch is roughly 9.2e18 seconds before 1970 — far enough before any plausible simulated moment </p>
 
-<p class="reference">Referenced by <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_deserialization_protocol.html#a25f256d2a8051d5bc3f4cda89906bede">models::bmi::protocols::NgenDeserializationProtocol::initialize()</a>, <a class="el" href="#a0e8a026f55fe81c3395abe0e2a9cd94a">parse_epoch_string()</a>, <a class="el" href="#ac9800d1eb5efdb0cdbb164b9faf11568">parse_formatted_time()</a>, <a class="el" href="#a64397bb61fbee02e6727e14ce1ff97e5">parse_timestamp()</a>, and <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_serialization_protocol.html#a4d3c5f4c129031743603891b3154f2e2">models::bmi::protocols::NgenSerializationProtocol::run()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_deserialization_protocol.html#a25f256d2a8051d5bc3f4cda89906bede">models::bmi::protocols::NgenDeserializationProtocol::initialize()</a>, <a class="el" href="#a0e8a026f55fe81c3395abe0e2a9cd94a">parse_epoch_string()</a>, <a class="el" href="#ac9800d1eb5efdb0cdbb164b9faf11568">parse_formatted_time()</a>, <a class="el" href="#a64397bb61fbee02e6727e14ce1ff97e5">parse_timestamp()</a>, and <a class="el" href="classmodels_1_1bmi_1_1protocols_1_1_ngen_serialization_protocol.html#a54311b9d44ccbb96cf1d3afe224cb61f">models::bmi::protocols::NgenSerializationProtocol::run()</a>.</p>
 
 </div>
 </div>
@@ -766,7 +845,7 @@ Variables</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacengen.html">ngen</a></li><li class="navelem"><a class="el" href="namespacengen_1_1serialization.html">serialization</a></li>
-    <li class="footer">Generated on Mon Dec 14 2026 17:46:03 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 23 2026 22:28:00 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

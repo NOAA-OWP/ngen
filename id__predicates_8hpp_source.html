@@ -131,131 +131,175 @@ $(function(){initNavTree('id__predicates_8hpp_source.html',''); initResizable(tr
 <div class="line"><a id="l00030" name="l00030"></a><span class="lineno">   30</span><span class="comment">schemes. Applications may freely supply their own closures —</span></div>
 <div class="line"><a id="l00031" name="l00031"></a><span class="lineno">   31</span><span class="comment">the library calls them as opaque truth.</span></div>
 <div class="line"><a id="l00032" name="l00032"></a><span class="lineno">   32</span><span class="comment"></span> </div>
-<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment">Closure contract</span></div>
-<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment">----------------</span></div>
-<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment">- *Pure-ish.* Called once per record during the index walk; no</span></div>
-<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment">  order-sensitive side effects beyond logging / telemetry.</span></div>
-<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment">- *Cheap-ish.* On the hot index-build path; a slow predicate</span></div>
-<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment">  slows the walk linearly in record count.</span></div>
-<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment">- *Stable for the Reader&#39;s lifetime.* The library may memoize</span></div>
-<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">  the matched-id set once the walk completes — don&#39;t mutate</span></div>
-<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment">  captures in ways that would retroactively change verdicts.</span></div>
-<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment">*/</span></div>
-<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="preprocessor">#pragma once</span></div>
-<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span> </div>
-<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
-<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="preprocessor">#include &lt;functional&gt;</span></div>
-<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="preprocessor">#include &lt;string&gt;</span></div>
-<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="preprocessor">#include &lt;utility&gt;</span></div>
-<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
-<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span> </div>
-<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespacengen.html">ngen</a>{ <span class="keyword">namespace </span>serialization{</div>
-<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span> </div>
-<div class="line"><a id="l00056" name="l00056"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">   56</a></span><span class="keyword">using </span><a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> = std::function&lt;bool(<span class="keyword">const</span> std::string&amp; <span class="keywordtype">id</span>)&gt;;</div>
-<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span> </div>
-<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment">// ----- Stock helpers ------------------------------------------------</span></div>
-<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span> </div>
-<div class="foldopen" id="foldopen00062" data-start="{" data-end="}">
-<div class="line"><a id="l00062" name="l00062"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">   62</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">exact_id</a>(std::string target) {</div>
-<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span>    <span class="keywordflow">return</span> [t = std::move(target)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span>        <span class="keywordflow">return</span> <span class="keywordtype">id</span> == t;</div>
-<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span>    };</div>
-<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span>}</div>
-</div>
-<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span> </div>
-<div class="foldopen" id="foldopen00071" data-start="{" data-end="}">
-<div class="line"><a id="l00071" name="l00071"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a32fe07e60dc9339451c7ca5c36e90cd0">   71</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a32fe07e60dc9339451c7ca5c36e90cd0">primary_prefix</a>(std::string prefix) {</div>
-<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span>    <span class="keywordflow">return</span> [p = std::move(prefix)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span>        <span class="keyword">const</span> <span class="keyword">auto</span> d = <span class="keywordtype">id</span>.find_first_of(<span class="stringliteral">&quot;:.&quot;</span>);</div>
-<div class="line"><a id="l00074" name="l00074"></a><span class="lineno">   74</span>        <span class="keyword">const</span> <span class="keyword">auto</span> head = (d == std::string::npos) ? <span class="keywordtype">id</span> : <span class="keywordtype">id</span>.substr(0, d);</div>
-<div class="line"><a id="l00075" name="l00075"></a><span class="lineno">   75</span>        <span class="keywordflow">return</span> head == p;</div>
-<div class="line"><a id="l00076" name="l00076"></a><span class="lineno">   76</span>    };</div>
-<div class="line"><a id="l00077" name="l00077"></a><span class="lineno">   77</span>}</div>
-</div>
+<div class="line"><a id="l00033" name="l00033"></a><span class="lineno">   33</span><span class="comment">Segments and views</span></div>
+<div class="line"><a id="l00034" name="l00034"></a><span class="lineno">   34</span><span class="comment">------------------</span></div>
+<div class="line"><a id="l00035" name="l00035"></a><span class="lineno">   35</span><span class="comment">A segment is a token: a run of the key holding none of the separators</span></div>
+<div class="line"><a id="l00036" name="l00036"></a><span class="lineno">   36</span><span class="comment">the library is handed, bounded at each end by one of them or by an end</span></div>
+<div class="line"><a id="l00037" name="l00037"></a><span class="lineno">   37</span><span class="comment">of the key.</span></div>
+<div class="line"><a id="l00038" name="l00038"></a><span class="lineno">   38</span><span class="comment"></span> </div>
+<div class="line"><a id="l00039" name="l00039"></a><span class="lineno">   39</span><span class="comment">The separators are a set, so naming one twice or naming them in a</span></div>
+<div class="line"><a id="l00040" name="l00040"></a><span class="lineno">   40</span><span class="comment">different order changes nothing; what orders the segments is where</span></div>
+<div class="line"><a id="l00041" name="l00041"></a><span class="lineno">   41</span><span class="comment">the separators fall in the key, never how they were listed.</span></div>
+<div class="line"><a id="l00042" name="l00042"></a><span class="lineno">   42</span><span class="comment"></span> </div>
+<div class="line"><a id="l00043" name="l00043"></a><span class="lineno">   43</span><span class="comment">The predicates look at a *view* of a key under the separators.</span></div>
+<div class="line"><a id="l00044" name="l00044"></a><span class="lineno">   44</span><span class="comment">This lets a scheme carry a hierarchy in its keys, without these</span></div>
+<div class="line"><a id="l00045" name="l00045"></a><span class="lineno">   45</span><span class="comment">functions having to interpret it. The separators decompose a key</span></div>
+<div class="line"><a id="l00046" name="l00046"></a><span class="lineno">   46</span><span class="comment">into an ordered run of segments; no segment among them is special.</span></div>
+<div class="line"><a id="l00047" name="l00047"></a><span class="lineno">   47</span><span class="comment">Over that run the predicates ask three questions: does a leading</span></div>
+<div class="line"><a id="l00048" name="l00048"></a><span class="lineno">   48</span><span class="comment">run of segments equal this prefix (segment_prefix), is this segment</span></div>
+<div class="line"><a id="l00049" name="l00049"></a><span class="lineno">   49</span><span class="comment">among them (contains_segment), and is the segment at position n</span></div>
+<div class="line"><a id="l00050" name="l00050"></a><span class="lineno">   50</span><span class="comment">this value (at_position). The more separators matched, the finer</span></div>
+<div class="line"><a id="l00051" name="l00051"></a><span class="lineno">   51</span><span class="comment">the decomposition. What that means to callers is up to them.</span></div>
+<div class="line"><a id="l00052" name="l00052"></a><span class="lineno">   52</span><span class="comment"></span> </div>
+<div class="line"><a id="l00053" name="l00053"></a><span class="lineno">   53</span><span class="comment">Closure contract</span></div>
+<div class="line"><a id="l00054" name="l00054"></a><span class="lineno">   54</span><span class="comment">----------------</span></div>
+<div class="line"><a id="l00055" name="l00055"></a><span class="lineno">   55</span><span class="comment">- *Pure-ish.* Called once per record during the index walk; no</span></div>
+<div class="line"><a id="l00056" name="l00056"></a><span class="lineno">   56</span><span class="comment">  order-sensitive side effects beyond logging / telemetry.</span></div>
+<div class="line"><a id="l00057" name="l00057"></a><span class="lineno">   57</span><span class="comment">- *Cheap-ish.* On the hot index-build path; a slow predicate</span></div>
+<div class="line"><a id="l00058" name="l00058"></a><span class="lineno">   58</span><span class="comment">  slows the walk linearly in record count.</span></div>
+<div class="line"><a id="l00059" name="l00059"></a><span class="lineno">   59</span><span class="comment">- *Stable for the Reader&#39;s lifetime.* The library may memoize</span></div>
+<div class="line"><a id="l00060" name="l00060"></a><span class="lineno">   60</span><span class="comment">  the matched-id set once the walk completes — don&#39;t mutate</span></div>
+<div class="line"><a id="l00061" name="l00061"></a><span class="lineno">   61</span><span class="comment">  captures in ways that would retroactively change verdicts.</span></div>
+<div class="line"><a id="l00062" name="l00062"></a><span class="lineno">   62</span><span class="comment">*/</span></div>
+<div class="line"><a id="l00063" name="l00063"></a><span class="lineno">   63</span><span class="preprocessor">#pragma once</span></div>
+<div class="line"><a id="l00064" name="l00064"></a><span class="lineno">   64</span> </div>
+<div class="line"><a id="l00065" name="l00065"></a><span class="lineno">   65</span><span class="preprocessor">#include &lt;cstddef&gt;</span></div>
+<div class="line"><a id="l00066" name="l00066"></a><span class="lineno">   66</span><span class="preprocessor">#include &lt;functional&gt;</span></div>
+<div class="line"><a id="l00067" name="l00067"></a><span class="lineno">   67</span><span class="preprocessor">#include &lt;string&gt;</span></div>
+<div class="line"><a id="l00068" name="l00068"></a><span class="lineno">   68</span><span class="preprocessor">#include &lt;string_view&gt;</span></div>
+<div class="line"><a id="l00069" name="l00069"></a><span class="lineno">   69</span><span class="preprocessor">#include &lt;utility&gt;</span></div>
+<div class="line"><a id="l00070" name="l00070"></a><span class="lineno">   70</span><span class="preprocessor">#include &lt;vector&gt;</span></div>
+<div class="line"><a id="l00071" name="l00071"></a><span class="lineno">   71</span> </div>
+<div class="line"><a id="l00072" name="l00072"></a><span class="lineno">   72</span><span class="keyword">namespace </span><a class="code hl_namespace" href="namespacengen.html">ngen</a>{ <span class="keyword">namespace </span>serialization{</div>
+<div class="line"><a id="l00073" name="l00073"></a><span class="lineno">   73</span> </div>
+<div class="line"><a id="l00077" name="l00077"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">   77</a></span><span class="keyword">using </span><a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> = std::function&lt;bool(<span class="keyword">const</span> std::string&amp; <span class="keywordtype">id</span>)&gt;;</div>
 <div class="line"><a id="l00078" name="l00078"></a><span class="lineno">   78</span> </div>
-<div class="foldopen" id="foldopen00082" data-start="{" data-end="}">
-<div class="line"><a id="l00082" name="l00082"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#aa7d82a00b3bedb10647694e5edb44aad">   82</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#aa7d82a00b3bedb10647694e5edb44aad">contains_segment</a>(std::string segment) {</div>
-<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span>    <span class="keywordflow">return</span> [s = std::move(segment)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00084" name="l00084"></a><span class="lineno">   84</span>        std::size_t start = 0;</div>
-<div class="line"><a id="l00085" name="l00085"></a><span class="lineno">   85</span>        <span class="keywordflow">while</span> (start &lt;= <span class="keywordtype">id</span>.size()) {</div>
-<div class="line"><a id="l00086" name="l00086"></a><span class="lineno">   86</span>            <span class="keyword">const</span> <span class="keyword">auto</span> d   = <span class="keywordtype">id</span>.find_first_of(<span class="stringliteral">&quot;:.&quot;</span>, start);</div>
-<div class="line"><a id="l00087" name="l00087"></a><span class="lineno">   87</span>            <span class="keyword">const</span> <span class="keyword">auto</span> end = (d == std::string::npos) ? <span class="keywordtype">id</span>.size() : d;</div>
-<div class="line"><a id="l00088" name="l00088"></a><span class="lineno">   88</span>            <span class="keywordflow">if</span> (<span class="keywordtype">id</span>.compare(start, end - start, s) == 0) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00089" name="l00089"></a><span class="lineno">   89</span>            <span class="keywordflow">if</span> (d == std::string::npos) <span class="keywordflow">break</span>;</div>
-<div class="line"><a id="l00090" name="l00090"></a><span class="lineno">   90</span>            start = d + 1;</div>
-<div class="line"><a id="l00091" name="l00091"></a><span class="lineno">   91</span>        }</div>
-<div class="line"><a id="l00092" name="l00092"></a><span class="lineno">   92</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00093" name="l00093"></a><span class="lineno">   93</span>    };</div>
-<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>}</div>
+<div class="line"><a id="l00082" name="l00082"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">   82</a></span><span class="keyword">constexpr</span> std::string_view <a class="code hl_variable" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a> = <span class="stringliteral">&quot;:.&quot;</span>;</div>
+<div class="line"><a id="l00083" name="l00083"></a><span class="lineno">   83</span> </div>
+<div class="foldopen" id="foldopen00093" data-start="{" data-end="}">
+<div class="line"><a id="l00093" name="l00093"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#ad6be534258678b69cb130c171dfef399">   93</a></span><span class="keyword">inline</span> std::vector&lt;std::string_view&gt; <a class="code hl_function" href="namespacengen_1_1serialization.html#ad6be534258678b69cb130c171dfef399">segments</a>(std::string_view <span class="keywordtype">id</span>,</div>
+<div class="line"><a id="l00094" name="l00094"></a><span class="lineno">   94</span>                                              std::string_view separators = <a class="code hl_variable" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>) {</div>
+<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span>    std::vector&lt;std::string_view&gt; out;</div>
+<div class="line"><a id="l00096" name="l00096"></a><span class="lineno">   96</span>    std::size_t start = 0;</div>
+<div class="line"><a id="l00097" name="l00097"></a><span class="lineno">   97</span>    <span class="keywordflow">while</span> (start &lt;= <span class="keywordtype">id</span>.size()) {</div>
+<div class="line"><a id="l00098" name="l00098"></a><span class="lineno">   98</span>        <span class="keyword">const</span> <span class="keyword">auto</span> d   = <span class="keywordtype">id</span>.find_first_of(separators, start);</div>
+<div class="line"><a id="l00099" name="l00099"></a><span class="lineno">   99</span>        <span class="keyword">const</span> <span class="keyword">auto</span> end = (d == std::string_view::npos) ? <span class="keywordtype">id</span>.size() : d;</div>
+<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>        out.push_back(<span class="keywordtype">id</span>.substr(start, end - start));</div>
+<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        <span class="keywordflow">if</span> (d == std::string_view::npos) <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        start = d + 1;</div>
+<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>    }</div>
+<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>    <span class="keywordflow">return</span> out;</div>
+<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>}</div>
 </div>
-<div class="line"><a id="l00095" name="l00095"></a><span class="lineno">   95</span> </div>
-<div class="foldopen" id="foldopen00099" data-start="{" data-end="}">
-<div class="line"><a id="l00099" name="l00099"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a2abe0702ee648c230f48c6fa95803016">   99</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a2abe0702ee648c230f48c6fa95803016">at_position</a>(std::size_t n, std::string value) {</div>
-<div class="line"><a id="l00100" name="l00100"></a><span class="lineno">  100</span>    <span class="keywordflow">return</span> [n, v = std::move(value)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00101" name="l00101"></a><span class="lineno">  101</span>        std::size_t start = 0;</div>
-<div class="line"><a id="l00102" name="l00102"></a><span class="lineno">  102</span>        std::size_t seg   = 0;</div>
-<div class="line"><a id="l00103" name="l00103"></a><span class="lineno">  103</span>        <span class="keywordflow">while</span> (start &lt;= <span class="keywordtype">id</span>.size()) {</div>
-<div class="line"><a id="l00104" name="l00104"></a><span class="lineno">  104</span>            <span class="keyword">const</span> <span class="keyword">auto</span> d   = <span class="keywordtype">id</span>.find_first_of(<span class="stringliteral">&quot;:.&quot;</span>, start);</div>
-<div class="line"><a id="l00105" name="l00105"></a><span class="lineno">  105</span>            <span class="keyword">const</span> <span class="keyword">auto</span> end = (d == std::string::npos) ? <span class="keywordtype">id</span>.size() : d;</div>
-<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span>            <span class="keywordflow">if</span> (seg == n) {</div>
-<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span>                <span class="keywordflow">return</span> <span class="keywordtype">id</span>.compare(start, end - start, v) == 0;</div>
-<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span>            }</div>
-<div class="line"><a id="l00109" name="l00109"></a><span class="lineno">  109</span>            <span class="keywordflow">if</span> (d == std::string::npos) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00110" name="l00110"></a><span class="lineno">  110</span>            start = d + 1;</div>
-<div class="line"><a id="l00111" name="l00111"></a><span class="lineno">  111</span>            ++seg;</div>
-<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>        }</div>
-<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00106" name="l00106"></a><span class="lineno">  106</span> </div>
+<div class="line"><a id="l00107" name="l00107"></a><span class="lineno">  107</span><span class="comment">// ----- Stock helpers ------------------------------------------------</span></div>
+<div class="line"><a id="l00108" name="l00108"></a><span class="lineno">  108</span> </div>
+<div class="foldopen" id="foldopen00111" data-start="{" data-end="}">
+<div class="line"><a id="l00111" name="l00111"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">  111</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">exact_id</a>(std::string target) {</div>
+<div class="line"><a id="l00112" name="l00112"></a><span class="lineno">  112</span>    <span class="keywordflow">return</span> [t = std::move(target)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00113" name="l00113"></a><span class="lineno">  113</span>        <span class="keywordflow">return</span> <span class="keywordtype">id</span> == t;</div>
 <div class="line"><a id="l00114" name="l00114"></a><span class="lineno">  114</span>    };</div>
 <div class="line"><a id="l00115" name="l00115"></a><span class="lineno">  115</span>}</div>
 </div>
 <div class="line"><a id="l00116" name="l00116"></a><span class="lineno">  116</span> </div>
-<div class="foldopen" id="foldopen00119" data-start="{" data-end="}">
-<div class="line"><a id="l00119" name="l00119"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">  119</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">starts_with</a>(std::string prefix) {</div>
-<div class="line"><a id="l00120" name="l00120"></a><span class="lineno">  120</span>    <span class="keywordflow">return</span> [p = std::move(prefix)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00121" name="l00121"></a><span class="lineno">  121</span>        <span class="keywordflow">return</span> <span class="keywordtype">id</span>.size() &gt;= p.size() &amp;&amp;</div>
-<div class="line"><a id="l00122" name="l00122"></a><span class="lineno">  122</span>               <span class="keywordtype">id</span>.compare(0, p.size(), p) == 0;</div>
-<div class="line"><a id="l00123" name="l00123"></a><span class="lineno">  123</span>    };</div>
-<div class="line"><a id="l00124" name="l00124"></a><span class="lineno">  124</span>}</div>
+<div class="line"><a id="l00117" name="l00117"></a><span class="lineno">  117</span> </div>
+<div class="foldopen" id="foldopen00125" data-start="{" data-end="}">
+<div class="line"><a id="l00125" name="l00125"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a279369ef739ab6d95416ed8b4901774e">  125</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a279369ef739ab6d95416ed8b4901774e">segment_prefix</a>(std::string prefix,</div>
+<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span>                                  std::string separators = std::string(<a class="code hl_variable" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)) {</div>
+<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span>    <span class="keywordflow">return</span> [p = std::move(prefix), s = std::move(separators)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00128" name="l00128"></a><span class="lineno">  128</span>        <span class="keywordflow">if</span> (<span class="keywordtype">id</span>.size() &lt; p.size() || <span class="keywordtype">id</span>.compare(0, p.size(), p) != 0) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00129" name="l00129"></a><span class="lineno">  129</span>        <span class="keywordflow">return</span> <span class="keywordtype">id</span>.size() == p.size() || s.find(<span class="keywordtype">id</span>[p.size()]) != std::string::npos;</div>
+<div class="line"><a id="l00130" name="l00130"></a><span class="lineno">  130</span>    };</div>
+<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>}</div>
 </div>
-<div class="line"><a id="l00125" name="l00125"></a><span class="lineno">  125</span> </div>
-<div class="line"><a id="l00126" name="l00126"></a><span class="lineno">  126</span><span class="comment">// ----- Combinators --------------------------------------------------</span></div>
-<div class="line"><a id="l00127" name="l00127"></a><span class="lineno">  127</span> </div>
-<div class="foldopen" id="foldopen00130" data-start="{" data-end="}">
-<div class="line"><a id="l00130" name="l00130"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">  130</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">all_of</a>(std::vector&lt;IdPredicate&gt; preds) {</div>
-<div class="line"><a id="l00131" name="l00131"></a><span class="lineno">  131</span>    <span class="keywordflow">return</span> [p = std::move(preds)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; f : p) <span class="keywordflow">if</span> (!f(<span class="keywordtype">id</span>)) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00133" name="l00133"></a><span class="lineno">  133</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00134" name="l00134"></a><span class="lineno">  134</span>    };</div>
-<div class="line"><a id="l00135" name="l00135"></a><span class="lineno">  135</span>}</div>
+<div class="line"><a id="l00132" name="l00132"></a><span class="lineno">  132</span> </div>
+<div class="foldopen" id="foldopen00136" data-start="{" data-end="}">
+<div class="line"><a id="l00136" name="l00136"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a487d9cc3da1070b8abc1a5e2bd29d8b3">  136</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a487d9cc3da1070b8abc1a5e2bd29d8b3">contains_segment</a>(std::string segment,</div>
+<div class="line"><a id="l00137" name="l00137"></a><span class="lineno">  137</span>                                    std::string separators = std::string(<a class="code hl_variable" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)) {</div>
+<div class="line"><a id="l00138" name="l00138"></a><span class="lineno">  138</span>    <span class="keywordflow">return</span> [s = std::move(segment), sep = std::move(separators)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>        std::size_t start = 0;</div>
+<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>        <span class="keywordflow">while</span> (start &lt;= <span class="keywordtype">id</span>.size()) {</div>
+<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>            <span class="keyword">const</span> <span class="keyword">auto</span> d   = <span class="keywordtype">id</span>.find_first_of(sep, start);</div>
+<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>            <span class="keyword">const</span> <span class="keyword">auto</span> end = (d == std::string::npos) ? <span class="keywordtype">id</span>.size() : d;</div>
+<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>            <span class="keywordflow">if</span> (<span class="keywordtype">id</span>.compare(start, end - start, s) == 0) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span>            <span class="keywordflow">if</span> (d == std::string::npos) <span class="keywordflow">break</span>;</div>
+<div class="line"><a id="l00145" name="l00145"></a><span class="lineno">  145</span>            start = d + 1;</div>
+<div class="line"><a id="l00146" name="l00146"></a><span class="lineno">  146</span>        }</div>
+<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>    };</div>
+<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>}</div>
 </div>
-<div class="line"><a id="l00136" name="l00136"></a><span class="lineno">  136</span> </div>
-<div class="foldopen" id="foldopen00138" data-start="{" data-end="}">
-<div class="line"><a id="l00138" name="l00138"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">  138</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">any_of</a>(std::vector&lt;IdPredicate&gt; preds) {</div>
-<div class="line"><a id="l00139" name="l00139"></a><span class="lineno">  139</span>    <span class="keywordflow">return</span> [p = std::move(preds)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00140" name="l00140"></a><span class="lineno">  140</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; f : p) <span class="keywordflow">if</span> (f(<span class="keywordtype">id</span>)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
-<div class="line"><a id="l00141" name="l00141"></a><span class="lineno">  141</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
-<div class="line"><a id="l00142" name="l00142"></a><span class="lineno">  142</span>    };</div>
-<div class="line"><a id="l00143" name="l00143"></a><span class="lineno">  143</span>}</div>
+<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span> </div>
+<div class="foldopen" id="foldopen00156" data-start="{" data-end="}">
+<div class="line"><a id="l00156" name="l00156"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#ad0fea8cca74622549580bf6d279472aa">  156</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#ad0fea8cca74622549580bf6d279472aa">at_position</a>(std::size_t n, std::string value,</div>
+<div class="line"><a id="l00157" name="l00157"></a><span class="lineno">  157</span>                               std::string separators = std::string(<a class="code hl_variable" href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">LEGACY_SEPARATORS</a>)) {</div>
+<div class="line"><a id="l00158" name="l00158"></a><span class="lineno">  158</span>    <span class="keywordflow">return</span> [n, v = std::move(value), sep = std::move(separators)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00159" name="l00159"></a><span class="lineno">  159</span>        std::size_t start = 0;</div>
+<div class="line"><a id="l00160" name="l00160"></a><span class="lineno">  160</span>        std::size_t seg   = 0;</div>
+<div class="line"><a id="l00161" name="l00161"></a><span class="lineno">  161</span>        <span class="keywordflow">while</span> (start &lt;= <span class="keywordtype">id</span>.size()) {</div>
+<div class="line"><a id="l00162" name="l00162"></a><span class="lineno">  162</span>            <span class="keyword">const</span> <span class="keyword">auto</span> d   = <span class="keywordtype">id</span>.find_first_of(sep, start);</div>
+<div class="line"><a id="l00163" name="l00163"></a><span class="lineno">  163</span>            <span class="keyword">const</span> <span class="keyword">auto</span> end = (d == std::string::npos) ? <span class="keywordtype">id</span>.size() : d;</div>
+<div class="line"><a id="l00164" name="l00164"></a><span class="lineno">  164</span>            <span class="keywordflow">if</span> (seg == n) {</div>
+<div class="line"><a id="l00165" name="l00165"></a><span class="lineno">  165</span>                <span class="keywordflow">return</span> <span class="keywordtype">id</span>.compare(start, end - start, v) == 0;</div>
+<div class="line"><a id="l00166" name="l00166"></a><span class="lineno">  166</span>            }</div>
+<div class="line"><a id="l00167" name="l00167"></a><span class="lineno">  167</span>            <span class="keywordflow">if</span> (d == std::string::npos) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00168" name="l00168"></a><span class="lineno">  168</span>            start = d + 1;</div>
+<div class="line"><a id="l00169" name="l00169"></a><span class="lineno">  169</span>            ++seg;</div>
+<div class="line"><a id="l00170" name="l00170"></a><span class="lineno">  170</span>        }</div>
+<div class="line"><a id="l00171" name="l00171"></a><span class="lineno">  171</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00172" name="l00172"></a><span class="lineno">  172</span>    };</div>
+<div class="line"><a id="l00173" name="l00173"></a><span class="lineno">  173</span>}</div>
 </div>
-<div class="line"><a id="l00144" name="l00144"></a><span class="lineno">  144</span> </div>
-<div class="foldopen" id="foldopen00146" data-start="{" data-end="}">
-<div class="line"><a id="l00146" name="l00146"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">  146</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">not_fn</a>(<a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> p) {</div>
-<div class="line"><a id="l00147" name="l00147"></a><span class="lineno">  147</span>    <span class="keywordflow">return</span> [inner = std::move(p)](<span class="keyword">const</span> std::string&amp; id) {</div>
-<div class="line"><a id="l00148" name="l00148"></a><span class="lineno">  148</span>        <span class="keywordflow">return</span> !inner(<span class="keywordtype">id</span>);</div>
-<div class="line"><a id="l00149" name="l00149"></a><span class="lineno">  149</span>    };</div>
-<div class="line"><a id="l00150" name="l00150"></a><span class="lineno">  150</span>}</div>
+<div class="line"><a id="l00174" name="l00174"></a><span class="lineno">  174</span> </div>
+<div class="foldopen" id="foldopen00177" data-start="{" data-end="}">
+<div class="line"><a id="l00177" name="l00177"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">  177</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">starts_with</a>(std::string prefix) {</div>
+<div class="line"><a id="l00178" name="l00178"></a><span class="lineno">  178</span>    <span class="keywordflow">return</span> [p = std::move(prefix)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00179" name="l00179"></a><span class="lineno">  179</span>        <span class="keywordflow">return</span> <span class="keywordtype">id</span>.size() &gt;= p.size() &amp;&amp;</div>
+<div class="line"><a id="l00180" name="l00180"></a><span class="lineno">  180</span>               <span class="keywordtype">id</span>.compare(0, p.size(), p) == 0;</div>
+<div class="line"><a id="l00181" name="l00181"></a><span class="lineno">  181</span>    };</div>
+<div class="line"><a id="l00182" name="l00182"></a><span class="lineno">  182</span>}</div>
 </div>
-<div class="line"><a id="l00151" name="l00151"></a><span class="lineno">  151</span> </div>
-<div class="line"><a id="l00152" name="l00152"></a><span class="lineno">  152</span>}}  <span class="comment">// namespace ngen::serialization</span></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a1a066470dd08b1662c07b54839f6f21f"><div class="ttname"><a href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">ngen::serialization::starts_with</a></div><div class="ttdeci">IdPredicate starts_with(std::string prefix)</div><div class="ttdoc">Match: the id begins with the substring prefix.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:119</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a2abe0702ee648c230f48c6fa95803016"><div class="ttname"><a href="namespacengen_1_1serialization.html#a2abe0702ee648c230f48c6fa95803016">ngen::serialization::at_position</a></div><div class="ttdeci">IdPredicate at_position(std::size_t n, std::string value)</div><div class="ttdoc">Match: the n'th (zero-indexed) :/.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:99</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a32fe07e60dc9339451c7ca5c36e90cd0"><div class="ttname"><a href="namespacengen_1_1serialization.html#a32fe07e60dc9339451c7ca5c36e90cd0">ngen::serialization::primary_prefix</a></div><div class="ttdeci">IdPredicate primary_prefix(std::string prefix)</div><div class="ttdoc">Match: the first :/.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:71</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a3fc67cb4eb1ffead4aea87e0921d270a"><div class="ttname"><a href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">ngen::serialization::IdPredicate</a></div><div class="ttdeci">std::function&lt; bool(const std::string &amp;id)&gt; IdPredicate</div><div class="ttdoc">Eligibility predicate over a SerializationRecord's id string.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:56</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a4e37d6ed11d58f17c29cb691c8bd5a75"><div class="ttname"><a href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">ngen::serialization::any_of</a></div><div class="ttdeci">IdPredicate any_of(std::vector&lt; IdPredicate &gt; preds)</div><div class="ttdoc">Any sub-predicate true.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:138</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a80eec0e02817d7401fbd6ed2ce133f3c"><div class="ttname"><a href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">ngen::serialization::all_of</a></div><div class="ttdeci">IdPredicate all_of(std::vector&lt; IdPredicate &gt; preds)</div><div class="ttdoc">All sub-predicates must be true.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:130</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_aa554ebc1a5bb19eaee1dada4977ebd4b"><div class="ttname"><a href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">ngen::serialization::not_fn</a></div><div class="ttdeci">IdPredicate not_fn(IdPredicate p)</div><div class="ttdoc">Inverse of p.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:146</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_aa7d82a00b3bedb10647694e5edb44aad"><div class="ttname"><a href="namespacengen_1_1serialization.html#aa7d82a00b3bedb10647694e5edb44aad">ngen::serialization::contains_segment</a></div><div class="ttdeci">IdPredicate contains_segment(std::string segment)</div><div class="ttdoc">Match: segment appears as any :/.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:82</div></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_aca9057cf8e595566c3fe8ae39b5738b2"><div class="ttname"><a href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">ngen::serialization::exact_id</a></div><div class="ttdeci">IdPredicate exact_id(std::string target)</div><div class="ttdoc">Match: the id equals target exactly.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:62</div></div>
+<div class="line"><a id="l00183" name="l00183"></a><span class="lineno">  183</span> </div>
+<div class="line"><a id="l00184" name="l00184"></a><span class="lineno">  184</span><span class="comment">// ----- Combinators --------------------------------------------------</span></div>
+<div class="line"><a id="l00185" name="l00185"></a><span class="lineno">  185</span> </div>
+<div class="foldopen" id="foldopen00188" data-start="{" data-end="}">
+<div class="line"><a id="l00188" name="l00188"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">  188</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">all_of</a>(std::vector&lt;IdPredicate&gt; preds) {</div>
+<div class="line"><a id="l00189" name="l00189"></a><span class="lineno">  189</span>    <span class="keywordflow">return</span> [p = std::move(preds)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00190" name="l00190"></a><span class="lineno">  190</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; f : p) <span class="keywordflow">if</span> (!f(<span class="keywordtype">id</span>)) <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00191" name="l00191"></a><span class="lineno">  191</span>        <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00192" name="l00192"></a><span class="lineno">  192</span>    };</div>
+<div class="line"><a id="l00193" name="l00193"></a><span class="lineno">  193</span>}</div>
+</div>
+<div class="line"><a id="l00194" name="l00194"></a><span class="lineno">  194</span> </div>
+<div class="foldopen" id="foldopen00196" data-start="{" data-end="}">
+<div class="line"><a id="l00196" name="l00196"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">  196</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">any_of</a>(std::vector&lt;IdPredicate&gt; preds) {</div>
+<div class="line"><a id="l00197" name="l00197"></a><span class="lineno">  197</span>    <span class="keywordflow">return</span> [p = std::move(preds)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00198" name="l00198"></a><span class="lineno">  198</span>        <span class="keywordflow">for</span> (<span class="keyword">const</span> <span class="keyword">auto</span>&amp; f : p) <span class="keywordflow">if</span> (f(<span class="keywordtype">id</span>)) <span class="keywordflow">return</span> <span class="keyword">true</span>;</div>
+<div class="line"><a id="l00199" name="l00199"></a><span class="lineno">  199</span>        <span class="keywordflow">return</span> <span class="keyword">false</span>;</div>
+<div class="line"><a id="l00200" name="l00200"></a><span class="lineno">  200</span>    };</div>
+<div class="line"><a id="l00201" name="l00201"></a><span class="lineno">  201</span>}</div>
+</div>
+<div class="line"><a id="l00202" name="l00202"></a><span class="lineno">  202</span> </div>
+<div class="foldopen" id="foldopen00204" data-start="{" data-end="}">
+<div class="line"><a id="l00204" name="l00204"></a><span class="lineno"><a class="line" href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">  204</a></span><span class="keyword">inline</span> <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> <a class="code hl_function" href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">not_fn</a>(<a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> p) {</div>
+<div class="line"><a id="l00205" name="l00205"></a><span class="lineno">  205</span>    <span class="keywordflow">return</span> [inner = std::move(p)](<span class="keyword">const</span> std::string&amp; id) {</div>
+<div class="line"><a id="l00206" name="l00206"></a><span class="lineno">  206</span>        <span class="keywordflow">return</span> !inner(<span class="keywordtype">id</span>);</div>
+<div class="line"><a id="l00207" name="l00207"></a><span class="lineno">  207</span>    };</div>
+<div class="line"><a id="l00208" name="l00208"></a><span class="lineno">  208</span>}</div>
+</div>
+<div class="line"><a id="l00209" name="l00209"></a><span class="lineno">  209</span> </div>
+<div class="line"><a id="l00210" name="l00210"></a><span class="lineno">  210</span>}}  <span class="comment">// namespace ngen::serialization</span></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a1a066470dd08b1662c07b54839f6f21f"><div class="ttname"><a href="namespacengen_1_1serialization.html#a1a066470dd08b1662c07b54839f6f21f">ngen::serialization::starts_with</a></div><div class="ttdeci">IdPredicate starts_with(std::string prefix)</div><div class="ttdoc">Match: the id begins with the substring prefix.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:177</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a279369ef739ab6d95416ed8b4901774e"><div class="ttname"><a href="namespacengen_1_1serialization.html#a279369ef739ab6d95416ed8b4901774e">ngen::serialization::segment_prefix</a></div><div class="ttdeci">IdPredicate segment_prefix(std::string prefix, std::string separators=std::string(LEGACY_SEPARATORS))</div><div class="ttdoc">Match: the id begins with prefix, and prefix ends where a segment does — at one of separators or at t...</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:125</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a3fc67cb4eb1ffead4aea87e0921d270a"><div class="ttname"><a href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">ngen::serialization::IdPredicate</a></div><div class="ttdeci">std::function&lt; bool(const std::string &amp;id)&gt; IdPredicate</div><div class="ttdoc">Eligibility predicate over a SerializationRecord's id string.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:77</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a487d9cc3da1070b8abc1a5e2bd29d8b3"><div class="ttname"><a href="namespacengen_1_1serialization.html#a487d9cc3da1070b8abc1a5e2bd29d8b3">ngen::serialization::contains_segment</a></div><div class="ttdeci">IdPredicate contains_segment(std::string segment, std::string separators=std::string(LEGACY_SEPARATORS))</div><div class="ttdoc">Match: segment appears as any separators-delimited token in the id.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:136</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a4e37d6ed11d58f17c29cb691c8bd5a75"><div class="ttname"><a href="namespacengen_1_1serialization.html#a4e37d6ed11d58f17c29cb691c8bd5a75">ngen::serialization::any_of</a></div><div class="ttdeci">IdPredicate any_of(std::vector&lt; IdPredicate &gt; preds)</div><div class="ttdoc">Any sub-predicate true.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:196</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a80eec0e02817d7401fbd6ed2ce133f3c"><div class="ttname"><a href="namespacengen_1_1serialization.html#a80eec0e02817d7401fbd6ed2ce133f3c">ngen::serialization::all_of</a></div><div class="ttdeci">IdPredicate all_of(std::vector&lt; IdPredicate &gt; preds)</div><div class="ttdoc">All sub-predicates must be true.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:188</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_aa554ebc1a5bb19eaee1dada4977ebd4b"><div class="ttname"><a href="namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b">ngen::serialization::not_fn</a></div><div class="ttdeci">IdPredicate not_fn(IdPredicate p)</div><div class="ttdoc">Inverse of p.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:204</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_ab3a8411de08409d9878b5ebdadcbb64a"><div class="ttname"><a href="namespacengen_1_1serialization.html#ab3a8411de08409d9878b5ebdadcbb64a">ngen::serialization::LEGACY_SEPARATORS</a></div><div class="ttdeci">constexpr std::string_view LEGACY_SEPARATORS</div><div class="ttdoc">The :/.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:82</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_aca9057cf8e595566c3fe8ae39b5738b2"><div class="ttname"><a href="namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2">ngen::serialization::exact_id</a></div><div class="ttdeci">IdPredicate exact_id(std::string target)</div><div class="ttdoc">Match: the id equals target exactly.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:111</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_ad0fea8cca74622549580bf6d279472aa"><div class="ttname"><a href="namespacengen_1_1serialization.html#ad0fea8cca74622549580bf6d279472aa">ngen::serialization::at_position</a></div><div class="ttdeci">IdPredicate at_position(std::size_t n, std::string value, std::string separators=std::string(LEGACY_SEPARATORS))</div><div class="ttdoc">Match: the n'th (zero-indexed) separators-delimited segment of the id equals value.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:156</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_ad6be534258678b69cb130c171dfef399"><div class="ttname"><a href="namespacengen_1_1serialization.html#ad6be534258678b69cb130c171dfef399">ngen::serialization::segments</a></div><div class="ttdeci">std::vector&lt; std::string_view &gt; segments(std::string_view id, std::string_view separators=LEGACY_SEPARATORS)</div><div class="ttdoc">Split id into its segments on any character in separators.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:93</div></div>
 <div class="ttc" id="anamespacengen_html"><div class="ttname"><a href="namespacengen.html">ngen</a></div><div class="ttdoc">Partitioning of a hydrofabric by nexus, which is how automatic partitioning assigns catchments to ran...</div><div class="ttdef"><b>Definition</b> DomainLayer.hpp:13</div></div>
 </div><!-- fragment --></div><!-- contents -->
 </div><!-- doc-content -->
@@ -263,7 +307,7 @@ $(function(){initNavTree('id__predicates_8hpp_source.html',''); initResizable(tr
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="dir_d44c64559bbebec7f509842c48db8b23.html">include</a></li><li class="navelem"><a class="el" href="dir_52b4106b6168f13dcdf82e33b1d195ee.html">utilities</a></li><li class="navelem"><a class="el" href="dir_2eb6f93ccbedbf6377487cfbd69c2bde.html">serialization</a></li><li class="navelem"><b>id_predicates.hpp</b></li>
-    <li class="footer">Generated on Mon Dec 14 2026 17:46:02 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 23 2026 22:27:59 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

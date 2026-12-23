@@ -250,7 +250,7 @@ Pattern B: Shared-state</h3>
 <div class="line">    <a class="code hl_typedef" href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">IdPredicate</a> scope_;</div>
 <div class="line">    <span class="comment">// accesses backend_-&gt;file_, backend_-&gt;index_ under op_mutex_</span></div>
 <div class="line">};</div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a3fc67cb4eb1ffead4aea87e0921d270a"><div class="ttname"><a href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">ngen::serialization::IdPredicate</a></div><div class="ttdeci">std::function&lt; bool(const std::string &amp;id)&gt; IdPredicate</div><div class="ttdoc">Eligibility predicate over a SerializationRecord's id string.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:56</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a3fc67cb4eb1ffead4aea87e0921d270a"><div class="ttname"><a href="namespacengen_1_1serialization.html#a3fc67cb4eb1ffead4aea87e0921d270a">ngen::serialization::IdPredicate</a></div><div class="ttdeci">std::function&lt; bool(const std::string &amp;id)&gt; IdPredicate</div><div class="ttdoc">Eligibility predicate over a SerializationRecord's id string.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:77</div></div>
 </div><!-- fragment --><p><b>Required</b> for backends with expensive global state (open HDF5 files, S3 connection pools, TileDB contexts, remote sessions) and <b>required for all Writers</b> regardless of backend, because the single-in-flight rule and deferred-error accounting both need backend coordination.</p>
 <h3><a class="anchor" id="autotoc_md19"></a>
 Why both patterns coexist</h3>
@@ -299,11 +299,11 @@ scope" — the Reader is willing to find any record. This is the common case for
 <div class="line">});  <span class="comment">// commit() called automatically; error returned via the wrapper</span></div>
 <div class="line"> </div>
 <div class="line"><span class="comment">// Restore side</span></div>
-<div class="line">backend-&gt;with_reader(<a class="code hl_function" href="namespacengen_1_1serialization.html#a32fe07e60dc9339451c7ca5c36e90cd0">primary_prefix</a>(<span class="stringliteral">&quot;cat-1&quot;</span>), [&amp;](Reader&amp; r) {</div>
+<div class="line">backend-&gt;with_reader(<a class="code hl_function" href="namespacengen_1_1serialization.html#a279369ef739ab6d95416ed8b4901774e">segment_prefix</a>(<span class="stringliteral">&quot;cat-1&quot;</span>, <span class="stringliteral">&quot;:.&quot;</span>), [&amp;](Reader&amp; r) {</div>
 <div class="line">    <span class="keyword">auto</span> rec = r.find_latest(<span class="stringliteral">&quot;cat-1:bmi_c_cfe&quot;</span>).value();</div>
 <div class="line">    apply(formulation, rec);</div>
 <div class="line">});  <span class="comment">// close() called automatically; error returned via the wrapper</span></div>
-<div class="ttc" id="anamespacengen_1_1serialization_html_a32fe07e60dc9339451c7ca5c36e90cd0"><div class="ttname"><a href="namespacengen_1_1serialization.html#a32fe07e60dc9339451c7ca5c36e90cd0">ngen::serialization::primary_prefix</a></div><div class="ttdeci">IdPredicate primary_prefix(std::string prefix)</div><div class="ttdoc">Match: the first :/.</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:71</div></div>
+<div class="ttc" id="anamespacengen_1_1serialization_html_a279369ef739ab6d95416ed8b4901774e"><div class="ttname"><a href="namespacengen_1_1serialization.html#a279369ef739ab6d95416ed8b4901774e">ngen::serialization::segment_prefix</a></div><div class="ttdeci">IdPredicate segment_prefix(std::string prefix, std::string separators=std::string(LEGACY_SEPARATORS))</div><div class="ttdoc">Match: the id begins with prefix, and prefix ends where a segment does — at one of separators or at t...</div><div class="ttdef"><b>Definition</b> id_predicates.hpp:125</div></div>
 </div><!-- fragment --><p>Both wrappers return <code>expected&lt;void, BackendError&gt;</code> so the caller has a single error-handling branch covering factory failure, in-closure errors, and commit/close failures.</p>
 <h2><a class="anchor" id="autotoc_md28"></a>
 4.2 Low-level factories (the escape hatch)</h2>
@@ -336,18 +336,18 @@ scope" — the Reader is willing to find any record. This is the common case for
 </div><!-- fragment --><h2><a class="anchor" id="autotoc_md30"></a>
 4.4 Id predicates</h2>
 <p>The <code>IdPredicate</code> type is <code>std::function&lt;bool(const std::string&amp;)&gt;</code>. The library invokes it during the index walk and treats the returned <code>bool</code> as authoritative. The library <b>never parses, splits, or interprets the id itself</b> — id-string semantics are exclusively the application's business.</p>
-<p>Stock helpers cover the common composition schemes:</p>
+<p>Stock helpers cover the common composition schemes. Those that work on segments are told the separators to split on:</p>
 <table class="markdownTable">
 <tr class="markdownTableHead">
 <th class="markdownTableHeadNone">Helper   </th><th class="markdownTableHeadNone">Matches    </th></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>exact_id(s)</code>   </td><td class="markdownTableBodyNone"><code>id == s</code>    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>primary_prefix(s)</code>   </td><td class="markdownTableBodyNone">First <code>:</code>/<code>.</code>-delimited segment equals <code>s</code>    </td></tr>
+<td class="markdownTableBodyNone"><code>segment_prefix(s, seps)</code>   </td><td class="markdownTableBodyNone">Id begins with <code>s</code>, ending where a segment does    </td></tr>
 <tr class="markdownTableRowOdd">
-<td class="markdownTableBodyNone"><code>contains_segment(s)</code>   </td><td class="markdownTableBodyNone"><code>s</code> appears as any <code>:</code>/<code>.</code>-delimited segment    </td></tr>
+<td class="markdownTableBodyNone"><code>contains_segment(s, seps)</code>   </td><td class="markdownTableBodyNone"><code>s</code> appears as any <code>seps</code>-delimited segment    </td></tr>
 <tr class="markdownTableRowEven">
-<td class="markdownTableBodyNone"><code>at_position(n, s)</code>   </td><td class="markdownTableBodyNone">nth segment equals <code>s</code>    </td></tr>
+<td class="markdownTableBodyNone"><code>at_position(n, s, seps)</code>   </td><td class="markdownTableBodyNone">nth <code>seps</code>-delimited segment equals <code>s</code>    </td></tr>
 <tr class="markdownTableRowOdd">
 <td class="markdownTableBodyNone"><code>starts_with(s)</code>   </td><td class="markdownTableBodyNone">Substring prefix    </td></tr>
 <tr class="markdownTableRowEven">
@@ -388,7 +388,7 @@ scope" — the Reader is willing to find any record. This is the common case for
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Mon Dec 14 2026 17:46:02 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 23 2026 22:27:59 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

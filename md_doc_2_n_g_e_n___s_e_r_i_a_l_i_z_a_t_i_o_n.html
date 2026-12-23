@@ -422,7 +422,7 @@ Restore — once at the end of <code>create_model</code></h2>
 <div class="line">    restore_ctx);</div>
 <div class="ttc" id="aclassmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocols_html"><div class="ttname"><a href="classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocols.html">models::bmi::protocols::NgenBmiProtocols</a></div><div class="ttdef"><b>Definition</b> protocols.hpp:45</div></div>
 <div class="ttc" id="anamespacemodels_1_1bmi_1_1protocols_html_a39a83dd4438899d0ebd1db814fe5a02dac4c41b5e3a7ae62fb13c1b28cae26246"><div class="ttname"><a href="namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02dac4c41b5e3a7ae62fb13c1b28cae26246">models::bmi::protocols::Protocol::DESERIALIZATION</a></div><div class="ttdeci">@ DESERIALIZATION</div></div>
-<div class="ttc" id="astructmodels_1_1bmi_1_1protocols_1_1_context_html"><div class="ttname"><a href="structmodels_1_1bmi_1_1protocols_1_1_context.html">models::bmi::protocols::Context</a></div><div class="ttdef"><b>Definition</b> protocol.hpp:100</div></div>
+<div class="ttc" id="astructmodels_1_1bmi_1_1protocols_1_1_context_html"><div class="ttname"><a href="structmodels_1_1bmi_1_1protocols_1_1_context.html">models::bmi::protocols::Context</a></div><div class="ttdef"><b>Definition</b> protocol.hpp:120</div></div>
 </div><!-- fragment --><p>No additional virtual on the formulation base is needed — the engine drives restore implicitly as part of the formulation's own construction. Multi submodules inherit this behavior: each submodule's <code>inner_create_formulation</code> is called from <code>init_nested_module</code>, and by that point <code>compound_id()</code> already returns the injected three-part key.</p>
 <p><code>ctx.current_time_step</code>, <code>ctx.total_steps</code>, and <code>ctx.timestamp</code> are not used for record matching — the record to restore is selected by <code>serialization.restore.step</code> or <code>serialization.restore.timestamp</code> from config. The placeholder values here exist only for error-message context should restore fail.</p>
 <p>Immediately after the restore, if the model's current time no longer equals its start time (its serialized state included its clock), the formulation re-anchors its forcing offset so the restored model time maps to the run's <code>start_time</code>. Without this, forcing reads would be shifted by the time elapsed in the saving run. See Restart semantics.</p>
@@ -638,7 +638,7 @@ When the protocol is <em>not</em> the right tool</h2>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Mon Dec 14 2026 17:46:02 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Wed Dec 23 2026 22:27:59 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

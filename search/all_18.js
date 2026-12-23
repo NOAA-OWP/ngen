@@ -121,10 +121,11 @@ var searchData=
   ['not_20todo_118',['TODO or Not TODO',['../md_doc_2_b_m_i___s_e_r_i_a_l_i_z_a_t_i_o_n___p_r_o_t_o_c_o_l.html#autotoc_md96',1,'']]],
   ['not_5ffn_119',['not_fn',['../namespacengen_1_1serialization.html#aa554ebc1a5bb19eaee1dada4977ebd4b',1,'ngen::serialization']]],
   ['not_5ffound_5ferror_120',['not_found_error',['../namespacengen_1_1serialization_1_1anonymous__namespace_02file__backend_8cpp_03.html#a7ad2492958c0a5d0394f2c52e25774a2',1,'ngen::serialization::anonymous_namespace{file_backend.cpp}']]],
-  ['note_20on_20bmi_20models_121',['A Note on BMI Models',['../md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md333',1,'']]],
-  ['notfound_122',['NotFound',['../structngen_1_1serialization_1_1_backend_error.html#ae518db22480912fe8a6a7b7fca61dde4a38c300f4fc9ce8a77aad4a30de05cad8',1,'ngen::serialization::BackendError']]],
-  ['nullforcingprovider_123',['NullForcingProvider',['../class_null_forcing_provider.html',1,'NullForcingProvider'],['../class_null_forcing_provider.html#a586f4876aa823dee3c07963f49b2423b',1,'NullForcingProvider::NullForcingProvider()']]],
-  ['num_5fcolumns_124',['num_columns',['../structngen_1_1sqlite_1_1database_1_1iterator.html#a4472f346fbcef36b735f44b34d71293b',1,'ngen::sqlite::database::iterator']]],
-  ['num_5fitems_125',['num_items',['../classrealization_1_1_bmi___var___details.html#aee65f76a3b02cb0c9958f841b7bbf86a',1,'realization::Bmi_Var_Details']]],
-  ['number_5fof_5fdownstream_5fcatchments_126',['number_of_downstream_catchments',['../class_h_y___hydro_nexus.html#a849ee7fd94b2fd0d32a7fc7734bc3234',1,'HY_HydroNexus']]]
+  ['not_5fsupported_121',['not_supported',['../namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5aa55e82356e9721946aa9ba954733c6f0',1,'models::bmi::protocols']]],
+  ['note_20on_20bmi_20models_122',['A Note on BMI Models',['../md_doc_2_r_e_a_l_i_z_a_t_i_o_n___c_o_n_f_i_g_u_r_a_t_i_o_n.html#autotoc_md333',1,'']]],
+  ['notfound_123',['NotFound',['../structngen_1_1serialization_1_1_backend_error.html#ae518db22480912fe8a6a7b7fca61dde4a38c300f4fc9ce8a77aad4a30de05cad8',1,'ngen::serialization::BackendError']]],
+  ['nullforcingprovider_124',['NullForcingProvider',['../class_null_forcing_provider.html',1,'NullForcingProvider'],['../class_null_forcing_provider.html#a586f4876aa823dee3c07963f49b2423b',1,'NullForcingProvider::NullForcingProvider()']]],
+  ['num_5fcolumns_125',['num_columns',['../structngen_1_1sqlite_1_1database_1_1iterator.html#a4472f346fbcef36b735f44b34d71293b',1,'ngen::sqlite::database::iterator']]],
+  ['num_5fitems_126',['num_items',['../classrealization_1_1_bmi___var___details.html#aee65f76a3b02cb0c9958f841b7bbf86a',1,'realization::Bmi_Var_Details']]],
+  ['number_5fof_5fdownstream_5fcatchments_127',['number_of_downstream_catchments',['../class_h_y___hydro_nexus.html#a849ee7fd94b2fd0d32a7fc7734bc3234',1,'HY_HydroNexus']]]
 ];

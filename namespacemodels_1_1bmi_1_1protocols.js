@@ -1,7 +1,7 @@
 var namespacemodels_1_1bmi_1_1protocols =
 [
     [ "anonymous_namespace{deserialization.cpp}", "namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02deserialization_8cpp_03.html", [
-      [ "make_scope", "namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02deserialization_8cpp_03.html#a5c1395c7f12507c41924c9406eb56387", null ]
+      [ "make_scope", "namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02deserialization_8cpp_03.html#a5de4f350435b4dc3b1930de7bf90dc60", null ]
     ] ],
     [ "anonymous_namespace{serialization.cpp}", "namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02serialization_8cpp_03.html", "namespacemodels_1_1bmi_1_1protocols_1_1anonymous__namespace_02serialization_8cpp_03" ],
     [ "serialization", "namespacemodels_1_1bmi_1_1protocols_1_1serialization.html", "namespacemodels_1_1bmi_1_1protocols_1_1serialization" ],
@@ -29,6 +29,11 @@ var namespacemodels_1_1bmi_1_1protocols =
       [ "SERIALIZATION", "namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02da1e9b0ec6eace5b06bb4b944ab3b9a45b", null ],
       [ "DESERIALIZATION", "namespacemodels_1_1bmi_1_1protocols.html#a39a83dd4438899d0ebd1db814fe5a02dac4c41b5e3a7ae62fb13c1b28cae26246", null ]
     ] ],
+    [ "RunStatus", "namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5", [
+      [ "finished", "namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5aa5d7ceb2c59b8cee46c2953fec9abc19", null ],
+      [ "disabled", "namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5a075ae3d2fc31640504f814f60e5ef713", null ],
+      [ "not_supported", "namespacemodels_1_1bmi_1_1protocols.html#a358171184e607091cc2eeec8a17c4ee5aa55e82356e9721946aa9ba954733c6f0", null ]
+    ] ],
     [ "operator<<", "namespacemodels_1_1bmi_1_1protocols.html#acace047a630fa3bc0afae145767a6680", null ],
     [ "read_next_record", "namespacemodels_1_1bmi_1_1protocols.html#ae5df59897c20ab0cd98a6ff4bb4ed523", null ],
     [ "read_record_length", "namespacemodels_1_1bmi_1_1protocols.html#a8dec126e6e34d69b98309b6c5bfa9d79", null ],
@@ -47,6 +52,7 @@ var namespacemodels_1_1bmi_1_1protocols =
     [ "DESERIALIZATION_TIMESTAMP_KEY", "namespacemodels_1_1bmi_1_1protocols.html#a8482bfa6fb1caf5b75704c678c56af07", null ],
     [ "FATAL_KEY", "namespacemodels_1_1bmi_1_1protocols.html#a90c856a194aff973ac83a03aebe4b94d", null ],
     [ "FREQUENCY_KEY", "namespacemodels_1_1bmi_1_1protocols.html#a0d2708045fe54054be425ef0696205b6", null ],
+    [ "ID_SEPARATORS_KEY", "namespacemodels_1_1bmi_1_1protocols.html#aa77450ebf73d4b5ec2ef6333837a926f", null ],
     [ "INPUT_MASS_NAME", "namespacemodels_1_1bmi_1_1protocols.html#aaa1dd08488543edd9137a624bb529fd8", null ],
     [ "LEAKED_MASS_NAME", "namespacemodels_1_1bmi_1_1protocols.html#a3ab87da893c45d154218c925d01037b0", null ],
     [ "MAX_COMPONENT_NAME", "namespacemodels_1_1bmi_1_1protocols.html#aa8bf761b8abd9bb6cea89e60ca462ed5", null ],

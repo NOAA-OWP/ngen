@@ -5,7 +5,7 @@ var searchData=
   ['ensure_5fwrite_5ffd_5flocked_5f_2',['ensure_write_fd_locked_',['../classngen_1_1serialization_1_1_file_backend.html#a6b4db06bc06a25aa7f29111d49e00bae',1,'ngen::serialization::FileBackend']]],
   ['error_3',['error',['../namespacelogging.html#a57fd6163eef35abcd6fd2b225842dc05',1,'logging']]],
   ['error_5fcode_4',['error_code',['../classmodels_1_1bmi_1_1protocols_1_1_protocol_error.html#aa4081c2fbcf40910ea4c442cc3f21a98',1,'models::bmi::protocols::ProtocolError']]],
-  ['error_5for_5fwarning_5',['error_or_warning',['../classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aca11929f23379414c3832821ea76c1ea',1,'models::bmi::protocols::NgenBmiProtocol']]],
+  ['error_5for_5fwarning_5',['error_or_warning',['../classmodels_1_1bmi_1_1protocols_1_1_ngen_bmi_protocol.html#aad095ef35b725ceee6837822ab40b7ca',1,'models::bmi::protocols::NgenBmiProtocol']]],
   ['evict_5fstale_5fvalues_6',['evict_stale_values',['../namespacemultithreading.html#a01c486d0017360b0ca20a924487b4b1c',1,'multithreading']]],
   ['exact_5fid_7',['exact_id',['../namespacengen_1_1serialization.html#aca9057cf8e595566c3fe8ae39b5738b2',1,'ngen::serialization']]],
   ['execmodulecreation_8',['execModuleCreation',['../classmodels_1_1bmi_1_1_bmi___cpp___adapter.html#a6cf1d96f795492f61873e0669840ee11',1,'models::bmi::Bmi_Cpp_Adapter']]],

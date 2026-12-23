@@ -527,10 +527,10 @@ var NAVTREEINDEX =
 "classutils_1_1_per_nexus_csv_output_mgr.html#ac8d2906b4a74dd1329ab933d7982b090",
 "md_doc_2_d_e_p_e_n_d_e_n_c_i_e_s.html",
 "namespacegeojson.html#a3b174e59b4d874dc2d2214171963f011",
-"namespacemodels_1_1external.html",
-"struct_bounding_box.html#a1481210f4eafe09e887181343912935b",
-"structmultithreading_1_1details_1_1string__literal.html",
-"structngen_1_1traits_1_1type__list.html"
+"namespacemodels_1_1bmi_1_1protocols_1_1serialization_1_1wire__format.html#a2ff1bcffc97c071abba0f0bc90c3d3e0a49650dcc55dc413da4032cbe44b15d37",
+"struct_bmi.html#ae138c2e903ab891a649f1ab3ffa41f39",
+"structmultithreading_1_1cache__slot.html#ae061e31ac4ff11643a7b5c43afbc9ac2",
+"structngen_1_1srs_1_1epsg.html#ae21771f735f35e1b7fb71bd547588f01"
 ];
 
 var SYNCONMSG = 'click to disable panel synchronisation';
