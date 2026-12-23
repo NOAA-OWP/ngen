@@ -154,6 +154,9 @@ private:
                 "                            \"name\": \"" + std::string(BMI_CPP_TYPE) + "\",\n"
                 "                            \"params\": {\n"
                 "                                \"model_type_name\": \"" + nested_module_type_name_lists[ex_index][nested_index] + "\",\n"
+                // Both modules run the same model, so neither can be told from the other by
+                // what it runs; naming them is what tells them apart.
+                "                                \"instance_name\": \"module_" + nested_index_str + "\",\n"
                 "                                \"forcing_file\": \"\",\n"
                 "                                \"init_config\": \"" + nested_init_config_lists[ex_index][nested_index] + "\",\n"
                 "                                \"allow_exceed_end_time\": true,\n"
