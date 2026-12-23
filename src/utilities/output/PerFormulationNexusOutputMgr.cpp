@@ -82,7 +82,7 @@ utils::PerFormulationNexusOutputMgr::PerFormulationNexusOutputMgr(
     // TODO: (later) in future modify if we decide this class needs to support multiple formulations
     // Should always have one formulation at least, so
     if (formulation_ids == nullptr || formulation_ids->empty()) {
-        this->formulation_id = get_default_formulation_id();
+        this->formulation_id = default_formulation_id();
     }
     else if (formulation_ids->size() > 1) {
         throw std::runtime_error("PerFormulationNexusOutputMgr currently cannot have more than one formulation id.");
@@ -99,7 +99,9 @@ utils::PerFormulationNexusOutputMgr::PerFormulationNexusOutputMgr(
         nexus_data_indices[this->nexus_ids[n]] = n;
     }
 
-    nexus_outfile = output_root + "/formulation_" + this->formulation_id + "_nexuses.nc";
+    // use the filesystem::path to handle things like trailing / and empty/relative paths
+    nexus_outfile = (std::filesystem::path(output_root)
+                     / ("formulation_" + this->formulation_id + "_nexuses.nc")).string();
 
     // Ensure the output directory exists before creating files in it. Like the sibling output
     // managers, this class owns creating what it writes into -- config parsing only normalizes the
@@ -233,11 +235,16 @@ void utils::PerFormulationNexusOutputMgr::close() {
 }
 
 void utils::PerFormulationNexusOutputMgr::commit_writes() {
-    // If no current formulation id set, that should mean there is nothing to write
-    // If closed, then assume we can no longer write, so do nothing and just return
-    if (current_formulation_id.empty() || is_closed()) {
+    // Can't write a closed manager
+    if (is_closed()) {
         return;
     }
+
+    // A step nothing was contributed for is committed as fill, not skipped.
+    // @ref current_time_index counts the steps THIS instance has committed, and skipping
+    // shifts every later step into the wrong slot. Skipping also leaves the other instances
+    // waiting in the collective gather below, which this one would never enter.
+    const bool contributed_to = !current_formulation_id.empty();
 
     int nc_status;
 
@@ -253,6 +260,24 @@ void utils::PerFormulationNexusOutputMgr::commit_writes() {
 
 #if NGEN_WITH_MPI && !NGEN_WITH_PARALLEL_NETCDF
     if (gather_to_root) {
+        // obj_id 0 writes the time axis but may have received nothing this step, so the time
+        // comes from the instances that did.
+        //
+        // They have to agree on it: otherwise the time axis would describe one step while the
+        // flows written beneath it came from another.
+        long long step_epoch = 0;
+        MPI_Allreduce(&current_epoch_time, &step_epoch, 1, MPI_LONG_LONG, MPI_MAX,
+                      MPI_COMM_WORLD);
+        if (contributed_to && current_epoch_time != step_epoch) {
+            throw std::runtime_error(
+                    "Nexus file '" + nexus_outfile + "' was given time "
+                    + std::to_string(current_epoch_time) + " for step "
+                    + std::to_string(current_time_index) + " where another instance gave "
+                    + std::to_string(step_epoch) + ": the instances writing one file are not "
+                    "on the same step.");
+        }
+        current_epoch_time = step_epoch;
+
         // All ranks contribute via MPI_Gatherv; on rank 0 the slice covers the full nexus dimension and the
         // data buffer is the consolidated rank-0 receive buffer rather than this rank's local data.
         MPI_Gatherv(current_nexus_data.data(), static_cast<int>(current_nexus_data.size()), MPI_DOUBLE,
@@ -282,9 +307,6 @@ void utils::PerFormulationNexusOutputMgr::commit_writes() {
             long long epoch_minutes = current_epoch_time / 60;
             const size_t start_t = static_cast<size_t>(current_time_index);
             const size_t count_t = 1;
-            // TODO: (later) consider if we need to sanity check that times are consistent across obj_ids (we were
-            // TODO:        effectively assuming this to be the case when not explicitly writing times).
-
             nc_status = nc_put_vara_longlong(netcdf_file_id, nc_var_id_time, &start_t, &count_t, &epoch_minutes);
             if (nc_status != NC_NOERR) {
                 throw std::runtime_error("Error writing time value to nexus file '" + nexus_outfile + "' ("
@@ -338,23 +360,25 @@ std::shared_ptr<std::vector<std::string>> utils::PerFormulationNexusOutputMgr::g
     return filenames;
 }
 
-std::unique_ptr<utils::FormulationStepOutput> utils::PerFormulationNexusOutputMgr::prepare_for_step(const std::string& formulation_id,
+std::unique_ptr<utils::FormulationStepOutput> utils::PerFormulationNexusOutputMgr::prepare_for_step(const std::optional<std::string>& formulation_id,
                                                                                                     const time_marker& data_time_marker) {
     if (is_closed()) {
         throw std::runtime_error("Can't run PerFormulationNexusOutputMgr::prepare_for_step() if instance is closed");
     }
+    // Nothing contributed still belongs to the one formulation this manager writes.
+    const std::string named = formulation_id.value_or(this->formulation_id);
     if (current_formulation_id.empty()) {
-        current_formulation_id = formulation_id;
+        current_formulation_id = named;
     }
-    else if (current_formulation_id != formulation_id) {
+    else if (current_formulation_id != named) {
         throw std::runtime_error(
-            "Cannot receive data for formulation " + formulation_id +
+            "Cannot receive data for formulation " + named +
             " when expecting data for " + current_formulation_id + ".");
     }
 
     if (data_time_marker.sim_time_index != current_time_index) {
         throw std::runtime_error(
-            "Cannot receive data for formulation " + formulation_id +
+            "Cannot receive data for formulation " + named +
             " at time index " + std::to_string(data_time_marker.sim_time_index) + " when expecting data for "
             + "time index " + std::to_string(current_time_index) + ".");
     }
@@ -364,13 +388,13 @@ std::unique_ptr<utils::FormulationStepOutput> utils::PerFormulationNexusOutputMg
     }
     else if (current_epoch_time != data_time_marker.epoch_time) {
         throw std::runtime_error(
-            "Cannot receive data for formulation " + formulation_id +
+            "Cannot receive data for formulation " + named +
             ": expected '" + std::to_string(current_epoch_time) + "' for epoch time at current time " +
             "index " + std::to_string(current_time_index) + " but got '"
             + std::to_string(data_time_marker.epoch_time) + "'.");
     }
 
-    return make_unique<PerFormulationStepOutput>(formulation_id, data_time_marker, *this);
+    return make_unique<PerFormulationStepOutput>(named, data_time_marker, *this);
 }
 
 void utils::PerFormulationNexusOutputMgr::receive_data_entry(const std::string& formulation_id,

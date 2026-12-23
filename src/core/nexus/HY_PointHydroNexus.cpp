@@ -39,6 +39,32 @@ HY_PointHydroNexus::~HY_PointHydroNexus()
 
 double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_step_t t, double percent_flow)
 {
+    // Qualified, so it reaches THIS class's four-argument form rather than a subclass's.
+    return HY_PointHydroNexus::get_downstream_flow(catchment_id, t, percent_flow,
+                                                   ngen::FormulationNameRegistry::unnamed);
+}
+
+std::vector<ngen::FormulationNameRegistry::Id>
+HY_PointHydroNexus::get_formulations(time_step_t t) const
+{
+    std::vector<ngen::FormulationNameRegistry::Id> held;
+    const auto at_t = upstream_flows.find(t);
+    if ( at_t == upstream_flows.end() ) return held;
+    // A slot exists for every formulation the run registered; only the ones something
+    // contributed to are reported, so a nexus no catchment routes a given member into
+    // never names it.
+    for (std::size_t formulation = 0; formulation < at_t->second.size(); ++formulation) {
+        if (!at_t->second[formulation].empty()) {
+            held.push_back(static_cast<ngen::FormulationNameRegistry::Id>(formulation));
+        }
+    }
+    return held;
+}
+
+double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_step_t t,
+                                               double percent_flow,
+                                               ngen::FormulationNameRegistry::Id formulation)
+{
 
     if ( completed.find(t) != completed.end() ) throw completed_time_step();
 
@@ -69,29 +95,43 @@ double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_st
     }
     else
     {
-        auto s2 = summed_flows.find(t);
+        // Each formulation is accounted for on its own: summed over the catchments contributing to
+        // it, and released up to 100% of that sum. The step is finished once every formulation has
+        // been fully released, not once the first one has.
+        if ( formulation >= s1->second.size() || s1->second[formulation].empty() )
+        {
+            std::cerr << "No recorded flows for formulation '"
+                      << ngen::FormulationNameRegistry::name(formulation)
+                      << "' at time step " << t << "\n";
+            std::cerr << "catchment id requesting flow: " << catchment_id << "\n";
+            std::cerr << "Nex id: " << id << std::endl;
 
-        if ( s2 == summed_flows.end() )
+            throw request_from_empty_nexus() ;
+        }
+        const auto& contributions = s1->second[formulation];
+
+        auto& summed_at_t = slots_for(summed_flows, t);
+
+        if ( !summed_at_t[formulation].has_value() )
         {
             // the flows have not been summed calculate the sum
             // and store it into summed_flows
             double sum {};
-            for(auto& n : s1->second )
+            for(auto& n : contributions )
             {
                 sum += n.second;
             }
 
-            summed_flows[t] = sum;
+            summed_at_t[formulation] = sum;
 
             // mark downstream request with the amount of flow requested
             // and the catchment making the request
 
-            flow_vector v;
-            v.push_back(flows(catchment_id,percent_flow));
-            downstream_requests[t] = v;
+            slots_for(downstream_requests, t)[formulation]
+                    .push_back(flows(catchment_id,percent_flow));
 
-            // record the total requests for this time
-            total_requests[t] = percent_flow;
+            // record the total requests for this formulation at this time
+            slots_for(total_requests, t)[formulation] = percent_flow;
 
             // release flux
             return sum * (percent_flow / 100);
@@ -100,7 +140,9 @@ double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_st
         {
             // flows have been summed so some water has allready been release
 
-            if ( total_requests[t] + percent_flow > 100.0 )
+            auto& requested = slots_for(total_requests, t)[formulation];
+
+            if ( requested + percent_flow > 100.0 )
             {
                     // if the amount of flow allready released plus the amount
                     // of this release is greater than 100 throw an error
@@ -109,21 +151,21 @@ double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_st
             else
             {
                 // update the total_request for this timesteo
-                total_requests[t] += percent_flow;
+                requested += percent_flow;
 
                 // add this request to recorded downstream requests
-                downstream_requests[t].push_back(flows(catchment_id,percent_flow));
+                slots_for(downstream_requests, t)[formulation]
+                        .push_back(flows(catchment_id,percent_flow));
 
-                double released_flux = summed_flows[t] * (percent_flow / 100.0);
+                double released_flux = *summed_at_t[formulation] * (percent_flow / 100.0);
 
-                if (100.0 - total_requests[t] < 0.00005 )
+                // all water has been requested for every formulation, so remove bookeeping
+                if ( is_fully_released(t) )
                 {
-                    // all water has been requested remove bookeeping
-
-                    upstream_flows.erase(upstream_flows.find(t));
-                    downstream_requests.erase(downstream_requests.find(t));
-                    summed_flows.erase(summed_flows.find(t));
-                    total_requests.erase(total_requests.find(t));
+                    upstream_flows.erase(t);
+                    downstream_requests.erase(t);
+                    summed_flows.erase(t);
+                    total_requests.erase(t);
 
                     completed.emplace(t);
                 }
@@ -134,84 +176,104 @@ double HY_PointHydroNexus::get_downstream_flow(std::string catchment_id, time_st
     }
 }
 
+bool HY_PointHydroNexus::is_fully_released(time_step_t t) const
+{
+    // Asked only part way through a release, so both are present. Absent means nothing was
+    // ever contributed at t, so we can't consider it released.
+    const auto at_t = upstream_flows.find(t);
+    const auto requested_at_t = total_requests.find(t);
+    if ( at_t == upstream_flows.end() || requested_at_t == total_requests.end() ) return false;
+
+    for (std::size_t formulation = 0; formulation < at_t->second.size(); ++formulation)
+    {
+        if ( at_t->second[formulation].empty() ) continue;   // nothing contributed to this one
+        // A formulation past the end of the requests has had nothing taken from it, so it is
+        // owed water rather than finished with.
+        if ( formulation >= requested_at_t->second.size() ) return false;
+        if ( 100.0 - requested_at_t->second[formulation] >= 0.00005 ) return false;
+    }
+    return true;
+}
+
 void HY_PointHydroNexus::add_upstream_flow(double val, std::string catchment_id, time_step_t t)
+{
+    // explicitly qualified to avoid a possible delegation loop
+    HY_PointHydroNexus::add_upstream_flow(val, std::move(catchment_id), t,
+                                          ngen::FormulationNameRegistry::unnamed);
+}
+
+void HY_PointHydroNexus::add_upstream_flow(double val, std::string catchment_id, time_step_t t,
+                                           ngen::FormulationNameRegistry::Id formulation)
 {
     std::lock_guard<std::mutex> lock(contribution_mutex);
 
     if ( completed.find(t) != completed.end() ) throw completed_time_step();
 
-    auto s1 = upstream_flows.find(t);
-    if (  s1 == upstream_flows.end() )
+    // Whether water may still be added is asked of this formulation alone: another having
+    // been read says nothing about this one, and the catchments contributing to several of
+    // them are not obliged to do so in any particular order.
+    const auto summed_at_t = summed_flows.find(t);
+    if ( summed_at_t != summed_flows.end() && formulation < summed_at_t->second.size()
+         && summed_at_t->second[formulation].has_value() )
     {
-        // case 1 there are no upstream flow for this time
-        // create a new vector of flow id pairs and add the current flow
-        // and catchment id to the vector then insert the vector
+        // summed flows exist we can not add water for a time step when
+        // one or more catchments have made downstream requests
 
-        flow_vector v;
-        v.push_back(flows(catchment_id,val));
-         upstream_flows[t] = v;
+        throw add_to_summed_nexus();
     }
-    else
-    {
-        auto s2 = summed_flows.find(t);
 
-        if ( s2 == summed_flows.end() )
-        {
-            // case 2 there are no summed flow for the time
-            // this means there have been no downstream request and we can add water
-
-             s1->second.push_back(flows(catchment_id,val));
-        }
-        else
-        {
-            // case 3 summed flows exist we can not add water for a time step when
-            // one or more catchments have made downstream requests
-
-             throw add_to_summed_nexus();
-         }
-    }
+    slots_for(upstream_flows, t)[formulation].push_back(flows(catchment_id,val));
 }
 
 std::pair<double, int> HY_PointHydroNexus::inspect_upstream_flows(time_step_t t)
 {
-    auto s1 = upstream_flows.find(t);
-    if ( s1 == upstream_flows.end() )
-    {
-        return std::pair<double,long>(0.0, 0);
-    }
-    else
-    {
-        double total_upstream_flows = 0.0;
+    // explicitly qualified to avoid a possible delegation loop
+    return HY_PointHydroNexus::inspect_upstream_flows(t, ngen::FormulationNameRegistry::unnamed);
+}
 
-        auto& id_flow_vector = s1->second;
-        for (auto& p : id_flow_vector )
-        {
-            total_upstream_flows += p.second;
-        }
-
-        return std::pair<double, long>(total_upstream_flows, id_flow_vector.size() );
+std::pair<double, int> HY_PointHydroNexus::inspect_upstream_flows(
+        time_step_t t, ngen::FormulationNameRegistry::Id formulation)
+{
+    const auto s1 = upstream_flows.find(t);
+    if ( s1 == upstream_flows.end() || formulation >= s1->second.size() )
+    {
+        return std::pair<double, int>(0.0, 0);
     }
+
+    const auto& contributions = s1->second[formulation];
+    double total_upstream_flows = 0.0;
+    for (const auto& p : contributions )
+    {
+        total_upstream_flows += p.second;
+    }
+
+    return std::pair<double, int>(total_upstream_flows, static_cast<int>(contributions.size()));
 }
 
 std::pair<double, int> HY_PointHydroNexus::inspect_downstream_requests(time_step_t t)
 {
-    auto s1 = downstream_requests.find(t);
-    if ( s1 == downstream_requests.end() )
-    {
-        return std::pair<double,long>(0.0, 0);
-    }
-    else
-    {
-        double total_downstream_requests = 0.0;
+    // explicitly qualified to avoid a possible delegation loop
+    return HY_PointHydroNexus::inspect_downstream_requests(
+            t, ngen::FormulationNameRegistry::unnamed);
+}
 
-        auto& id_request_vector = s1->second;
-        for (auto& p : id_request_vector )
-        {
-            total_downstream_requests += p.second;
-        }
-
-        return std::pair<double, long>(total_downstream_requests, id_request_vector.size() );
+std::pair<double, int> HY_PointHydroNexus::inspect_downstream_requests(
+        time_step_t t, ngen::FormulationNameRegistry::Id formulation)
+{
+    const auto s1 = downstream_requests.find(t);
+    if ( s1 == downstream_requests.end() || formulation >= s1->second.size() )
+    {
+        return std::pair<double, int>(0.0, 0);
     }
+
+    const auto& requests = s1->second[formulation];
+    double total_downstream_requests = 0.0;
+    for (const auto& p : requests )
+    {
+        total_downstream_requests += p.second;
+    }
+
+    return std::pair<double, int>(total_downstream_requests, static_cast<int>(requests.size()));
 }
 
 std::string HY_PointHydroNexus::get_flow_units()

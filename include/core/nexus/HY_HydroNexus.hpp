@@ -4,10 +4,12 @@
 #include <memory>
 #include <string>
 #include <unordered_map>
+#include <vector>
 
 #include <boost/geometry.hpp>
 #include <boost/geometry/geometries/geometries.hpp>
 #include <HY_Catchment.hpp>
+#include <FormulationNameRegistry.hpp>
 #include <HY_HydroLocation.hpp>
 
 class HY_HydroNexus
@@ -34,11 +36,51 @@ class HY_HydroNexus
     /** get a precentage of the downstream flow at requested time_step. Record the requesting percentage*/
     virtual double get_downstream_flow(std::string catchment_id, time_step_t t, double percent_flow)=0;
 
+    /**
+     * Contribute to one named formulation of this nexus.
+     * 
+     * Each formulation must accumulate indepdently.
+     */
+    virtual void add_upstream_flow(double val, std::string catchment_id, time_step_t t,
+                                   ngen::FormulationNameRegistry::Id formulation)=0;
+
+    /**
+     * The requested percentage of one named formulation's downstream flow.
+     *
+     * Each formulation is released on its own, up to a hundred percent of its own sum.
+     */
+    virtual double get_downstream_flow(std::string catchment_id, time_step_t t,
+                                       double percent_flow,
+                                       ngen::FormulationNameRegistry::Id formulation)=0;
+
+    /**
+     * The formulations this nexus holds contributions for at @p t, in id order.
+     *
+     * What a caller draining the step reads to find them all without being told what to
+     * expect. One entry, @ref ngen::FormulationNameRegistry::unnamed, for a nexus holding a
+     * single answer per catchment.
+     */
+    virtual std::vector<ngen::FormulationNameRegistry::Id> get_formulations(time_step_t t) const=0;
+
     /** Inspect the upstream flows at a given time step, Return the total flow and the number of contributing catchments */
     virtual std::pair<double, int> inspect_upstream_flows(time_step_t t)=0;
     
     /** Inspect the downstream requests at a given time step, Return the total request and the number of requesting catchments */
     virtual std::pair<double, int> inspect_downstream_requests(time_step_t t)=0;
+
+    /**
+     * One named formulation's upstream flows at @p t: its total, and how many catchments
+     * contributed to it.
+     */
+    virtual std::pair<double, int> inspect_upstream_flows(
+            time_step_t t, ngen::FormulationNameRegistry::Id formulation)=0;
+
+    /**
+     * One named formulation's downstream requests at @p t: their total, and how many
+     * catchments made them.
+     */
+    virtual std::pair<double, int> inspect_downstream_requests(
+            time_step_t t, ngen::FormulationNameRegistry::Id formulation)=0;
 
     /** get the units that the flows are described in */
     virtual std::string get_flow_units()=0;

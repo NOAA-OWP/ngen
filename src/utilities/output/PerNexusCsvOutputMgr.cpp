@@ -45,7 +45,8 @@ utils::PerNexusCsvOutputMgr::PerNexusCsvOutputMgr(const std::vector<std::string>
         std::filesystem::create_directories(output_root);
     }
     for(const auto& id : nexus_ids) {
-        nexus_outfiles[id].open(output_root + id + "_output.csv", std::ios::trunc);
+        nexus_outfiles[id].open((std::filesystem::path(output_root) / (id + "_output.csv")).string(),
+                                std::ios::trunc);
     }
 }
 
@@ -69,17 +70,20 @@ bool utils::PerNexusCsvOutputMgr::is_closed() {
     return closed;
 }
 
-std::unique_ptr<utils::FormulationStepOutput> utils::PerNexusCsvOutputMgr::prepare_for_step(const std::string &formulation_id,
+std::unique_ptr<utils::FormulationStepOutput> utils::PerNexusCsvOutputMgr::prepare_for_step(const std::optional<std::string> &formulation_id,
                                                                                      const time_marker &data_time_marker)
 {
     if (is_closed()) {
         throw std::runtime_error("Can't run PerNexusCsvOutputMgr::receive_data_entry() if instance is closed");
     }
-    if (formulation_id != get_default_formulation_id()) {
-        throw std::runtime_error("Cannot prepare data entry for non-default formulation " + formulation_id + " when per-nexus CSV output is enabled.");
+    // Nothing contributed is written as any other step is: there is one file per nexus, so
+    // there is only one place the row can go.
+    const std::string named = formulation_id.value_or(default_formulation_id());
+    if (named != default_formulation_id()) {
+        throw std::runtime_error("Cannot prepare data entry for non-default formulation " + named + " when per-nexus CSV output is enabled.");
     }
 
-    return make_unique<PerNexusStepOutput>(formulation_id, data_time_marker, *this);
+    return make_unique<PerNexusStepOutput>(named, data_time_marker, *this);
 }
 
 void utils::PerNexusCsvOutputMgr::receive_data_entry(const std::string& formulation_id, const std::string& nexus_id,

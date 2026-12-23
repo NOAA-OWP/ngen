@@ -100,7 +100,7 @@ namespace realization {
             }
         }
 
-        double Bmi_Module_Formulation::get_response(time_step_t t_index, time_step_t t_delta) {
+        Responses Bmi_Module_Formulation::get_response(time_step_t t_index, time_step_t t_delta) {
             update(t_index, t_delta);
             double var_value;
             try{
@@ -123,7 +123,8 @@ namespace realization {
                 }
                 var_value = uce.unconverted_values[0];
             }
-            return var_value;
+            // create the response vector with a single response, in meters (depth)
+            return {registered_id(), {ngen::Quantity::depth, var_value}};
         }
 
         time_t Bmi_Module_Formulation::get_variable_time_begin(const std::string &variable_name) {

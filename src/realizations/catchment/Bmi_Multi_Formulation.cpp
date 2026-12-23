@@ -416,7 +416,7 @@ void Bmi_Multi_Formulation::update(time_step_t t_index, time_step_t t_delta) {
     }
 }
 
-double Bmi_Multi_Formulation::get_response(time_step_t t_index, time_step_t t_delta) {
+Responses Bmi_Multi_Formulation::get_response(time_step_t t_index, time_step_t t_delta) {
     update(t_index, t_delta);
     // Find the right module for the main output, checking primary first
     int index = get_index_for_primary_module();
@@ -453,7 +453,8 @@ double Bmi_Multi_Formulation::get_response(time_step_t t_index, time_step_t t_de
         }
         var_value = uce.unconverted_values[0];
     }
-    return var_value;
+    // create the response vector with a single response, in meters (depth)
+    return {registered_id(), {ngen::Quantity::depth, var_value}};
 }
 
 bool Bmi_Multi_Formulation::is_bmi_input_variable(const std::string &var_name) const {

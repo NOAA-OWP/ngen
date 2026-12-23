@@ -38,14 +38,16 @@ std::shared_ptr<HY_Catchment> HY_CatchmentRealization::get_realized_catchment() 
     return realized_catchment.lock();
 }
 
-HY_CatchmentRealization::Response
+HY_CatchmentRealization::Contributions
 HY_CatchmentRealization::get_response(time_step_t t_index, time_step_t t_delta)
 {
     if (formulation == nullptr) {
         throw std::runtime_error("Catchment realization '" + get_catchment_id()
                                  + "' has no formulation attached to answer with.");
     }
-    // get_response() implementers are responsible for any unit conversion; the assumption of
-    // depth in meters materializes here.
-    return {Quantity::depth, formulation->get_response(t_index, t_delta)};
+    // What a value MEANS is the formulation's to say, and it says it: each response arrives
+    // already filed under the quantity it was read as. A perspective adds whatever further
+    // quantities its own topology lets it derive -- see HY_CatchmentArea, which spreads a
+    // depth over an extent. This one has no extent, so there is nothing for it to add.
+    return formulation->get_response(t_index, t_delta);
 }

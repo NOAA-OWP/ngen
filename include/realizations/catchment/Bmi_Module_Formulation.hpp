@@ -214,7 +214,7 @@ namespace realization {
          * @param t_delta The duration, in seconds, of the time step for which to run model calculations.
          * @return The total discharge of the model for the given time step.
          */
-        double get_response(time_step_t t_index, time_step_t t_delta) override;
+        Responses get_response(time_step_t t_index, time_step_t t_delta) override;
 
         void update(time_step_t t_index, time_step_t t_delta) override;
 
