@@ -411,6 +411,17 @@ ngen_add_test(
         NGen::core_nexus
 )
 
+########################## Formulation Name Registry Tests
+# The registry is header-only and includes nothing but the standard library; NGen::core is
+# here for the include path alone.
+ngen_add_test(
+    test_formulation_name_registry
+    OBJECTS
+        core/FormulationNameRegistry_Test.cpp
+    LIBRARIES
+        NGen::core
+)
+
 ########################## Nexus CSV Output Manager Tests
 ngen_add_test(
     test_nexus_output
@@ -777,6 +788,7 @@ ngen_add_test(
         utils/Logger_Test.cpp
         utils/path_tokens_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
+        core/FormulationNameRegistry_Test.cpp
     LIBRARIES
         gmock
         NGen::core
