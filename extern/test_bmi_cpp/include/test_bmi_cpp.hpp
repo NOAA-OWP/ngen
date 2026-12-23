@@ -133,6 +133,20 @@ class TestBmiCpp : public bmi::Bmi {
 
     private:
 
+    /**
+     * Give GRID_VAR_1 storage matching grid 1's current extents, and zero it.
+     *
+     * Called once when the grid variable is declared and again whenever `grid_1_shape` is
+     * written, which is what makes setting a shape mean something: a model re-sizing a grid
+     * re-sizes what sits on it. A shape of no extent leaves no storage, which is how a
+     * variable can be declared with nowhere to put a value.
+     */
+    inline void size_grid_1() {
+        const int items = this->grid_1_shape[0] * this->grid_1_shape[1];
+        this->grid_var_1 = items > 0 ? std::make_unique<double[]>(items) : nullptr;
+        for (int i = 0; i < items; ++i) this->grid_var_1.get()[i] = 0.0;
+    }
+
         inline void set_usage(bool input_array = false, bool output_array = false,
                               bool model_params = false){
             use_input_array = input_array;
@@ -174,6 +188,26 @@ class TestBmiCpp : public bmi::Bmi {
                 output_var_locations.push_back("node");
                 output_var_item_count.push_back(3);
                 output_var_grids.push_back(1);
+            }
+            if( use_grid_var ){
+                // An input on a grid. How many items it holds is the grid's to say, not this
+                // list's -- @see GetVarNbytes -- so `grid_1_shape` is what sizes it, and a
+                // shape of no extent leaves it with no storage at all.
+                input_var_names.push_back("GRID_VAR_1");
+                input_var_types.push_back("double");
+                input_var_units.push_back("mm");
+                input_var_locations.push_back("node");
+                input_var_item_count.push_back(0);  // the grid decides; @see GetVarNbytes
+                input_var_grids.push_back(1);
+
+                model_var_names.push_back("grid_1_shape");
+                model_var_types.push_back("int");
+                model_var_units.push_back("none");
+                model_var_locations.push_back("node");
+                model_var_item_count.push_back(2);
+                model_var_grids.push_back(0);
+
+                size_grid_1();
             }
             if( use_output_array ){ //Add output_var_3 array to required outputs
                 this->output_var_3 = std::make_unique<double[]>(3);
@@ -224,6 +258,7 @@ class TestBmiCpp : public bmi::Bmi {
                 this->output_var_5 = std::make_unique<double>(1);
                 this->model_var_1  = std::make_unique<double>(1);
                 this->model_var_2 = std::make_unique<double>(2);
+                this->model_var_whole = std::make_unique<int>(0);
                 std::cout<<"USING MODEL PARAMS\n";
                 output_var_names.push_back("OUTPUT_VAR_4");
                 output_var_types.push_back("double");
@@ -243,18 +278,36 @@ class TestBmiCpp : public bmi::Bmi {
                 output_var_item_count.push_back(1);
                 output_var_grids.push_back(1);
 
-                this->model_var_names = { "MODEL_VAR_1", "MODEL_VAR_2" };
-                this->model_var_types = { "double", "double" };
-                this->model_var_units = { "m", "mm" };
-                this->model_var_locations = { "node", "node" };
-                this->model_var_item_count = { 1, 1 };
-                this->model_var_grids = { 1, 1 };
+                // MODEL_VAR_WHOLE measures the same quantity as MODEL_VAR_1 and in the
+                // same units, and holds it as an INTEGER. A value moved into it from the
+                // millimetre pair is the one shape that cannot arrive as it stands: 5000 mm
+                // is 5 m and keeps, 5001 mm is 5.001 m and does not.
+                this->model_var_names = { "MODEL_VAR_1", "MODEL_VAR_2", "MODEL_VAR_WHOLE" };
+                this->model_var_types = { "double", "double", "int" };
+                this->model_var_units = { "m", "mm", "m" };
+                this->model_var_locations = { "node", "node", "node" };
+                this->model_var_item_count = { 1, 1, 1 };
+                this->model_var_grids = { 1, 1, 1 };
             }
         }
         //flags for conditional use of input/output var 3
         bool use_input_array, use_output_array, use_model_params;
         /** Whether ECHO_VAR_3 is declared, echoing INPUT_VAR_3 unchanged. */
         bool echo_input_array = false;
+        /**
+         * Whether GRID_VAR_1 and the `grid_1_shape` that sizes it are declared.
+         *
+         * Behind a flag because GRID_VAR_1 is an INPUT, and ngen resolves every input a model
+         * declares to a provider or refuses the run -- so a model always declaring it would
+         * oblige every configuration to map it, including the ones with nothing to do with
+         * grids. Nothing to do with the grid being unsized: @ref size_grid_1 gives it storage
+         * from the default shape, and a case wanting none asks for a shape of no extent.
+         */
+        bool use_grid_var = false;
+        /** Grid 1's extents. Rank is fixed at 2; `grid_1_shape` resizes it. */
+        int grid_1_shape[2] = {2, 3};
+        /** GRID_VAR_1's storage, sized to @ref grid_1_shape. @see size_grid_1 */
+        std::unique_ptr<double[]> grid_var_1 = nullptr;
         /**
          * Which instance of this model this one is, set through BMI as the `TAG` parameter.
          *
@@ -361,6 +414,8 @@ class TestBmiCpp : public bmi::Bmi {
         std::unique_ptr<double> output_var_5 = nullptr;
         std::unique_ptr<double> model_var_1 = nullptr;
         std::unique_ptr<double> model_var_2 = nullptr;
+        /** Held as an integer, in the same units as @ref model_var_1. @see model_var_names */
+        std::unique_ptr<int> model_var_whole = nullptr;
 
         double mass_stored = 0.0;
         double mass_leaked = 0.0;

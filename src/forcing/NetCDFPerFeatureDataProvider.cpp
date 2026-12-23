@@ -1067,6 +1067,7 @@ double NetCDFPerFeatureDataProvider::get_value(const CatchmentAggrDataSelector& 
     {
         uce.provider_model_name = "NetCDFPerFeatureDataProvider(" + file_path + ")";
         uce.provider_var_name = selector.get_variable_name();
+        uce.unconverted_values = {rvalue};
         throw;
     }
 

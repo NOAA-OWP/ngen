@@ -9,6 +9,13 @@
 namespace data_access {
 
     /**
+     * @deprecated Nothing in the framework uses this now.
+     *
+     * It's only use has been subsumed by a multi-pass construction.
+     * @see realization::config::multi::bind
+     *
+     * Proposed for removal, no real use case seems to exist now.
+     *
      * Extension of @ref DeferredWrappedProvider, where default values can be used instead of a backing provider.
      *
      * Default Values

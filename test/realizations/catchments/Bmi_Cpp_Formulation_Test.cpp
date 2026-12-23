@@ -435,6 +435,245 @@ TEST_F(Bmi_Cpp_Formulation_Test, units_of_is_nothing_for_a_name_it_does_not_answ
     EXPECT_EQ(formulation.units_of("NOTHING_ANSWERS_THIS"), std::nullopt);
 }
 
+/* ------------------------------------------------------------------------------------------
+ * Semantics every BMI formulation shares
+ *
+ * What follows exercises `Bmi_Module_Formulation`, which every backend inherits, rather than
+ * anything particular to C++. It lives in this suite for two reasons: the C++ test model is
+ * the one that can pose the cases -- a multi-item input, declared units to convert between --
+ * and the C++ backend is always built, where Fortran and Python are optional. A guard proved
+ * here is proved in every build; one proved only under an optional backend is not.
+ *
+ * Given a suite of its own so a failure reads as the shared behaviour it is about, and not as
+ * the C++ backend misbehaving.
+ * --------------------------------------------------------------------------------------- */
+class Bmi_Formulation_Semantics_Test : public Bmi_Cpp_Formulation_Test {};
+
+/**
+ * A provider that answers for one variable with however many values it was told to, so a
+ * module can be handed a count its model did not declare.
+ */
+class WrongCountProvider : public data_access::GenericDataProvider {
+public:
+    WrongCountProvider(std::string variable, std::size_t count)
+        : names{std::move(variable)}, count(count) {}
+
+    std::span<const std::string> get_available_variable_names() const override { return names; }
+    long get_data_start_time() const override { return std::numeric_limits<long>::min(); }
+    long get_data_stop_time() const override { return std::numeric_limits<long>::max(); }
+    long record_duration() const override { return 1; }
+    size_t get_ts_index_for_time(const time_t &epoch_time) const override { return 0; }
+    bool is_property_sum_over_time_step(const std::string &name) const override { return true; }
+
+    double get_value(const CatchmentAggrDataSelector &selector,
+                     data_access::ReSampleMethod m) override {
+        return 1.0;
+    }
+
+    // Answered in whatever the asking selector named, so a conversion never fails here and
+    // the count is the only thing the module can object to.
+    std::vector<double> get_values(const CatchmentAggrDataSelector &selector,
+                                   data_access::ReSampleMethod m) override {
+        return std::vector<double>(count, 1.0);
+    }
+
+private:
+    std::vector<std::string> names;
+    std::size_t count;
+};
+
+/**
+ * An input the module could not fill stops the run under the default parameter policy.
+ *
+ * INPUT_VAR_3 holds three values and the provider answers with two. The model is updated
+ * against its inputs, so one that was not filled would be read as whatever it held before.
+ */
+TEST_F(Bmi_Formulation_Semantics_Test, AnInputTheModuleCouldNotFillStopsTheRun) {
+    const std::vector<std::string> cpp_cfg_dir_opts = {
+            "./test/data/bmi/test_bmi_cpp/",
+            "../test/data/bmi/test_bmi_cpp/",
+            "../../test/data/bmi/test_bmi_cpp/"
+    };
+    const std::string array_init_config = find_file(cpp_cfg_dir_opts, "test_bmi_cpp_config_1.txt");
+
+    const std::string config =
+        "{ \"bmi_c++\": {"
+        "    \"model_type_name\": \"" + model_type_name[0] + "\","
+        "    \"library_file\": \"" + lib_file[0] + "\","
+        "    \"init_config\": \"" + array_init_config + "\","
+        "    \"main_output_variable\": \"" + main_output_variable[0] + "\","
+        "    \"variables_names_map\": {"
+        "          \"INPUT_VAR_2\": \"" + AORC_FIELD_NAME_TEMP_2M_AG + "\","
+        "          \"INPUT_VAR_1\": \"" + AORC_FIELD_NAME_PRECIP_RATE + "\""
+        "    },"
+        "    \"uses_forcing_file\": false"
+        "} }";
+    std::stringstream stream;
+    stream << config;
+    boost::property_tree::ptree tree;
+    boost::property_tree::json_parser::read_json(stream, tree);
+
+    Bmi_Cpp_Formulation formulation(
+            catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    formulation.create_formulation(tree.get_child("bmi_c++"));
+
+    ASSERT_TRUE(formulation.is_bmi_input_variable("INPUT_VAR_3"))
+            << "this init config was expected to give the model its array input, and without "
+               "it there is no slot to under-fill";
+
+    formulation.set_input_provider("INPUT_VAR_3",
+                                   std::make_shared<WrongCountProvider>("INPUT_VAR_3", 2));
+
+    // Nothing here states a parameter policy, so the run takes the default: 'relaxed', which
+    // says a parameter it could not set and carries on. An input is not a parameter.
+    EXPECT_THROW(formulation.get_response(0, 3600), ConfigurationException);
+}
+
+/**
+ * A field selected by its configured alias carries the units the value is in.
+ *
+ * An output may be selected under a name the configuration gave it, and the model has never
+ * heard of that name. Asking the adapter for it fails, and a failed units lookup is reported
+ * as "this has no units" -- so the field was written bare while the number in it was in
+ * mm/s. The alias has to be resolved to the model's own spelling first, which is what the
+ * value lookup already does; the label and the number come from one answer or they disagree.
+ */
+TEST_F(Bmi_Formulation_Semantics_Test, AColumnSelectedByItsAliasCarriesTheUnitsTheValueIsIn) {
+    const std::string config =
+        "{ \"bmi_c++\": {"
+        "    \"model_type_name\": \"" + model_type_name[0] + "\","
+        "    \"library_file\": \"" + lib_file[0] + "\","
+        "    \"init_config\": \"" + init_config[0] + "\","
+        "    \"main_output_variable\": \"" + main_output_variable[0] + "\","
+        "    \"variables_names_map\": { \"OUTPUT_VAR_1\": \"Q\" },"
+        "    \"output_variables\": [\"Q\"],"
+        "    \"uses_forcing_file\": false"
+        "} }";
+    std::stringstream stream;
+    stream << config;
+    boost::property_tree::ptree tree;
+    boost::property_tree::json_parser::read_json(stream, tree);
+
+    Bmi_Cpp_Formulation form(catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    form.create_formulation(tree.get_child("bmi_c++"));
+
+    const std::vector<utils::OutputField> fields = form.get_output_fields();
+    ASSERT_EQ(fields.size(), 1u);
+    EXPECT_EQ(fields[0].source_name, "Q");
+    ASSERT_TRUE(fields[0].units.has_value())
+            << "the field was written with no units while its value is in mm/s, because the "
+               "model was asked for a name only the configuration uses";
+    EXPECT_EQ(*fields[0].units, "mm/s");
+}
+
+/**
+ * An input the model reports no storage for stops the run.
+ *
+ * GRID_VAR_1 sits on a grid, and a variable on a grid holds as many values as the grid has --
+ * none, until something sets `grid_1_shape`. Nothing sizes it here, so the model declares an
+ * input it has nowhere to put. Upstream sized a zero-length buffer and carried on, leaving
+ * the model to update against a slot nothing ever wrote; this is the one place this branch
+ * deliberately does NOT restore what upstream did.
+ *
+ * Posed through the C++ model rather than the Fortran one, which can also pose it, because
+ * this backend is built in every configuration -- a guard proved only under an optional
+ * backend is not proved at all for a build without it.
+ */
+TEST_F(Bmi_Formulation_Semantics_Test, AnInputTheModelHasNoStorageForStopsTheRun) {
+    const std::vector<std::string> cpp_cfg_dir_opts = {
+            "./test/data/bmi/test_bmi_cpp/",
+            "../test/data/bmi/test_bmi_cpp/",
+            "../../test/data/bmi/test_bmi_cpp/"
+    };
+    const std::string grid_init_config = find_file(cpp_cfg_dir_opts, "test_bmi_cpp_config_grid.txt");
+
+    const std::string config =
+        "{ \"bmi_c++\": {"
+        "    \"model_type_name\": \"" + model_type_name[0] + "\","
+        "    \"library_file\": \"" + lib_file[0] + "\","
+        "    \"init_config\": \"" + grid_init_config + "\","
+        "    \"main_output_variable\": \"" + main_output_variable[0] + "\","
+        "    \"variables_names_map\": {"
+        "          \"INPUT_VAR_2\": \"" + AORC_FIELD_NAME_TEMP_2M_AG + "\","
+        "          \"INPUT_VAR_1\": \"" + AORC_FIELD_NAME_PRECIP_RATE + "\","
+        "          \"GRID_VAR_1\": \"" + AORC_FIELD_NAME_PRECIP_RATE + "\""
+        "    },"
+        "    \"uses_forcing_file\": false"
+        "} }";
+    std::stringstream stream;
+    stream << config;
+    boost::property_tree::ptree tree;
+    boost::property_tree::json_parser::read_json(stream, tree);
+
+    Bmi_Cpp_Formulation formulation(
+            catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    formulation.create_formulation(tree.get_child("bmi_c++"));
+
+    ASSERT_TRUE(formulation.is_bmi_input_variable("GRID_VAR_1"))
+            << "this init config was expected to give the model its grid input, and without "
+               "it there is no slot with no storage to refuse";
+
+    // Re-size grid 1 to no extent, which leaves GRID_VAR_1 with nowhere to put a value. Done
+    // here rather than in the init config because the model's own default shape gives the
+    // grid storage, and this case is about a slot that has none. The item count is read from
+    // the model on every fill, so a shape set now is the shape the first step sees.
+    std::vector<int> no_extent = {0, 0};
+    get_friend_bmi_model(formulation)->SetValue("grid_1_shape", no_extent.data());
+
+    try {
+        formulation.get_response(0, 3600);
+        FAIL() << "a model was updated against an input it reports no storage for, so it read "
+                  "a slot nothing wrote";
+    } catch (const realization::ConfigurationException &refused) {
+        const std::string said = refused.what();
+        EXPECT_NE(said.find("no storage"), std::string::npos)
+                << "the run stopped, but not for the reason this poses -- the shape check\n"
+                   "downstream refuses the same slot, so a message is what tells them apart:\n  "
+                << said;
+    }
+}
+
+/**
+ * A single value written for a parameter of several items broadcasts to all of them.
+ *
+ * The same thing one value means for an input slot: `perform_set` fills the whole slot. Every
+ * item is read back, because the first alone cannot tell a filled slot from one where only
+ * that item landed.
+ */
+TEST_F(Bmi_Formulation_Semantics_Test, OneValueFillsAParameterOfSeveral) {
+    const double STATED = 5.0;
+
+    const std::string config =
+        "{ \"bmi_c++\": {"
+        "    \"model_type_name\": \"" + model_type_name[0] + "\","
+        "    \"library_file\": \"" + lib_file[0] + "\","
+        "    \"init_config\": \"" + init_config[0] + "\","
+        "    \"main_output_variable\": \"" + main_output_variable[0] + "\","
+        "    \"variables_names_map\": {"
+        "          \"INPUT_VAR_2\": \"" + AORC_FIELD_NAME_TEMP_2M_AG + "\","
+        "          \"INPUT_VAR_1\": \"" + AORC_FIELD_NAME_PRECIP_RATE + "\""
+        "    },"
+        "    \"uses_forcing_file\": false,"
+        "    \"model_params\": { \"PARAM_ARRAY\": 5.0 }"
+        "} }";
+    std::stringstream stream;
+    stream << config;
+    boost::property_tree::ptree tree;
+    boost::property_tree::json_parser::read_json(stream, tree);
+
+    Bmi_Cpp_Formulation formulation(
+            catchment_ids[0], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[0]));
+    ASSERT_NO_THROW(formulation.create_formulation(tree.get_child("bmi_c++")))
+            << "a parameter that could not be set stopped a run that did not ask it to";
+
+    const std::vector<double> held = models::bmi::GetValue<double>(
+            *get_friend_bmi_model(formulation), "PARAM_ARRAY");
+    ASSERT_GT(held.size(), 1u)
+            << "PARAM_ARRAY holds one item here, so there is nothing to broadcast across";
+    EXPECT_EQ(held, std::vector<double>(held.size(), STATED))
+            << "the one value did not reach every item";
+}
+
 #endif  // NGEN_BMI_CPP_LIB_TESTS_ACTIVE
 
 #endif // NGEN_BMI_CPP_FORMULATION_TEST_CPP

@@ -676,6 +676,25 @@ ngen_add_test(
         testbmifortranmodel
 )
 
+########################## Nested BMI Multi Tests
+# What a composition does with the modules it holds, posed against the C++ test model.
+# No REQUIRES: that backend has no feature flag, so these run wherever ngen is built. The
+# cases that need a particular pair of backends live in test_bmi_multi instead.
+ngen_add_test(
+    test_nested_bmi_multi
+    OBJECTS
+        realizations/catchments/Bmi_Nested_Multi_Test.cpp
+    LIBRARIES
+        gmock
+        NGen::core
+        NGen::realizations_catchment
+        NGen::core_mediator
+        NGen::forcing
+        NGen::ngen_bmi
+    DEPENDS
+        testbmicppmodel
+)
+
 ########################## All BMI Unit Tests
 ngen_add_test(
     test_bmi_unit_all
@@ -822,6 +841,7 @@ ngen_add_test(
         core/FormulationNameRegistry_Test.cpp
         realizations/catchments/Bmi_Formulation_Identity_Test.cpp
         utilities/output/PerRunoffNexusOutputMgr_Test.cpp
+        realizations/catchments/Bmi_Nested_Multi_Test.cpp
     LIBRARIES
         gmock
         NGen::core

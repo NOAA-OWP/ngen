@@ -11,14 +11,14 @@ namespace realization {
     // that module within itself, so there is no feature in the string to start from; it assigns
     // the module its own feature through @ref set_feature_id.
 
-    Formulation::Formulation(const std::string& id, std::shared_ptr<data_access::GenericDataProvider> forcing)
-        : id(id)
-        , feature_id(id)
+    Formulation::Formulation(const std::string& locator, std::shared_ptr<data_access::GenericDataProvider> forcing)
+        : locator(locator)
+        , feature_id(locator)
         , forcing(std::move(forcing))
     { }
 
-    Formulation::Formulation(const std::string& id)
-        : Formulation(id, nullptr)
+    Formulation::Formulation(const std::string& locator)
+        : Formulation(locator, nullptr)
     { }
 
     void Formulation::finalize()

@@ -185,6 +185,20 @@ enum class Fault {
         Tokens: how many headings, how many fields, the headings, the fields, then the level
         that stated them, empty at the root. */
     a_label_for_every_field_or_none,
+    /** A producer cannot provide a value before its first update, and none was named.
+        Tokens: the name read, the module reading it, the producer that cannot provide it,
+        then the error it raised when it was asked. */
+    nothing_answers_the_first_step,
+    /** An `initialize` names a different number of values than the variable has.
+        Tokens: the name read, the module reading it, how many values `initialize` names,
+        then how many the variable has. */
+    an_initialize_of_the_wrong_size,
+    /** A module beneath the root contains a `serialization` key.
+        Token: the module that stated it. */
+    a_child_states_serialization,
+    /** Keys about one model, written on a composition.
+        Token: the keys, quoted and listed. */
+    invalid_bmi_multi_keys,
     /** One module's value would be written in more than one field.
         Tokens: the name written, then the module producing it. */
     one_value_would_be_written_more_than_once,
@@ -486,6 +500,24 @@ inline std::string render(const Refusal &error) {
             return "`output_header_fields` on " + level_named(4)
                  + " must label every output field: it names " + how_many(0, "heading")
                  + ", " + token(2) + ", for " + how_many(1, "field") + ", " + token(3) + ".";
+        case Fault::nothing_answers_the_first_step:
+            return "'" + token(1) + "' takes '" + token(0)
+                 + "' from the start of the step, and '" + token(2)
+                 + "' cannot provide a value before it has run: " + token(3)
+                 + ". Provide the value for that one step with `\"initialize\"` on the "
+                   "slot, or configure '" + token(2) + "' before it and read what it "
+                   "computes this step.";
+        case Fault::an_initialize_of_the_wrong_size:
+            return "'" + token(1) + "' names " + how_many(2, "value")
+                 + " for the first step of its read of '" + token(0) + "', which has "
+                 + how_many(3, "value") + ". `initialize` must name as many values as the "
+                   "variable has.";
+        case Fault::a_child_states_serialization:
+            return "'" + token(0) + "' cannot contain a `serialization` key: it must be "
+                   "stated on the outermost `bmi_multi`.";
+        case Fault::invalid_bmi_multi_keys:
+            return token(0) + " cannot be set on a `bmi_multi`. Each belongs to a single "
+                   "model, so set it on the module that holds that model.";
         case Fault::one_value_would_be_written_more_than_once:
             return "'" + token(1) + "' cannot write '" + token(0)
                  + "' more than once. Remove the extra `output_variables` entries.";
