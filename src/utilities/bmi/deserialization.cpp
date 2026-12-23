@@ -262,8 +262,9 @@ auto NgenDeserializationProtocol::initialize(const ModelPtr& model, const Proper
             for (const auto& e : entries) {
                 entries_str.push_back(e.as_string());
             }
-            // Absent, ids are read with the default seperators in LEGACY_SEPARATORS.
-            std::string separators{::ngen::serialization::LEGACY_SEPARATORS};
+            // Absent, an id has no declared structure and is one segment entire, so an
+            // entry has to be a whole id to match.
+            std::string separators;
             auto sep_it = properties.find(ID_SEPARATORS_KEY);
             if (sep_it != properties.end()) {
                 separators = sep_it->second.as_string();

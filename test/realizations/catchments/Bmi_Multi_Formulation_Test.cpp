@@ -509,6 +509,48 @@ void Bmi_Multi_Formulation_Test::SetUp() {
     
 }
 
+/**
+ * A composition puts a module somewhere, and every way of asking where agrees.
+ *
+ * A formulation's place has four readings -- what it is called, the identity it is known
+ * by, the path within its feature, and the id its responses carry -- and they are set by
+ * one call so that they cannot drift apart. Asserting them together is the only way to
+ * notice if one of them stops being set from the same level name as the others: each is
+ * otherwise observed through a different window, and a mismatch would hide in the gap.
+ *
+ * The id is checked by what it maps back to rather than by its value, which is a dense
+ * integer whose particular number says nothing.
+ */
+TEST_F(Bmi_Multi_Formulation_Test, EveryReadingOfAModulesPlaceAgrees) {
+    const int ex_index = 0;
+
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index],
+            std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+
+    for (int i = 0; i < 2; ++i) {
+        const auto placed = get_friend_nested_module(formulation, i);
+        const std::string level = placed->get_instance_name();
+
+        EXPECT_FALSE(level.empty()) << "module " << i << " was placed without a name";
+        EXPECT_EQ(placed->registered_path(), level)
+            << "a module of the feature's own formulation sits at one level, named for it";
+        EXPECT_EQ(ngen::FormulationNameRegistry::name(placed->registered_id()), level)
+            << "the id a module's responses carry does not name where it was put";
+        EXPECT_NE(placed->compound_id().find(
+                      std::string(Bmi_Formulation::compound_id_level_separator) + level
+                      + std::string(Bmi_Formulation::compound_id_type_separator)),
+                  std::string::npos)
+            << "the identity does not carry the level it was placed at: " << placed->compound_id();
+    }
+
+    EXPECT_NE(get_friend_nested_module(formulation, 0)->registered_id(),
+              get_friend_nested_module(formulation, 1)->registered_id())
+        << "two modules of one composition were given the same response id";
+    EXPECT_EQ(formulation.registered_id(), ngen::FormulationNameRegistry::unnamed)
+        << "the formulation configured for the feature has no path, so it is the unnamed one";
+}
+
 /** Simple test to make sure the model config from example 0 initializes. */
 TEST_F(Bmi_Multi_Formulation_Test, Initialize_0_a) {
     int ex_index = 0;
