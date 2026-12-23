@@ -1,4 +1,6 @@
+#include <algorithm>
 #include <vector>
+#include <fstream>
 #include "gtest/gtest.h"
 #include "CsvPerFeatureForcingProvider.hpp"
 #include "FileChecker.h"
@@ -25,6 +27,9 @@ class CsvPerFeatureForcingProviderTest : public ::testing::Test {
     std::shared_ptr<CsvPerFeatureForcingProvider> Forcing_Object_2;
     std::shared_ptr<CsvPerFeatureForcingProvider> Forcing_Object_3; // explicit units
 
+    /** Where a case needing a file of its own writes it; removed again in TearDown. */
+    std::string own_file;
+
     typedef struct tm time_type;
 
     std::shared_ptr<time_type> start_date_time;
@@ -41,6 +46,7 @@ void CsvPerFeatureForcingProviderTest::SetUp() {
 
 
 void CsvPerFeatureForcingProviderTest::TearDown() {
+    if (!own_file.empty()) std::remove(own_file.c_str());
 }
 
 
@@ -254,4 +260,52 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingUnitHeaderNonParsing)
         // conversion is not expected, since there is no mapping
         EXPECT_EQ(in_value, out_value);
     }
+}
+
+
+/**
+ * A column's units are reported where its header states them, and reported as none where it
+ * states nothing -- whether it brackets nothing at all or brackets only space.
+ *
+ * @ref data_access::DataProvider::units_of reserves nullopt for having nothing to report,
+ * which is not the same as reporting that a value is dimensionless. A header that brackets no
+ * units says nothing about what its column is in; so does one bracketing a space, which the
+ * parse carries through as the units it found. Both are the file saying nothing, and a column
+ * the file is silent about is reported the same way whichever shape that silence took.
+ *
+ * Written here rather than read from a fixture: the fixture forcing files all spell names the
+ * framework knows, and a known name supplies units of its own whether or not the header does,
+ * so none of them can pose the question.
+ */
+TEST_F(CsvPerFeatureForcingProviderTest, UnitsAreReportedOnlyWhereTheHeaderStatesThem)
+{
+    own_file = ::testing::TempDir() + "csv_per_feature_units_of.csv";
+    {
+        std::ofstream out(own_file);
+        out << "time,stated [m],unstated,blank [ ]\n";
+        for (int hour = 0; hour < 3; ++hour)
+            out << "2015-12-01 0" << hour << ":00:00,1.0,2.0,3.0\n";
+    }
+
+    const CsvPerFeatureForcingProvider provider(forcing_params(
+        own_file, "CsvPerFeature", "2015-12-01 00:00:00", "2015-12-01 02:00:00"));
+
+    // All three are columns of this file, so each one is a variable it knows -- what differs
+    // is only whether the header said what the column is in.
+    const auto& varnames = provider.get_available_variable_names();
+    for (const auto& name : {"stated", "unstated", "blank"})
+        ASSERT_NE(std::find(varnames.begin(), varnames.end(), name), varnames.end())
+            << "'" << name << "' is not a variable of this file, so it poses no question";
+
+    const auto stated = provider.units_of("stated");
+    ASSERT_TRUE(stated.has_value()) << "a header stating units reported none";
+    EXPECT_EQ(*stated, "m");
+
+    const auto unstated = provider.units_of("unstated");
+    EXPECT_FALSE(unstated.has_value())
+        << "a header bracketing no units reported units of '" << *unstated << "'";
+
+    const auto blank = provider.units_of("blank");
+    EXPECT_FALSE(blank.has_value())
+        << "a header bracketing only space reported units of '" << *blank << "'";
 }

@@ -64,6 +64,12 @@ protected:
         return formulation.modules[nested_index]->get_bmi_main_output_var();
     }
 
+    /** The module a composition placed at @p nested_index. */
+    static std::shared_ptr<Bmi_Formulation> get_friend_nested_module(
+            const Bmi_Multi_Formulation& formulation, const int nested_index) {
+        return formulation.modules[nested_index];
+    }
+
     template <class N>
     static double get_friend_nested_var_value(const Bmi_Multi_Formulation& formulation, const int mod_index,
                                          const std::string& var_name) {
@@ -956,6 +962,35 @@ TEST_F(Bmi_Multi_Formulation_Test, MassBalanceCheck) {
     formulation.create_formulation(config_prop_ptree[ex_index]);
     
     formulation.check_mass_balance(0, 1, "t0");
+}
+
+/**
+ * A composition reports what the module producing a name reports.
+ *
+ * It has no units of its own; whoever answers for the value answers for its units, found by the
+ * same resolution. Without this a caller holding a composition could describe nothing it
+ * produced, which is the half of a field that `get_output_fields` was reaching for by searching
+ * the submodules instead.
+ */
+TEST_F(Bmi_Multi_Formulation_Test, units_of_comes_from_the_module_that_produces_it) {
+    int ex_index = 0;
+
+    Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
+    formulation.create_formulation(config_prop_ptree[ex_index]);
+
+    // A name two of this example's modules both produce, each carried under its own tag. The
+    // two declare different units, so an answer taken from the other module -- or from nothing
+    // in particular -- is visible rather than merely non-empty.
+    const std::optional<std::string> first = formulation.units_of("OUTPUT_VAR_1__0");
+    const std::optional<std::string> second = formulation.units_of("OUTPUT_VAR_1__1");
+    ASSERT_TRUE(first.has_value() && second.has_value())
+        << "the composition reported no units for a name it offers";
+    ASSERT_NE(*first, *second)
+        << "the two modules declare '" << *first << "' for OUTPUT_VAR_1, so this case cannot "
+           "tell which of them answered";
+    EXPECT_EQ(*first, get_friend_nested_module(formulation, 0)->units_of("OUTPUT_VAR_1"));
+    EXPECT_EQ(*second, get_friend_nested_module(formulation, 1)->units_of("OUTPUT_VAR_1"));
+    EXPECT_EQ(formulation.units_of("NOTHING_ANSWERS_THIS"), std::nullopt);
 }
 
 #endif // NGEN_WITH_BMI_C || NGEN_WITH_BMI_FORTRAN || NGEN_WITH_PYTHON
