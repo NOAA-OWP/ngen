@@ -422,7 +422,7 @@ namespace detail {
             return bmi_model_start_time_forcing_offset_s;
         }
 
-        void Bmi_Module_Formulation::inner_create_formulation(geojson::PropertyMap properties, bool needs_param_validation) {
+        void Bmi_Module_Formulation::inner_create_formulation(const geojson::PropertyMap &properties, bool needs_param_validation) {
             // get this formulation's policy configurations
             parameter_policy_ = realization::config::parameter_policy_in(properties)
                                         .value_or(realization::config::ParameterPolicy{});
@@ -533,12 +533,13 @@ namespace detail {
                 //Initialize all NgenBmiProtocols with the valid adapter pointer and any properties
                 //provided in the read configuration.
                 // Inject (and override, if present) the id separators a formulation knows about.
-                properties.insert_or_assign(
+                geojson::PropertyMap with_separators = properties;
+                with_separators.insert_or_assign(
                     models::bmi::protocols::ID_SEPARATORS_KEY,
                     geojson::JSONProperty(models::bmi::protocols::ID_SEPARATORS_KEY,
                                           std::string(compound_id_separators)));
                 bmi_protocols = models::bmi::protocols::NgenBmiProtocols(get_bmi_model(),
-                                                                         properties);
+                                                                         with_separators);
 
                 // Engine-driven restore: if a `serialization.restore` block is
                 // configured AND the model supports the protocol, the container
@@ -583,7 +584,7 @@ namespace detail {
             // with all modules loaded and types availble, we can warn about potential lossy conversions
             warn_on_type_conversions();
         }
-        void Bmi_Module_Formulation::set_initial_bmi_parameters(geojson::PropertyMap properties,
+        void Bmi_Module_Formulation::set_initial_bmi_parameters(const geojson::PropertyMap &properties,
                                                                 bool warn_on_replace) {
             auto model = get_bmi_model();
             if( model == nullptr ) return;
