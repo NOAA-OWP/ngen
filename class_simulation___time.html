@@ -113,13 +113,16 @@ $(function(){initNavTree('class_simulation___time.html',''); initResizable(true)
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" frameborder="0" src="class_simulation___time__coll__graph.svg" width="182" height="463"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><iframe scrolling="no" frameborder="0" src="class_simulation___time__coll__graph.svg" width="182" height="524"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
 </div>
 <table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pub-methods" name="pub-methods"></a>
 Public Member Functions</h2></td></tr>
+<tr class="memitem:ace75b3861113f743bde3908e64b8e9a1" id="r_ace75b3861113f743bde3908e64b8e9a1"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time</a> (std::chrono::sys_seconds start, std::chrono::sys_seconds end, std::chrono::seconds output_interval)</td></tr>
+<tr class="memdesc:ace75b3861113f743bde3908e64b8e9a1"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructor building a Simulation Time object.  <br /></td></tr>
+<tr class="separator:ace75b3861113f743bde3908e64b8e9a1"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a1b29c199f0fd9e0995f369c40fd7aaa0" id="r_a1b29c199f0fd9e0995f369c40fd7aaa0"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time</a> (<a class="el" href="structsimulation__time__params.html">simulation_time_params</a> simulation_time_config)</td></tr>
-<tr class="memdesc:a1b29c199f0fd9e0995f369c40fd7aaa0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructor building a Simulation Time object.  <br /></td></tr>
+<tr class="memdesc:a1b29c199f0fd9e0995f369c40fd7aaa0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Constructor building a Simulation Time object from its configuration.  <br /></td></tr>
 <tr class="separator:a1b29c199f0fd9e0995f369c40fd7aaa0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a08bb9078f55a6aa12cf040dba5fe03f0" id="r_a08bb9078f55a6aa12cf040dba5fe03f0"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time</a> (const <a class="el" href="class_simulation___time.html">Simulation_Time</a> &amp;t, int interval)</td></tr>
 <tr class="separator:a08bb9078f55a6aa12cf040dba5fe03f0"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -129,6 +132,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a7adf9c6535be6ecf8d115f8dcd1ac8dc" id="r_a7adf9c6535be6ecf8d115f8dcd1ac8dc"><td class="memItemLeft" align="right" valign="top">int&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a7adf9c6535be6ecf8d115f8dcd1ac8dc">get_output_interval_seconds</a> () const</td></tr>
 <tr class="memdesc:a7adf9c6535be6ecf8d115f8dcd1ac8dc"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accessor to the output_interval_seconds.  <br /></td></tr>
 <tr class="separator:a7adf9c6535be6ecf8d115f8dcd1ac8dc"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a83142840f0fe5ab030fbef9d211c18cb" id="r_a83142840f0fe5ab030fbef9d211c18cb"><td class="memItemLeft" align="right" valign="top">time_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a83142840f0fe5ab030fbef9d211c18cb">get_start_epoch_time</a> () const</td></tr>
+<tr class="memdesc:a83142840f0fe5ab030fbef9d211c18cb"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accessor to the start of the simulation period.  <br /></td></tr>
+<tr class="separator:a83142840f0fe5ab030fbef9d211c18cb"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ac02f1d020dfe04cf38e6eb359f4b6d9f" id="r_ac02f1d020dfe04cf38e6eb359f4b6d9f"><td class="memItemLeft" align="right" valign="top">time_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ac02f1d020dfe04cf38e6eb359f4b6d9f">get_end_epoch_time</a> () const</td></tr>
+<tr class="memdesc:ac02f1d020dfe04cf38e6eb359f4b6d9f"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accessor to the end of the simulation period.  <br /></td></tr>
+<tr class="separator:ac02f1d020dfe04cf38e6eb359f4b6d9f"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a8313b4485e8ffbcf5aeb050a7adfdf7b" id="r_a8313b4485e8ffbcf5aeb050a7adfdf7b"><td class="memItemLeft" align="right" valign="top">time_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a8313b4485e8ffbcf5aeb050a7adfdf7b">get_current_epoch_time</a> () const</td></tr>
 <tr class="memdesc:a8313b4485e8ffbcf5aeb050a7adfdf7b"><td class="mdescLeft">&#160;</td><td class="mdescRight">Accessor to the the current simulation time.  <br /></td></tr>
 <tr class="separator:a8313b4485e8ffbcf5aeb050a7adfdf7b"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -167,8 +176,55 @@ Private Attributes</h2></td></tr>
 <a name="details" id="details"></a><h2 class="groupheader">Detailed Description</h2>
 <div class="textblock"><p>Simulation Time class providing time-series variables and methods to the model. </p>
 </div><h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
+<a id="ace75b3861113f743bde3908e64b8e9a1" name="ace75b3861113f743bde3908e64b8e9a1"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ace75b3861113f743bde3908e64b8e9a1">&#9670;&#160;</a></span>Simulation_Time() <span class="overload">[1/3]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">Simulation_Time::Simulation_Time </td>
+          <td>(</td>
+          <td class="paramtype">std::chrono::sys_seconds</td>          <td class="paramname"><span class="paramname"><em>start</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::chrono::sys_seconds</td>          <td class="paramname"><span class="paramname"><em>end</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">std::chrono::seconds</td>          <td class="paramname"><span class="paramname"><em>output_interval</em></span>&#160;)</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Constructor building a Simulation Time object. </p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">start</td><td>Start of the simulation period, which is also the initial current time </td></tr>
+    <tr><td class="paramname">end</td><td>End of the simulation period </td></tr>
+    <tr><td class="paramname">output_interval</td><td>Time between outputs </td></tr>
+  </table>
+  </dd>
+</dl>
+<p>Calculate total output_timess. Adding 1 to account for the first time output_time.</p>
+
+<p class="reference">References <a class="el" href="#a39bd046f4d923057c5ddfc28f5a61530">end_date_time_epoch</a>, <a class="el" href="#aca840918d55535a52110f4c3132c4df0">output_interval_seconds</a>, <a class="el" href="#aa720ae4ee56d83dabc9eabd33837eaaa">simulation_total_time_seconds</a>, <a class="el" href="#a834cd7b87455af43576181ea7c858dc9">start_date_time_epoch</a>, and <a class="el" href="#a2932772505ed5505173b0cb8208cd748">total_output_times</a>.</p>
+
+</div>
+</div>
 <a id="a1b29c199f0fd9e0995f369c40fd7aaa0" name="a1b29c199f0fd9e0995f369c40fd7aaa0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a1b29c199f0fd9e0995f369c40fd7aaa0">&#9670;&#160;</a></span>Simulation_Time() <span class="overload">[1/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a1b29c199f0fd9e0995f369c40fd7aaa0">&#9670;&#160;</a></span>Simulation_Time() <span class="overload">[2/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -190,24 +246,18 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p>Constructor building a Simulation Time object. </p>
+<p>Constructor building a Simulation Time object from its configuration. </p>
 <dl class="params"><dt>Parameters</dt><dd>
   <table class="params">
-    <tr><td class="paramname">start_date_time_epoch</td><td></td></tr>
-    <tr><td class="paramname">end_date_time_epoch</td><td></td></tr>
-    <tr><td class="paramname">current_date_time_epoch</td><td></td></tr>
-    <tr><td class="paramname">output_interval_seconds</td><td></td></tr>
+    <tr><td class="paramname">simulation_time_config</td><td></td></tr>
   </table>
   </dd>
 </dl>
-<p>Calculate total output_timess. Adding 1 to account for the first time output_time.</p>
-
-<p class="reference">References <a class="el" href="#a39bd046f4d923057c5ddfc28f5a61530">end_date_time_epoch</a>, <a class="el" href="#aca840918d55535a52110f4c3132c4df0">output_interval_seconds</a>, <a class="el" href="#aa720ae4ee56d83dabc9eabd33837eaaa">simulation_total_time_seconds</a>, <a class="el" href="#a834cd7b87455af43576181ea7c858dc9">start_date_time_epoch</a>, and <a class="el" href="#a2932772505ed5505173b0cb8208cd748">total_output_times</a>.</p>
 
 </div>
 </div>
 <a id="a08bb9078f55a6aa12cf040dba5fe03f0" name="a08bb9078f55a6aa12cf040dba5fe03f0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a08bb9078f55a6aa12cf040dba5fe03f0">&#9670;&#160;</a></span>Simulation_Time() <span class="overload">[2/2]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a08bb9078f55a6aa12cf040dba5fe03f0">&#9670;&#160;</a></span>Simulation_Time() <span class="overload">[3/3]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -328,6 +378,38 @@ Private Attributes</h2></td></tr>
 
 </div>
 </div>
+<a id="ac02f1d020dfe04cf38e6eb359f4b6d9f" name="ac02f1d020dfe04cf38e6eb359f4b6d9f"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ac02f1d020dfe04cf38e6eb359f4b6d9f">&#9670;&#160;</a></span>get_end_epoch_time()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">time_t Simulation_Time::get_end_epoch_time </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Accessor to the end of the simulation period. </p>
+<dl class="section return"><dt>Returns</dt><dd>end_date_time_epoch </dd></dl>
+
+<p class="reference">References <a class="el" href="#a39bd046f4d923057c5ddfc28f5a61530">end_date_time_epoch</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="classrealization_1_1_formulation___manager.html#aec56982de2cb791f51182ac7dda03e2f">realization::Formulation_Manager::get_forcing_params()</a>.</p>
+
+</div>
+</div>
 <a id="a7adf9c6535be6ecf8d115f8dcd1ac8dc" name="a7adf9c6535be6ecf8d115f8dcd1ac8dc"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a7adf9c6535be6ecf8d115f8dcd1ac8dc">&#9670;&#160;</a></span>get_output_interval_seconds()</h2>
 
@@ -357,6 +439,38 @@ Private Attributes</h2></td></tr>
 <p class="reference">References <a class="el" href="#aca840918d55535a52110f4c3132c4df0">output_interval_seconds</a>.</p>
 
 <p class="reference">Referenced by <a class="el" href="class_ngen_simulation.html#a5e0c495e05c77e5104118d1802b51968">NgenSimulation::run_routing()</a>, and <a class="el" href="classngen_1_1_domain_layer.html#a02deb21dddf96dbe105b9a1f3a3d453c">ngen::DomainLayer::update_models()</a>.</p>
+
+</div>
+</div>
+<a id="a83142840f0fe5ab030fbef9d211c18cb" name="a83142840f0fe5ab030fbef9d211c18cb"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a83142840f0fe5ab030fbef9d211c18cb">&#9670;&#160;</a></span>get_start_epoch_time()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">time_t Simulation_Time::get_start_epoch_time </td>
+          <td>(</td>
+          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td> const</td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inline</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p>Accessor to the start of the simulation period. </p>
+<dl class="section return"><dt>Returns</dt><dd>start_date_time_epoch </dd></dl>
+
+<p class="reference">References <a class="el" href="#a834cd7b87455af43576181ea7c858dc9">start_date_time_epoch</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="classrealization_1_1_formulation___manager.html#aec56982de2cb791f51182ac7dda03e2f">realization::Formulation_Manager::get_forcing_params()</a>.</p>
 
 </div>
 </div>
@@ -583,7 +697,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time()</a>, and <a class="el" href="#a642130d5225e58078097a954aae2a236">advance_timestep()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time()</a>, <a class="el" href="#a642130d5225e58078097a954aae2a236">advance_timestep()</a>, and <a class="el" href="#ac02f1d020dfe04cf38e6eb359f4b6d9f">get_end_epoch_time()</a>.</p>
 
 </div>
 </div>
@@ -607,7 +721,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, <a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time()</a>, <a class="el" href="#a642130d5225e58078097a954aae2a236">advance_timestep()</a>, <a class="el" href="#a7adf9c6535be6ecf8d115f8dcd1ac8dc">get_output_interval_seconds()</a>, <a class="el" href="#a79682a4463f327c96360db243043c182">get_timestamp()</a>, <a class="el" href="#a2a837cc1f07062ba0ae4a99401f11e76">next_timestep_epoch_time()</a>, and <a class="el" href="#a146f72d2860c22c14a220406e59d7bcd">next_timestep_index()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, <a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time()</a>, <a class="el" href="#a642130d5225e58078097a954aae2a236">advance_timestep()</a>, <a class="el" href="#a7adf9c6535be6ecf8d115f8dcd1ac8dc">get_output_interval_seconds()</a>, <a class="el" href="#a79682a4463f327c96360db243043c182">get_timestamp()</a>, <a class="el" href="#a2a837cc1f07062ba0ae4a99401f11e76">next_timestep_epoch_time()</a>, and <a class="el" href="#a146f72d2860c22c14a220406e59d7bcd">next_timestep_index()</a>.</p>
 
 </div>
 </div>
@@ -631,7 +745,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, and <a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, and <a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time()</a>.</p>
 
 </div>
 </div>
@@ -655,7 +769,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time()</a>, <a class="el" href="#a49be658d7b2234200121eef60516c279">diff()</a>, <a class="el" href="#a79682a4463f327c96360db243043c182">get_timestamp()</a>, <a class="el" href="#a2a837cc1f07062ba0ae4a99401f11e76">next_timestep_epoch_time()</a>, and <a class="el" href="#a146f72d2860c22c14a220406e59d7bcd">next_timestep_index()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time()</a>, <a class="el" href="#a49be658d7b2234200121eef60516c279">diff()</a>, <a class="el" href="#a83142840f0fe5ab030fbef9d211c18cb">get_start_epoch_time()</a>, <a class="el" href="#a79682a4463f327c96360db243043c182">get_timestamp()</a>, <a class="el" href="#a2a837cc1f07062ba0ae4a99401f11e76">next_timestep_epoch_time()</a>, and <a class="el" href="#a146f72d2860c22c14a220406e59d7bcd">next_timestep_index()</a>.</p>
 
 </div>
 </div>
@@ -679,7 +793,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, <a class="el" href="#a1b29c199f0fd9e0995f369c40fd7aaa0">Simulation_Time()</a>, and <a class="el" href="#a40e450687c6111b16b43edb7c6a6a702">get_total_output_times()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a08bb9078f55a6aa12cf040dba5fe03f0">Simulation_Time()</a>, <a class="el" href="#ace75b3861113f743bde3908e64b8e9a1">Simulation_Time()</a>, and <a class="el" href="#a40e450687c6111b16b43edb7c6a6a702">get_total_output_times()</a>.</p>
 
 </div>
 </div>
@@ -692,7 +806,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="class_simulation___time.html">Simulation_Time</a></li>
-    <li class="footer">Generated on Thu Dec 24 2026 01:01:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Thu Dec 24 2026 01:27:41 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

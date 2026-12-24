@@ -8,6 +8,7 @@ var class_h_y___hydro_network =
     [ "HY_HydroNetwork", "class_h_y___hydro_network.html#a7fa1db37af63dbc3baf5f7f4196d0459", null ],
     [ "~HY_HydroNetwork", "class_h_y___hydro_network.html#aa9c5e19e06aec7748830d23570acb66f", null ],
     [ "area_sqkm", "class_h_y___hydro_network.html#a76fc06088e86076498f19b8862ea1cde", null ],
+    [ "bind_formulation", "class_h_y___hydro_network.html#af267eb0ed3db0e73e053deb0cd11da43", null ],
     [ "get_catchment_id", "class_h_y___hydro_network.html#a0b48fbf1557900b67821709baf59fc82", null ],
     [ "get_formulation", "class_h_y___hydro_network.html#a7a9dcd60d04728fa36ee1216d6b7f159", null ],
     [ "get_realized_catchment", "class_h_y___hydro_network.html#a4b7831e286b0e0b83b7712805da28782", null ],

@@ -148,6 +148,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:abe6a530d778dfd629d9b305591dd2d39" id="r_abe6a530d778dfd629d9b305591dd2d39"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abe6a530d778dfd629d9b305591dd2d39">HY_CatchmentArea</a> (std::string <a class="el" href="class_h_y___catchment_realization.html#a9b3206ffc465f73f0fc4246d89e3dcd9">catchment_id</a>, std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt; <a class="el" href="class_h_y___catchment_realization.html#a9c7fb84b45e435d46126d65bfac3219c">formulation</a>, const <a class="el" href="namespacegeojson.html#ab724970a20dff6100b94e25491292748">geojson::Feature</a> &amp;feature, <a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993">hy_features::attributes::AreaSource</a> preferred=<a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993ad2eb444e35c0a71f0a85df8194acb5b6">hy_features::attributes::AreaSource::attribute</a>)</td></tr>
 <tr class="memdesc:abe6a530d778dfd629d9b305591dd2d39"><td class="mdescLeft">&#160;</td><td class="mdescRight">Realize a catchment from the hydrofabric feature describing it.  <br /></td></tr>
 <tr class="separator:abe6a530d778dfd629d9b305591dd2d39"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6953dc86f94c75dcc870a1171792644b" id="r_a6953dc86f94c75dcc870a1171792644b"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6953dc86f94c75dcc870a1171792644b">HY_CatchmentArea</a> (std::string <a class="el" href="class_h_y___catchment_realization.html#a9b3206ffc465f73f0fc4246d89e3dcd9">catchment_id</a>, const <a class="el" href="namespacegeojson.html#ab724970a20dff6100b94e25491292748">geojson::Feature</a> &amp;feature, <a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993">hy_features::attributes::AreaSource</a> preferred=<a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993ad2eb444e35c0a71f0a85df8194acb5b6">hy_features::attributes::AreaSource::attribute</a>)</td></tr>
+<tr class="separator:a6953dc86f94c75dcc870a1171792644b"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ade9c45f4710e4154fa2b610e14725135" id="r_ade9c45f4710e4154fa2b610e14725135"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ade9c45f4710e4154fa2b610e14725135">~HY_CatchmentArea</a> ()</td></tr>
 <tr class="separator:ade9c45f4710e4154fa2b610e14725135"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a04bc29190b9c21144392c0d378560099" id="r_a04bc29190b9c21144392c0d378560099"><td class="memItemLeft" align="right" valign="top">std::optional&lt; double &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a04bc29190b9c21144392c0d378560099">area_sqkm</a> () const override</td></tr>
@@ -159,6 +161,8 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a347a67282308882b66060322aefbbf62" id="r_a347a67282308882b66060322aefbbf62"><td class="memItemLeft" align="right" valign="top"><a class="el" href="class_h_y___catchment_realization_1_1_response.html">Response</a>&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a347a67282308882b66060322aefbbf62">get_response</a> (time_step_t t_index, time_step_t t_delta) override</td></tr>
 <tr class="memdesc:a347a67282308882b66060322aefbbf62"><td class="mdescLeft">&#160;</td><td class="mdescRight">The value representing the state of this feature after one time step.  <br /></td></tr>
 <tr class="separator:a347a67282308882b66060322aefbbf62"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af267eb0ed3db0e73e053deb0cd11da43" id="r_af267eb0ed3db0e73e053deb0cd11da43"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_h_y___catchment_realization.html#af267eb0ed3db0e73e053deb0cd11da43">bind_formulation</a> (std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt; formulation_in)</td></tr>
+<tr class="separator:af267eb0ed3db0e73e053deb0cd11da43"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a9dcd60d04728fa36ee1216d6b7f159" id="r_a7a9dcd60d04728fa36ee1216d6b7f159"><td class="memItemLeft" align="right" valign="top">const std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">get_formulation</a> () const</td></tr>
 <tr class="memdesc:a7a9dcd60d04728fa36ee1216d6b7f159"><td class="mdescLeft">&#160;</td><td class="mdescRight">The model producing this feature's values, or nullptr where the feature is not modeled.  <br /></td></tr>
 <tr class="separator:a7a9dcd60d04728fa36ee1216d6b7f159"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -236,7 +240,7 @@ Private Attributes</h2></td></tr>
 </div>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="ad01039b6701985bfabf308fdc1cea2e2" name="ad01039b6701985bfabf308fdc1cea2e2"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ad01039b6701985bfabf308fdc1cea2e2">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[1/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#ad01039b6701985bfabf308fdc1cea2e2">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[1/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -253,7 +257,7 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <a id="aa0104cf6318b6767f193029d2d628b76" name="aa0104cf6318b6767f193029d2d628b76"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#aa0104cf6318b6767f193029d2d628b76">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[2/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#aa0104cf6318b6767f193029d2d628b76">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[2/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -293,7 +297,7 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <a id="abe6a530d778dfd629d9b305591dd2d39" name="abe6a530d778dfd629d9b305591dd2d39"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#abe6a530d778dfd629d9b305591dd2d39">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[3/3]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#abe6a530d778dfd629d9b305591dd2d39">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[3/4]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -338,6 +342,32 @@ Private Attributes</h2></td></tr>
   </table>
   </dd>
 </dl>
+
+</div>
+</div>
+<a id="a6953dc86f94c75dcc870a1171792644b" name="a6953dc86f94c75dcc870a1171792644b"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6953dc86f94c75dcc870a1171792644b">&#9670;&#160;</a></span>HY_CatchmentArea() <span class="overload">[4/4]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">HY_CatchmentArea::HY_CatchmentArea </td>
+          <td>(</td>
+          <td class="paramtype">std::string</td>          <td class="paramname"><span class="paramname"><em>catchment_id</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype">const <a class="el" href="namespacegeojson.html#ab724970a20dff6100b94e25491292748">geojson::Feature</a> &amp;</td>          <td class="paramname"><span class="paramname"><em>feature</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993">hy_features::attributes::AreaSource</a></td>          <td class="paramname"><span class="paramname"><em>preferred</em></span><span class="paramdefsep"> = </span><span class="paramdefval"><a class="el" href="namespacehy__features_1_1attributes.html#aa6893d7e078d1d35c1e7ed94b1cf3993ad2eb444e35c0a71f0a85df8194acb5b6">hy_features::attributes::AreaSource::attribute</a></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
 
 </div>
 </div>
@@ -396,6 +426,33 @@ Private Attributes</h2></td></tr>
 <p>Reimplemented from <a class="el" href="class_h_y___catchment_realization.html#a76fc06088e86076498f19b8862ea1cde">HY_CatchmentRealization</a>.</p>
 
 <p class="reference">References <a class="el" href="#a7927106764a31aa2cb3c3820b5c793da">area</a>.</p>
+
+</div>
+</div>
+<a id="af267eb0ed3db0e73e053deb0cd11da43" name="af267eb0ed3db0e73e053deb0cd11da43"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af267eb0ed3db0e73e053deb0cd11da43">&#9670;&#160;</a></span>bind_formulation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void HY_CatchmentRealization::bind_formulation </td>
+          <td>(</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>formulation_in</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="reference">References <a class="el" href="class_h_y___catchment_realization.html#a9c7fb84b45e435d46126d65bfac3219c">HY_CatchmentRealization::formulation</a>.</p>
 
 </div>
 </div>
@@ -714,7 +771,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">HY_CatchmentRealization::get_formulation()</a>, and <a class="el" href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="class_h_y___catchment_realization.html#af267eb0ed3db0e73e053deb0cd11da43">HY_CatchmentRealization::bind_formulation()</a>, <a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">HY_CatchmentRealization::get_formulation()</a>, and <a class="el" href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response()</a>.</p>
 
 </div>
 </div>
@@ -798,7 +855,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="class_h_y___catchment_area.html">HY_CatchmentArea</a></li>
-    <li class="footer">Generated on Thu Dec 24 2026 01:01:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Thu Dec 24 2026 01:27:41 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

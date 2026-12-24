@@ -1,5 +1,16 @@
 var NAVTREEINDEX5 =
 {
+"classgeojson_1_1_feature_collection.html#a94257e07bb9115a6231d13672c92eb06":[27,0,5,2,6],
+"classgeojson_1_1_feature_collection.html#a9ac4ee68e42574202f43662d04b0ffd8":[26,0,9,2,2],
+"classgeojson_1_1_feature_collection.html#a9ac4ee68e42574202f43662d04b0ffd8":[27,0,5,2,2],
+"classgeojson_1_1_feature_collection.html#a9c1ef52fee92233eb3499f05fff6dff6":[26,0,9,2,8],
+"classgeojson_1_1_feature_collection.html#a9c1ef52fee92233eb3499f05fff6dff6":[27,0,5,2,8],
+"classgeojson_1_1_feature_collection.html#aaa6293dc312d4bd7aaccd6d66fe859db":[26,0,9,2,32],
+"classgeojson_1_1_feature_collection.html#aaa6293dc312d4bd7aaccd6d66fe859db":[27,0,5,2,32],
+"classgeojson_1_1_feature_collection.html#aaf4844cbd49a412bf9359996ea19eced":[26,0,9,2,9],
+"classgeojson_1_1_feature_collection.html#aaf4844cbd49a412bf9359996ea19eced":[27,0,5,2,9],
+"classgeojson_1_1_feature_collection.html#aafaec741d19d6c9e30e952275451a4f4":[26,0,9,2,13],
+"classgeojson_1_1_feature_collection.html#aafaec741d19d6c9e30e952275451a4f4":[27,0,5,2,13],
 "classgeojson_1_1_feature_collection.html#ab08feda5653286c7637a081176c31dbf":[26,0,9,2,5],
 "classgeojson_1_1_feature_collection.html#ab08feda5653286c7637a081176c31dbf":[27,0,5,2,5],
 "classgeojson_1_1_feature_collection.html#ab23b9f1eef2862b5b86942bcbf7e4c19":[26,0,9,2,29],
@@ -238,16 +249,5 @@ var NAVTREEINDEX5 =
 "classgeojson_1_1_line_string_feature.html#adbebd1a45b3feeeb6d2d1d49b9027709":[27,0,5,5,32],
 "classgeojson_1_1_line_string_feature.html#adfb6ba4107e752620dcb9a04aeb4a158":[26,0,9,5,4],
 "classgeojson_1_1_line_string_feature.html#adfb6ba4107e752620dcb9a04aeb4a158":[27,0,5,5,4],
-"classgeojson_1_1_line_string_feature.html#ae37036f3abfe71ca484d4f6885624020":[26,0,9,5,36],
-"classgeojson_1_1_line_string_feature.html#ae37036f3abfe71ca484d4f6885624020":[27,0,5,5,36],
-"classgeojson_1_1_line_string_feature.html#ae3da4d699f37811a450985f094b45bf8":[26,0,9,5,52],
-"classgeojson_1_1_line_string_feature.html#ae3da4d699f37811a450985f094b45bf8":[27,0,5,5,52],
-"classgeojson_1_1_line_string_feature.html#ae4569552d1767dad95836c54a582658e":[26,0,9,5,18],
-"classgeojson_1_1_line_string_feature.html#ae4569552d1767dad95836c54a582658e":[27,0,5,5,18],
-"classgeojson_1_1_line_string_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[26,0,9,5,44],
-"classgeojson_1_1_line_string_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[27,0,5,5,44],
-"classgeojson_1_1_line_string_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[26,0,9,5,41],
-"classgeojson_1_1_line_string_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[27,0,5,5,41],
-"classgeojson_1_1_line_string_feature.html#af289e5db1d2039bddd84bef755f0bab6":[26,0,9,5,38],
-"classgeojson_1_1_line_string_feature.html#af289e5db1d2039bddd84bef755f0bab6":[27,0,5,5,38]
+"classgeojson_1_1_line_string_feature.html#ae37036f3abfe71ca484d4f6885624020":[26,0,9,5,36]
 };

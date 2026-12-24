@@ -1,9 +1,9 @@
 <map id="HY_CatchmentArea" name="HY_CatchmentArea">
-<area shape="rect" id="Node000001" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="136,493,291,702"/>
-<area shape="rect" id="Node000002" href="$class_h_y___catchment_realization.html" title="A hydrology&#45;specific perspective of a catchment." alt="" coords="33,135,224,445"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="178,459,187,493,182,494,173,460"/>
+<area shape="rect" id="Node000001" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="136,534,291,763"/>
+<area shape="rect" id="Node000002" href="$class_h_y___catchment_realization.html" title="A hydrology&#45;specific perspective of a catchment." alt="" coords="33,135,224,486"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="179,499,187,533,182,535,174,501"/>
 <area shape="rect" id="Node000003" title=" " alt="" coords="5,5,251,87"/>
 <area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="131,102,131,135,126,135,126,102"/>
-<area shape="rect" id="Node000004" href="$class_g_m___object.html" title=" " alt="" coords="248,246,353,333"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="287,348,245,494,240,492,282,346"/>
+<area shape="rect" id="Node000004" href="$class_g_m___object.html" title=" " alt="" coords="248,267,353,354"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="288,368,245,534,240,533,283,367"/>
 </map>

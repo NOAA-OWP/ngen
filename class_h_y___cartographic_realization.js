@@ -8,6 +8,7 @@ var class_h_y___cartographic_realization =
     [ "HY_CartographicRealization", "class_h_y___cartographic_realization.html#afdd6e3514fc40ad9162f02c456bf45b8", null ],
     [ "~HY_CartographicRealization", "class_h_y___cartographic_realization.html#a4015403b56478c5447adebbe75bec7c1", null ],
     [ "area_sqkm", "class_h_y___cartographic_realization.html#a76fc06088e86076498f19b8862ea1cde", null ],
+    [ "bind_formulation", "class_h_y___cartographic_realization.html#af267eb0ed3db0e73e053deb0cd11da43", null ],
     [ "get_catchment_id", "class_h_y___cartographic_realization.html#a0b48fbf1557900b67821709baf59fc82", null ],
     [ "get_formulation", "class_h_y___cartographic_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159", null ],
     [ "get_realized_catchment", "class_h_y___cartographic_realization.html#a4b7831e286b0e0b83b7712805da28782", null ],

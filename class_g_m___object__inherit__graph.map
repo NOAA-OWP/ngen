@@ -1,7 +1,7 @@
 <map id="GM_Object" name="GM_Object">
 <area shape="rect" id="Node000001" title=" " alt="" coords="381,5,486,92"/>
-<area shape="rect" id="Node000002" href="$class_h_y___catchment_area.html" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="5,198,160,407"/>
-<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="367,62,320,73,270,89,219,112,174,142,148,169,127,200,123,197,144,166,170,138,217,107,268,84,319,67,366,57"/>
+<area shape="rect" id="Node000002" href="$class_h_y___catchment_area.html" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="5,188,160,417"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="367,62,320,73,270,89,219,112,174,142,152,164,133,190,129,187,148,161,170,138,217,107,268,84,319,67,366,57"/>
 <area shape="rect" id="Node000003" href="$class_h_y___catchment_divide.html" title=" " alt="" coords="185,239,349,366"/>
 <area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="391,105,364,141,303,241,298,238,359,139,386,102"/>
 <area shape="rect" id="Node000004" href="$class_h_y___flow_path.html" title=" " alt="" coords="374,259,494,346"/>

@@ -131,6 +131,12 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a454546ffe97d110b2a36fab9912e9c79" id="r_a454546ffe97d110b2a36fab9912e9c79"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a454546ffe97d110b2a36fab9912e9c79">HY_Features</a> (<a class="el" href="classnetwork_1_1_network.html">network::Network</a> <a class="el" href="#aa8443888e3fd904e3b737a752546f674">network</a>, std::shared_ptr&lt; <a class="el" href="#ac44839f8580ff47c247053db1784ba30">Formulation_Manager</a> &gt; formulations, <a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a> fabric)</td></tr>
 <tr class="memdesc:a454546ffe97d110b2a36fab9912e9c79"><td class="mdescLeft">&#160;</td><td class="mdescRight">Construct a new <a class="el" href="classhy__features_1_1_h_y___features.html" title="Collection interface to HY_Features objects and their associated model formulations.">HY_Features</a> object from a Network and a set of formulations.  <br /></td></tr>
 <tr class="separator:a454546ffe97d110b2a36fab9912e9c79"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:abab3d25f4bef2bbdd7e70805a5d6ec97" id="r_abab3d25f4bef2bbdd7e70805a5d6ec97"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#abab3d25f4bef2bbdd7e70805a5d6ec97">HY_Features</a> (<a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a> fabric)</td></tr>
+<tr class="separator:abab3d25f4bef2bbdd7e70805a5d6ec97"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a1a8fe940ee0c8436162fffac5cbd9400" id="r_a1a8fe940ee0c8436162fffac5cbd9400"><td class="memItemLeft" align="right" valign="top">&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a1a8fe940ee0c8436162fffac5cbd9400">HY_Features</a> (<a class="el" href="classnetwork_1_1_network.html">network::Network</a> <a class="el" href="#aa8443888e3fd904e3b737a752546f674">network</a>, <a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a> fabric)</td></tr>
+<tr class="separator:a1a8fe940ee0c8436162fffac5cbd9400"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a84e5a292da56b800a8269411e49cec39" id="r_a84e5a292da56b800a8269411e49cec39"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a84e5a292da56b800a8269411e49cec39">bind_formulations</a> (std::shared_ptr&lt; <a class="el" href="#ac44839f8580ff47c247053db1784ba30">Formulation_Manager</a> &gt; formulations)</td></tr>
+<tr class="separator:a84e5a292da56b800a8269411e49cec39"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a416658ed2fa45fbb70516e7ed34cf314" id="r_a416658ed2fa45fbb70516e7ed34cf314"><td class="memItemLeft" align="right" valign="top">std::shared_ptr&lt; <a class="el" href="class_h_y___catchment_realization.html">HY_CatchmentRealization</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a416658ed2fa45fbb70516e7ed34cf314">catchment_at</a> (std::string id) const</td></tr>
 <tr class="memdesc:a416658ed2fa45fbb70516e7ed34cf314"><td class="mdescLeft">&#160;</td><td class="mdescRight">Get the <a class="el" href="class_h_y___catchment_realization.html" title="A hydrology-specific perspective of a catchment.">HY_CatchmentRealization</a> pointer identified by <code>id</code>.  <br /></td></tr>
 <tr class="separator:a416658ed2fa45fbb70516e7ed34cf314"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -155,9 +161,6 @@ Public Member Functions</h2></td></tr>
 <tr class="memitem:a3a28c4767f2f53b70d200148de764d9e" id="r_a3a28c4767f2f53b70d200148de764d9e"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a3a28c4767f2f53b70d200148de764d9e">validate_dendritic</a> ()</td></tr>
 <tr class="memdesc:a3a28c4767f2f53b70d200148de764d9e"><td class="mdescLeft">&#160;</td><td class="mdescRight">Validates that the feature topology is dendritic.  <br /></td></tr>
 <tr class="separator:a3a28c4767f2f53b70d200148de764d9e"><td class="memSeparator" colspan="2">&#160;</td></tr>
-<tr class="memitem:a64d0e93ca8a1e795685315a18d1492d0" id="r_a64d0e93ca8a1e795685315a18d1492d0"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a64d0e93ca8a1e795685315a18d1492d0">~HY_Features</a> ()</td></tr>
-<tr class="memdesc:a64d0e93ca8a1e795685315a18d1492d0"><td class="mdescLeft">&#160;</td><td class="mdescRight">Destroy the hy features object.  <br /></td></tr>
-<tr class="separator:a64d0e93ca8a1e795685315a18d1492d0"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="pri-types" name="pri-types"></a>
 Private Types</h2></td></tr>
@@ -185,8 +188,8 @@ Private Attributes</h2></td></tr>
 <p>Simple usage example to execute model formulations for each catchment for a single time:</p>
 <div class="fragment"><div class="line"><a class="code hl_typedef" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a> catchment_collection = <a class="code hl_function" href="namespacegeojson.html#aa9d243ef2a01cd361aa02917e4151d1d">geojson::read</a>(<span class="stringliteral">&quot;catchment_data.geojson&quot;</span>, std::vector&lt;std::string&gt;());</div>
 <div class="line">std::shared_ptr&lt;realization::Formulation_Manager&gt; manager = std::make_shared&lt;realization::Formulation_Manager&gt;(<span class="stringliteral">&quot;realization_config.json&quot;</span>);</div>
-<div class="line"><a class="code hl_struct" href="structsimulation__time__params.html">simulation_time_params</a> simulation_time_config(<span class="stringliteral">&quot;2015-12-01 00:00:00&quot;</span>, <span class="stringliteral">&quot;2015-12-30 23:00:00&quot;</span>, 3600);</div>
-<div class="line">manager-&gt;read(simulation_time_config, catchment_collection);</div>
+<div class="line"><a class="code hl_class" href="class_simulation___time.html">Simulation_Time</a> sim_time(sys_days{2015y/12/1}, sys_days{2015y/12/30} + 23h, 1h);</div>
+<div class="line">manager-&gt;read(sim_time, catchment_collection);</div>
 <div class="line"> </div>
 <div class="line"><a class="code hl_class" href="classhy__features_1_1_h_y___features.html">hy_features::HY_Features</a> features = <a class="code hl_class" href="classhy__features_1_1_h_y___features.html">hy_features::HY_Features</a>(catchment_collection, manager);</div>
 <div class="line"><span class="keywordtype">int</span> time_index = 0;</div>
@@ -199,13 +202,13 @@ Private Attributes</h2></td></tr>
 <div class="line">    <span class="keyword">auto</span> fields = r-&gt;get_formulation()-&gt;get_output_fields();</div>
 <div class="line">    <span class="keyword">auto</span> values = r-&gt;get_formulation()-&gt;get_output_values_for_timestep(time_index);</div>
 <div class="line">}</div>
-<div class="ttc" id="aclass_h_y___catchment_realization_html_a15c1b60e807bf8545ef57b8fc60e8d04"><div class="ttname"><a href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response</a></div><div class="ttdeci">virtual Response get_response(time_step_t t_index, time_step_t t_delta)</div><div class="ttdoc">Execute the attached model for the given time step, where it is of the specified size,...</div><div class="ttdef"><b>Definition</b> HY_CatchmentRealization.cpp:42</div></div>
+<div class="ttc" id="aclass_h_y___catchment_realization_html_a15c1b60e807bf8545ef57b8fc60e8d04"><div class="ttname"><a href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response</a></div><div class="ttdeci">virtual Response get_response(time_step_t t_index, time_step_t t_delta)</div><div class="ttdoc">Execute the attached model for the given time step, where it is of the specified size,...</div><div class="ttdef"><b>Definition</b> HY_CatchmentRealization.cpp:52</div></div>
+<div class="ttc" id="aclass_simulation___time_html"><div class="ttname"><a href="class_simulation___time.html">Simulation_Time</a></div><div class="ttdoc">Simulation Time class providing time-series variables and methods to the model.</div><div class="ttdef"><b>Definition</b> Simulation_Time.hpp:56</div></div>
 <div class="ttc" id="aclasshy__features_1_1_h_y___features_html"><div class="ttname"><a href="classhy__features_1_1_h_y___features.html">hy_features::HY_Features</a></div><div class="ttdoc">Collection interface to HY_Features objects and their associated model formulations.</div><div class="ttdef"><b>Definition</b> HY_Features.hpp:47</div></div>
-<div class="ttc" id="aclasshy__features_1_1_h_y___features_html_a416658ed2fa45fbb70516e7ed34cf314"><div class="ttname"><a href="#a416658ed2fa45fbb70516e7ed34cf314">hy_features::HY_Features::catchment_at</a></div><div class="ttdeci">std::shared_ptr&lt; HY_CatchmentRealization &gt; catchment_at(std::string id) const</div><div class="ttdoc">Get the HY_CatchmentRealization pointer identified by id.</div><div class="ttdef"><b>Definition</b> HY_Features.hpp:99</div></div>
-<div class="ttc" id="aclasshy__features_1_1_h_y___features_html_af4f58bd66959ab0a06999ea5b14be0bd"><div class="ttname"><a href="#af4f58bd66959ab0a06999ea5b14be0bd">hy_features::HY_Features::catchments</a></div><div class="ttdeci">auto catchments()</div><div class="ttdoc">An iterator of only the catchment feature ids.</div><div class="ttdef"><b>Definition</b> HY_Features.hpp:128</div></div>
+<div class="ttc" id="aclasshy__features_1_1_h_y___features_html_a416658ed2fa45fbb70516e7ed34cf314"><div class="ttname"><a href="#a416658ed2fa45fbb70516e7ed34cf314">hy_features::HY_Features::catchment_at</a></div><div class="ttdeci">std::shared_ptr&lt; HY_CatchmentRealization &gt; catchment_at(std::string id) const</div><div class="ttdoc">Get the HY_CatchmentRealization pointer identified by id.</div><div class="ttdef"><b>Definition</b> HY_Features.hpp:104</div></div>
+<div class="ttc" id="aclasshy__features_1_1_h_y___features_html_af4f58bd66959ab0a06999ea5b14be0bd"><div class="ttname"><a href="#af4f58bd66959ab0a06999ea5b14be0bd">hy_features::HY_Features::catchments</a></div><div class="ttdeci">auto catchments()</div><div class="ttdoc">An iterator of only the catchment feature ids.</div><div class="ttdef"><b>Definition</b> HY_Features.hpp:133</div></div>
 <div class="ttc" id="anamespacegeojson_html_a0575056bcdcce0ccba81e6875591b702"><div class="ttname"><a href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a></div><div class="ttdeci">std::shared_ptr&lt; FeatureCollection &gt; GeoJSON</div><div class="ttdoc">Easy short-hand for a smart pointer to a FeatureCollection.</div><div class="ttdef"><b>Definition</b> FeatureBuilder.hpp:22</div></div>
 <div class="ttc" id="anamespacegeojson_html_aa9d243ef2a01cd361aa02917e4151d1d"><div class="ttname"><a href="namespacegeojson.html#aa9d243ef2a01cd361aa02917e4151d1d">geojson::read</a></div><div class="ttdeci">static GeoJSON read(const std::string &amp;file_path, const std::vector&lt; std::string &gt; &amp;ids={})</div><div class="ttdef"><b>Definition</b> FeatureBuilder.hpp:445</div></div>
-<div class="ttc" id="astructsimulation__time__params_html"><div class="ttname"><a href="structsimulation__time__params.html">simulation_time_params</a></div><div class="ttdoc">simulation_time_params providing configuration information for simulation time period.</div><div class="ttdef"><b>Definition</b> Simulation_Time.hpp:13</div></div>
 </div><!-- fragment --> </div><h2 class="groupheader">Member Typedef Documentation</h2>
 <a id="ac44839f8580ff47c247053db1784ba30" name="ac44839f8580ff47c247053db1784ba30"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ac44839f8580ff47c247053db1784ba30">&#9670;&#160;</a></span>Formulation_Manager</h2>
@@ -231,7 +234,7 @@ Private Attributes</h2></td></tr>
 </div>
 <h2 class="groupheader">Constructor &amp; Destructor Documentation</h2>
 <a id="a5a5722f58f16b3070ef6a1c7d88dd86c" name="a5a5722f58f16b3070ef6a1c7d88dd86c"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a5a5722f58f16b3070ef6a1c7d88dd86c">&#9670;&#160;</a></span>HY_Features() <span class="overload">[1/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a5a5722f58f16b3070ef6a1c7d88dd86c">&#9670;&#160;</a></span>HY_Features() <span class="overload">[1/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -258,7 +261,7 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <a id="a4c0d29b9328249f6c7f000ce1b2952c5" name="a4c0d29b9328249f6c7f000ce1b2952c5"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a4c0d29b9328249f6c7f000ce1b2952c5">&#9670;&#160;</a></span>HY_Features() <span class="overload">[2/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a4c0d29b9328249f6c7f000ce1b2952c5">&#9670;&#160;</a></span>HY_Features() <span class="overload">[2/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -289,7 +292,7 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <a id="ac29a4412391acbb1087f473c68943696" name="ac29a4412391acbb1087f473c68943696"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#ac29a4412391acbb1087f473c68943696">&#9670;&#160;</a></span>HY_Features() <span class="overload">[3/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#ac29a4412391acbb1087f473c68943696">&#9670;&#160;</a></span>HY_Features() <span class="overload">[3/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -326,7 +329,7 @@ Private Attributes</h2></td></tr>
 </div>
 </div>
 <a id="a454546ffe97d110b2a36fab9912e9c79" name="a454546ffe97d110b2a36fab9912e9c79"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a454546ffe97d110b2a36fab9912e9c79">&#9670;&#160;</a></span>HY_Features() <span class="overload">[4/4]</span></h2>
+<h2 class="memtitle"><span class="permalink"><a href="#a454546ffe97d110b2a36fab9912e9c79">&#9670;&#160;</a></span>HY_Features() <span class="overload">[4/6]</span></h2>
 
 <div class="memitem">
 <div class="memproto">
@@ -359,38 +362,72 @@ Private Attributes</h2></td></tr>
   </dd>
 </dl>
 
+<p class="reference">References <a class="el" href="#a84e5a292da56b800a8269411e49cec39">bind_formulations()</a>.</p>
+
+</div>
+</div>
+<a id="abab3d25f4bef2bbdd7e70805a5d6ec97" name="abab3d25f4bef2bbdd7e70805a5d6ec97"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#abab3d25f4bef2bbdd7e70805a5d6ec97">&#9670;&#160;</a></span>HY_Features() <span class="overload">[5/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">HY_Features::HY_Features </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a></td>          <td class="paramname"><span class="paramname"><em>fabric</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+</div>
+</div>
+<a id="a1a8fe940ee0c8436162fffac5cbd9400" name="a1a8fe940ee0c8436162fffac5cbd9400"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a1a8fe940ee0c8436162fffac5cbd9400">&#9670;&#160;</a></span>HY_Features() <span class="overload">[6/6]</span></h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">HY_Features::HY_Features </td>
+          <td>(</td>
+          <td class="paramtype"><a class="el" href="classnetwork_1_1_network.html">network::Network</a></td>          <td class="paramname"><span class="paramname"><em>network</em></span>, </td>
+        </tr>
+        <tr>
+          <td class="paramkey"></td>
+          <td></td>
+          <td class="paramtype"><a class="el" href="namespacegeojson.html#a0575056bcdcce0ccba81e6875591b702">geojson::GeoJSON</a></td>          <td class="paramname"><span class="paramname"><em>fabric</em></span>&#160;)</td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
 <p class="reference">References <a class="el" href="#afc8c857297e0c07979d92c6a864544d1">_catchments</a>, <a class="el" href="#af4e9887f4d592bd84d9d68f027d5725a">_nexuses</a>, <a class="el" href="#a069d7cad645e78c4f36d0b9e0956b866">hf_layers</a>, <a class="el" href="namespacehy__features_1_1identifiers.html#a176d1283c69b6a3ad706bd7974b642c2">hy_features::identifiers::isCatchment()</a>, <a class="el" href="namespacehy__features_1_1identifiers.html#ae5d3942f27fcd5ca062f1055001d0e2d">hy_features::identifiers::isNexus()</a>, and <a class="el" href="namespacehy__features_1_1identifiers.html#a702251e489d818962d14ae99b9ab4d55">hy_features::identifiers::separator</a>.</p>
 
 </div>
 </div>
-<a id="a64d0e93ca8a1e795685315a18d1492d0" name="a64d0e93ca8a1e795685315a18d1492d0"></a>
-<h2 class="memtitle"><span class="permalink"><a href="#a64d0e93ca8a1e795685315a18d1492d0">&#9670;&#160;</a></span>~HY_Features()</h2>
+<h2 class="groupheader">Member Function Documentation</h2>
+<a id="a84e5a292da56b800a8269411e49cec39" name="a84e5a292da56b800a8269411e49cec39"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a84e5a292da56b800a8269411e49cec39">&#9670;&#160;</a></span>bind_formulations()</h2>
 
 <div class="memitem">
 <div class="memproto">
-<table class="mlabels">
-  <tr>
-  <td class="mlabels-left">
       <table class="memname">
         <tr>
-          <td class="memname">HY_Features::~HY_Features </td>
+          <td class="memname">void HY_Features::bind_formulations </td>
           <td>(</td>
-          <td class="paramname"><span class="paramname"><em></em></span></td><td>)</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="#ac44839f8580ff47c247053db1784ba30">Formulation_Manager</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>formulations</em></span></td><td>)</td>
           <td></td>
         </tr>
       </table>
-  </td>
-  <td class="mlabels-right">
-<span class="mlabels"><span class="mlabel">virtual</span><span class="mlabel">default</span></span>  </td>
-  </tr>
-</table>
 </div><div class="memdoc">
 
-<p>Destroy the hy features object. </p>
+<p class="reference">References <a class="el" href="#a416658ed2fa45fbb70516e7ed34cf314">catchment_at()</a>, and <a class="el" href="#af4f58bd66959ab0a06999ea5b14be0bd">catchments()</a>.</p>
+
+<p class="reference">Referenced by <a class="el" href="#a454546ffe97d110b2a36fab9912e9c79">HY_Features()</a>.</p>
 
 </div>
 </div>
-<h2 class="groupheader">Member Function Documentation</h2>
 <a id="a416658ed2fa45fbb70516e7ed34cf314" name="a416658ed2fa45fbb70516e7ed34cf314"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#a416658ed2fa45fbb70516e7ed34cf314">&#9670;&#160;</a></span>catchment_at()</h2>
 
@@ -426,7 +463,7 @@ Private Attributes</h2></td></tr>
 
 <p class="reference">References <a class="el" href="#afc8c857297e0c07979d92c6a864544d1">_catchments</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="namespaceanonymous__namespace_02_layer_8cpp_03.html#af2c464d0736c5d8f6a9ac14c627f6923">anonymous_namespace{Layer.cpp}::layer_catchments()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a84e5a292da56b800a8269411e49cec39">bind_formulations()</a>, and <a class="el" href="namespaceanonymous__namespace_02_layer_8cpp_03.html#af2c464d0736c5d8f6a9ac14c627f6923">anonymous_namespace{Layer.cpp}::layer_catchments()</a>.</p>
 
 </div>
 </div>
@@ -458,7 +495,7 @@ Private Attributes</h2></td></tr>
 
 <p class="reference">References <a class="el" href="namespacehy__features_1_1identifiers.html#aedf8312d74d10d30cfed65868e59d6d3">hy_features::identifiers::catchment</a>.</p>
 
-<p class="reference">Referenced by <a class="el" href="namespaceanonymous__namespace_02_layer_8cpp_03.html#af2c464d0736c5d8f6a9ac14c627f6923">anonymous_namespace{Layer.cpp}::layer_catchments()</a>, and <a class="el" href="#a3a28c4767f2f53b70d200148de764d9e">validate_dendritic()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a84e5a292da56b800a8269411e49cec39">bind_formulations()</a>, <a class="el" href="namespaceanonymous__namespace_02_layer_8cpp_03.html#af2c464d0736c5d8f6a9ac14c627f6923">anonymous_namespace{Layer.cpp}::layer_catchments()</a>, and <a class="el" href="#a3a28c4767f2f53b70d200148de764d9e">validate_dendritic()</a>.</p>
 
 </div>
 </div>
@@ -681,7 +718,7 @@ Private Attributes</h2></td></tr>
 
 <p>Internal mapping of catchment id -&gt; <a class="el" href="class_h_y___catchment.html">HY_Catchment</a> pointer. </p>
 
-<p class="reference">Referenced by <a class="el" href="#a454546ffe97d110b2a36fab9912e9c79">HY_Features()</a>, <a class="el" href="#a416658ed2fa45fbb70516e7ed34cf314">catchment_at()</a>, and <a class="el" href="#aff878325aa92a4bfb6dbc771230ab4be">destination_nexuses()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a1a8fe940ee0c8436162fffac5cbd9400">HY_Features()</a>, <a class="el" href="#a416658ed2fa45fbb70516e7ed34cf314">catchment_at()</a>, and <a class="el" href="#aff878325aa92a4bfb6dbc771230ab4be">destination_nexuses()</a>.</p>
 
 </div>
 </div>
@@ -707,7 +744,7 @@ Private Attributes</h2></td></tr>
 
 <p>Internal mapping of nexus id -&gt; <a class="el" href="class_h_y___hydro_nexus.html">HY_HydroNexus</a> pointer. </p>
 
-<p class="reference">Referenced by <a class="el" href="#a454546ffe97d110b2a36fab9912e9c79">HY_Features()</a>, <a class="el" href="#aff878325aa92a4bfb6dbc771230ab4be">destination_nexuses()</a>, and <a class="el" href="#aed90b4d166de9a43be5018d5f51e318c">nexus_at()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a1a8fe940ee0c8436162fffac5cbd9400">HY_Features()</a>, <a class="el" href="#aff878325aa92a4bfb6dbc771230ab4be">destination_nexuses()</a>, and <a class="el" href="#aed90b4d166de9a43be5018d5f51e318c">nexus_at()</a>.</p>
 
 </div>
 </div>
@@ -733,7 +770,7 @@ Private Attributes</h2></td></tr>
 
 <p>The set of layers that contain at least one catchment. </p>
 
-<p class="reference">Referenced by <a class="el" href="#a454546ffe97d110b2a36fab9912e9c79">HY_Features()</a>, and <a class="el" href="#a69eee85da3897aa0a7a72ba7fdd3a568">layers()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="#a1a8fe940ee0c8436162fffac5cbd9400">HY_Features()</a>, and <a class="el" href="#a69eee85da3897aa0a7a72ba7fdd3a568">layers()</a>.</p>
 
 </div>
 </div>
@@ -771,7 +808,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacehy__features.html">hy_features</a></li><li class="navelem"><a class="el" href="classhy__features_1_1_h_y___features.html">HY_Features</a></li>
-    <li class="footer">Generated on Thu Dec 24 2026 01:01:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Thu Dec 24 2026 01:27:41 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

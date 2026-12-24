@@ -113,7 +113,7 @@ $(function(){initNavTree('class_h_y___flow_path.html',''); initResizable(true); 
 <div id="dynsection-0-summary" class="dynsummary" style="display:block;">
 </div>
 <div id="dynsection-0-content" class="dyncontent" style="display:none;">
-<div class="center"><iframe scrolling="no" frameborder="0" src="class_h_y___flow_path__inherit__graph.svg" width="359" height="586"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div>
+<div class="center"><div class="zoom"><iframe scrolling="no" frameborder="0" src="class_h_y___flow_path__inherit__graph.svg" width="100%" height="600"><p><b>This browser is not able to show SVG: try Firefox, Chrome, Safari, or Opera instead.</b></p></iframe></div></div>
 </div>
 <div id="dynsection-1" onclick="return dynsection.toggleVisibility(this)" class="dynheader closed" style="cursor:pointer;">
   <img id="dynsection-1-trigger" src="closed.png" alt="+"/> Collaboration diagram for HY_FlowPath:</div>
@@ -146,6 +146,8 @@ Public Member Functions</h2></td></tr>
 <tr class="separator:ac7582d56228d087b775104126521a5ab"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:aef43d92694f1892373052cb62111e883" id="r_aef43d92694f1892373052cb62111e883"><td class="memItemLeft" align="right" valign="top">virtual&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#aef43d92694f1892373052cb62111e883">~HY_FlowPath</a> ()</td></tr>
 <tr class="separator:aef43d92694f1892373052cb62111e883"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:af267eb0ed3db0e73e053deb0cd11da43" id="r_af267eb0ed3db0e73e053deb0cd11da43"><td class="memItemLeft" align="right" valign="top">void&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_h_y___catchment_realization.html#af267eb0ed3db0e73e053deb0cd11da43">bind_formulation</a> (std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt; formulation_in)</td></tr>
+<tr class="separator:af267eb0ed3db0e73e053deb0cd11da43"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:a7a9dcd60d04728fa36ee1216d6b7f159" id="r_a7a9dcd60d04728fa36ee1216d6b7f159"><td class="memItemLeft" align="right" valign="top">const std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt; &amp;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">get_formulation</a> () const</td></tr>
 <tr class="memdesc:a7a9dcd60d04728fa36ee1216d6b7f159"><td class="mdescLeft">&#160;</td><td class="mdescRight">The model producing this feature's values, or nullptr where the feature is not modeled.  <br /></td></tr>
 <tr class="separator:a7a9dcd60d04728fa36ee1216d6b7f159"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -321,6 +323,33 @@ Private Attributes</h2></td></tr>
 <p>A face has an area, and so does the edge bounding that face; the edge running through it has a length instead. Empty therefore says the perspective has no extent to give, never that the hydrofabric withheld one: a catchment whose hydrofabric carries no extent is refused when the realization is built, so it does not reach here. </p>
 
 <p>Reimplemented in <a class="el" href="class_h_y___catchment_area.html#a04bc29190b9c21144392c0d378560099">HY_CatchmentArea</a>.</p>
+
+</div>
+</div>
+<a id="af267eb0ed3db0e73e053deb0cd11da43" name="af267eb0ed3db0e73e053deb0cd11da43"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#af267eb0ed3db0e73e053deb0cd11da43">&#9670;&#160;</a></span>bind_formulation()</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">void HY_CatchmentRealization::bind_formulation </td>
+          <td>(</td>
+          <td class="paramtype">std::shared_ptr&lt; <a class="el" href="classrealization_1_1_formulation.html">realization::Formulation</a> &gt;</td>          <td class="paramname"><span class="paramname"><em>formulation_in</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">inherited</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+
+<p class="reference">References <a class="el" href="class_h_y___catchment_realization.html#a9c7fb84b45e435d46126d65bfac3219c">HY_CatchmentRealization::formulation</a>.</p>
 
 </div>
 </div>
@@ -590,7 +619,7 @@ Private Attributes</h2></td></tr>
 </table>
 </div><div class="memdoc">
 
-<p class="reference">Referenced by <a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">HY_CatchmentRealization::get_formulation()</a>, and <a class="el" href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response()</a>.</p>
+<p class="reference">Referenced by <a class="el" href="class_h_y___catchment_realization.html#af267eb0ed3db0e73e053deb0cd11da43">HY_CatchmentRealization::bind_formulation()</a>, <a class="el" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159">HY_CatchmentRealization::get_formulation()</a>, and <a class="el" href="class_h_y___catchment_realization.html#a15c1b60e807bf8545ef57b8fc60e8d04">HY_CatchmentRealization::get_response()</a>.</p>
 
 </div>
 </div>
@@ -674,7 +703,7 @@ Private Attributes</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="class_h_y___flow_path.html">HY_FlowPath</a></li>
-    <li class="footer">Generated on Thu Dec 24 2026 01:01:16 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Thu Dec 24 2026 01:27:41 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

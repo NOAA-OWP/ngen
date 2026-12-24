@@ -10,6 +10,7 @@ var class_h_y___flow_path =
     [ "HY_FlowPath", "class_h_y___flow_path.html#ac7582d56228d087b775104126521a5ab", null ],
     [ "~HY_FlowPath", "class_h_y___flow_path.html#aef43d92694f1892373052cb62111e883", null ],
     [ "area_sqkm", "class_h_y___flow_path.html#a76fc06088e86076498f19b8862ea1cde", null ],
+    [ "bind_formulation", "class_h_y___flow_path.html#af267eb0ed3db0e73e053deb0cd11da43", null ],
     [ "get_catchment_id", "class_h_y___flow_path.html#a0b48fbf1557900b67821709baf59fc82", null ],
     [ "get_formulation", "class_h_y___flow_path.html#a7a9dcd60d04728fa36ee1216d6b7f159", null ],
     [ "get_realized_catchment", "class_h_y___flow_path.html#a4b7831e286b0e0b83b7712805da28782", null ],

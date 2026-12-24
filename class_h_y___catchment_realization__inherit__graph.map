@@ -1,15 +1,15 @@
 <map id="HY_CatchmentRealization" name="HY_CatchmentRealization">
-<area shape="rect" id="Node000001" title="A hydrology&#45;specific perspective of a catchment." alt="" coords="397,135,588,445"/>
-<area shape="rect" id="Node000003" href="$class_h_y___cartographic_realization.html" title=" " alt="" coords="5,554,206,641"/>
-<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="387,369,221,495,151,556,148,552,217,491,383,365"/>
-<area shape="rect" id="Node000004" href="$class_h_y___catchment_area.html" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="231,493,386,702"/>
-<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="394,459,373,495,368,492,390,457"/>
-<area shape="rect" id="Node000005" href="$class_h_y___catchment_divide.html" title=" " alt="" coords="410,534,574,661"/>
-<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="495,460,495,534,490,534,490,460"/>
-<area shape="rect" id="Node000006" href="$class_h_y___flow_path.html" title=" " alt="" coords="599,554,719,641"/>
-<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="586,457,639,553,634,555,581,459"/>
-<area shape="rect" id="Node000007" href="$class_h_y___hydro_network.html" title=" " alt="" coords="744,524,892,671"/>
-<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="601,373,668,430,733,491,762,522,758,526,729,495,664,434,598,377"/>
+<area shape="rect" id="Node000001" title="A hydrology&#45;specific perspective of a catchment." alt="" coords="397,135,588,486"/>
+<area shape="rect" id="Node000003" href="$class_h_y___cartographic_realization.html" title=" " alt="" coords="5,605,206,692"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="388,396,221,536,148,607,144,603,217,532,384,392"/>
+<area shape="rect" id="Node000004" href="$class_h_y___catchment_area.html" title="The two&#45;dimensional realization of a catchment: the face it covers." alt="" coords="231,534,386,763"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="392,500,373,535,368,533,388,497"/>
+<area shape="rect" id="Node000005" href="$class_h_y___catchment_divide.html" title=" " alt="" coords="410,584,574,712"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="495,501,495,585,490,585,490,501"/>
+<area shape="rect" id="Node000006" href="$class_h_y___flow_path.html" title=" " alt="" coords="599,605,719,692"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="588,498,641,604,636,606,583,500"/>
+<area shape="rect" id="Node000007" href="$class_h_y___hydro_network.html" title=" " alt="" coords="744,574,892,722"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="601,402,668,464,733,532,768,573,763,576,729,535,664,468,597,406"/>
 <area shape="rect" id="Node000002" title=" " alt="" coords="370,5,615,87"/>
 <area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="495,102,495,135,490,135,490,102"/>
 </map>

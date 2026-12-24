@@ -1,5 +1,16 @@
 var NAVTREEINDEX7 =
 {
+"classgeojson_1_1_multi_point_feature.html#ae3da4d699f37811a450985f094b45bf8":[27,0,5,8,52],
+"classgeojson_1_1_multi_point_feature.html#ae4569552d1767dad95836c54a582658e":[26,0,9,8,18],
+"classgeojson_1_1_multi_point_feature.html#ae4569552d1767dad95836c54a582658e":[27,0,5,8,18],
+"classgeojson_1_1_multi_point_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[26,0,9,8,44],
+"classgeojson_1_1_multi_point_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[27,0,5,8,44],
+"classgeojson_1_1_multi_point_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[26,0,9,8,41],
+"classgeojson_1_1_multi_point_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[27,0,5,8,41],
+"classgeojson_1_1_multi_point_feature.html#af289e5db1d2039bddd84bef755f0bab6":[26,0,9,8,38],
+"classgeojson_1_1_multi_point_feature.html#af289e5db1d2039bddd84bef755f0bab6":[27,0,5,8,38],
+"classgeojson_1_1_multi_polygon_feature.html":[26,0,9,9],
+"classgeojson_1_1_multi_polygon_feature.html":[27,0,5,9],
 "classgeojson_1_1_multi_polygon_feature.html#a07a793b858d72f62d5bde068cc9d7cbe":[26,0,9,9,21],
 "classgeojson_1_1_multi_polygon_feature.html#a07a793b858d72f62d5bde068cc9d7cbe":[27,0,5,9,21],
 "classgeojson_1_1_multi_polygon_feature.html#a07f9d5726c668a0b45a789ca333028ff":[26,0,9,9,22],
@@ -238,16 +249,5 @@ var NAVTREEINDEX7 =
 "classgeojson_1_1_point_feature.html#ae3da4d699f37811a450985f094b45bf8":[27,0,5,11,52],
 "classgeojson_1_1_point_feature.html#ae4569552d1767dad95836c54a582658e":[26,0,9,11,18],
 "classgeojson_1_1_point_feature.html#ae4569552d1767dad95836c54a582658e":[27,0,5,11,18],
-"classgeojson_1_1_point_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[26,0,9,11,44],
-"classgeojson_1_1_point_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[27,0,5,11,44],
-"classgeojson_1_1_point_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[26,0,9,11,41],
-"classgeojson_1_1_point_feature.html#ae9f41eadb72d21e31e17783fa4fb82a2":[27,0,5,11,41],
-"classgeojson_1_1_point_feature.html#af289e5db1d2039bddd84bef755f0bab6":[26,0,9,11,38],
-"classgeojson_1_1_point_feature.html#af289e5db1d2039bddd84bef755f0bab6":[27,0,5,11,38],
-"classgeojson_1_1_point_feature.html#afca2f45a98cce104be4488404f3a58d4":[26,0,9,11,50],
-"classgeojson_1_1_point_feature.html#afca2f45a98cce104be4488404f3a58d4":[27,0,5,11,50],
-"classgeojson_1_1_polygon_feature.html":[26,0,9,12],
-"classgeojson_1_1_polygon_feature.html":[27,0,5,12],
-"classgeojson_1_1_polygon_feature.html#a07a793b858d72f62d5bde068cc9d7cbe":[26,0,9,12,20],
-"classgeojson_1_1_polygon_feature.html#a07a793b858d72f62d5bde068cc9d7cbe":[27,0,5,12,20]
+"classgeojson_1_1_point_feature.html#ae7fa0192036f7406ebb0af6715d6c3b4":[26,0,9,11,44]
 };

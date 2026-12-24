@@ -29,30 +29,32 @@
 <g id="Node000002" class="node">
 <title>Node2</title>
 <g id="a_Node000002"><a xlink:href="class_h_y___catchment_area.html" target="_top" xlink:title="The two&#45;dimensional realization of a catchment: the face it covers.">
-<polygon fill="white" stroke="none" points="116.25,-200.25 0,-200.25 0,-43.75 116.25,-43.75 116.25,-200.25"/>
-<text text-anchor="start" x="14.62" y="-186.75" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea</text>
-<text text-anchor="start" x="5.5" y="-171.5" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
-<text text-anchor="start" x="14" y="-171.5" font-family="Helvetica,sans-Serif" font-size="10.00">bounds</text>
-<text text-anchor="start" x="5.5" y="-156.25" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
-<text text-anchor="start" x="14" y="-156.25" font-family="Helvetica,sans-Serif" font-size="10.00">area</text>
-<text text-anchor="start" x="4" y="-141" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-141" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
-<text text-anchor="start" x="4" y="-125.75" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-125.75" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
-<text text-anchor="start" x="4" y="-110.5" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-110.5" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
-<text text-anchor="start" x="4" y="-95.25" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-95.25" font-family="Helvetica,sans-Serif" font-size="10.00">~HY_CatchmentArea()</text>
-<text text-anchor="start" x="4" y="-80" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-80" font-family="Helvetica,sans-Serif" font-size="10.00">area_sqkm()</text>
-<text text-anchor="start" x="4" y="-64.75" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-64.75" font-family="Helvetica,sans-Serif" font-size="10.00">get_bounds()</text>
-<text text-anchor="start" x="4" y="-49.5" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
-<text text-anchor="start" x="14" y="-49.5" font-family="Helvetica,sans-Serif" font-size="10.00">get_response()</text>
-<polygon fill="#666666" stroke="#666666" points="0,-183 0,-183 116.25,-183 116.25,-183 0,-183"/>
-<polygon fill="#666666" stroke="#666666" points="0,-152.5 0,-152.5 12,-152.5 12,-152.5 0,-152.5"/>
-<polygon fill="#666666" stroke="#666666" points="12,-152.5 12,-152.5 116.25,-152.5 116.25,-152.5 12,-152.5"/>
-<polygon fill="none" stroke="#666666" points="0,-43.75 0,-200.25 116.25,-200.25 116.25,-43.75 0,-43.75"/>
+<polygon fill="white" stroke="none" points="116.25,-207.88 0,-207.88 0,-36.12 116.25,-36.12 116.25,-207.88"/>
+<text text-anchor="start" x="14.62" y="-194.38" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea</text>
+<text text-anchor="start" x="5.5" y="-179.12" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
+<text text-anchor="start" x="14" y="-179.12" font-family="Helvetica,sans-Serif" font-size="10.00">bounds</text>
+<text text-anchor="start" x="5.5" y="-163.88" font-family="Helvetica,sans-Serif" font-size="10.00">&#45;</text>
+<text text-anchor="start" x="14" y="-163.88" font-family="Helvetica,sans-Serif" font-size="10.00">area</text>
+<text text-anchor="start" x="4" y="-148.62" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-148.62" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
+<text text-anchor="start" x="4" y="-133.38" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-133.38" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
+<text text-anchor="start" x="4" y="-118.12" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-118.12" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
+<text text-anchor="start" x="4" y="-102.88" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-102.88" font-family="Helvetica,sans-Serif" font-size="10.00">HY_CatchmentArea()</text>
+<text text-anchor="start" x="4" y="-87.62" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-87.62" font-family="Helvetica,sans-Serif" font-size="10.00">~HY_CatchmentArea()</text>
+<text text-anchor="start" x="4" y="-72.38" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-72.38" font-family="Helvetica,sans-Serif" font-size="10.00">area_sqkm()</text>
+<text text-anchor="start" x="4" y="-57.12" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-57.12" font-family="Helvetica,sans-Serif" font-size="10.00">get_bounds()</text>
+<text text-anchor="start" x="4" y="-41.88" font-family="Helvetica,sans-Serif" font-size="10.00">+</text>
+<text text-anchor="start" x="14" y="-41.88" font-family="Helvetica,sans-Serif" font-size="10.00">get_response()</text>
+<polygon fill="#666666" stroke="#666666" points="0,-190.62 0,-190.62 116.25,-190.62 116.25,-190.62 0,-190.62"/>
+<polygon fill="#666666" stroke="#666666" points="0,-160.12 0,-160.12 12,-160.12 12,-160.12 0,-160.12"/>
+<polygon fill="#666666" stroke="#666666" points="12,-160.12 12,-160.12 116.25,-160.12 116.25,-160.12 12,-160.12"/>
+<polygon fill="none" stroke="#666666" points="0,-36.12 0,-207.88 116.25,-207.88 116.25,-36.12 0,-36.12"/>
 </a>
 </g>
 </g>
@@ -60,7 +62,7 @@
 <g id="edge1_Node000001_Node000002" class="edge">
 <title>Node1&#45;&gt;Node2</title>
 <g id="a_edge1_Node000001_Node000002"><a xlink:title=" ">
-<path fill="none" stroke="#63b8ff" d="M270.77,-304.48C227.94,-296.28 166.91,-279.08 125.12,-244 110.87,-232.03 99.11,-216.22 89.63,-199.99"/>
+<path fill="none" stroke="#63b8ff" d="M270.77,-304.48C227.94,-296.28 166.91,-279.08 125.12,-244 113.17,-233.96 102.97,-221.22 94.4,-207.8"/>
 <polygon fill="none" stroke="#63b8ff" points="270.11,-307.92 280.57,-306.25 271.35,-301.03 270.11,-307.92"/>
 </a>
 </g>

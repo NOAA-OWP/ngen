@@ -1485,7 +1485,9 @@
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a4c0d29b9328249f6c7f000ce1b2952c5"/>
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#ac29a4412391acbb1087f473c68943696"/>
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a454546ffe97d110b2a36fab9912e9c79"/>
-          <topic label="~HY_Features" href="classhy__features_1_1_h_y___features.html#a64d0e93ca8a1e795685315a18d1492d0"/>
+          <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#abab3d25f4bef2bbdd7e70805a5d6ec97"/>
+          <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a1a8fe940ee0c8436162fffac5cbd9400"/>
+          <topic label="bind_formulations" href="classhy__features_1_1_h_y___features.html#a84e5a292da56b800a8269411e49cec39"/>
           <topic label="catchment_at" href="classhy__features_1_1_h_y___features.html#a416658ed2fa45fbb70516e7ed34cf314"/>
           <topic label="catchments" href="classhy__features_1_1_h_y___features.html#af4f58bd66959ab0a06999ea5b14be0bd"/>
           <topic label="catchments" href="classhy__features_1_1_h_y___features.html#ae0b25fe358115df54d8b5c44aa3eff4c"/>
@@ -3347,13 +3349,13 @@
           <topic label="~Formulation_Manager" href="classrealization_1_1_formulation___manager.html#afbb8fd26cb697649d9d4a71bd79c8c86"/>
           <topic label="add_formulation" href="classrealization_1_1_formulation___manager.html#aa8370269a9dc612d914ecb1a7a74912d"/>
           <topic label="begin" href="classrealization_1_1_formulation___manager.html#a586830f64a07f91c8e5ac4d274e54322"/>
-          <topic label="construct_formulation_from_config" href="classrealization_1_1_formulation___manager.html#af9789b43f6ebaf151a38bd58895de261"/>
-          <topic label="construct_missing_formulation" href="classrealization_1_1_formulation___manager.html#abdd8bf78eb05da606f188150d3919a6a"/>
+          <topic label="construct_formulation_from_config" href="classrealization_1_1_formulation___manager.html#afacf6bc9093b9752062a2cac1f8248a3"/>
+          <topic label="construct_missing_formulation" href="classrealization_1_1_formulation___manager.html#a8a24c111cc5977d0be6fde8cb3f08d4b"/>
           <topic label="contains" href="classrealization_1_1_formulation___manager.html#a7bc8ed0ef107d8f63c4d179fd9dfe31e"/>
           <topic label="end" href="classrealization_1_1_formulation___manager.html#a7571e3e7cb9831688e816496c886a067"/>
           <topic label="finalize" href="classrealization_1_1_formulation___manager.html#a54693fdc6062693ada8cca45c327eb52"/>
           <topic label="get_domain_formulation" href="classrealization_1_1_formulation___manager.html#af6facbd556873ed64b29cf3fb3484fbd"/>
-          <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#a3a6a38d23426c278aa93879f508113af"/>
+          <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#aec56982de2cb791f51182ac7dda03e2f"/>
           <topic label="get_formulation" href="classrealization_1_1_formulation___manager.html#ac1227ea11eda1836e755b67d90a8840c"/>
           <topic label="get_layer_metadata" href="classrealization_1_1_formulation___manager.html#a6678c68c2fdca087cd1efb7532bd80d2"/>
           <topic label="get_size" href="classrealization_1_1_formulation___manager.html#a7201d56c62e0ec097a62df11200773d5"/>
@@ -3361,7 +3363,7 @@
           <topic label="is_empty" href="classrealization_1_1_formulation___manager.html#a5b45c291ff89d3b273e238178edcacda"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a46a1be79981cc39435f7e09bac991a7e"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a968c267b9dcd090f85fe8d5ddb0abeb5"/>
-          <topic label="read" href="classrealization_1_1_formulation___manager.html#a56a5db183483762c1e86232f4427b643"/>
+          <topic label="read" href="classrealization_1_1_formulation___manager.html#aa8e03cfc2741d6cea21f94e6112611cb"/>
           <topic label="domain_formulations" href="classrealization_1_1_formulation___manager.html#a4dcefc5b6fc0f5431fd01da24c518d9a"/>
           <topic label="formulations" href="classrealization_1_1_formulation___manager.html#a802929822b38a9d2e0641ba840557f9c"/>
           <topic label="global_config" href="classrealization_1_1_formulation___manager.html#a158bc03a7f3200c6246f067b45af5546"/>
@@ -4373,7 +4375,9 @@
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a4c0d29b9328249f6c7f000ce1b2952c5"/>
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#ac29a4412391acbb1087f473c68943696"/>
           <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a454546ffe97d110b2a36fab9912e9c79"/>
-          <topic label="~HY_Features" href="classhy__features_1_1_h_y___features.html#a64d0e93ca8a1e795685315a18d1492d0"/>
+          <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#abab3d25f4bef2bbdd7e70805a5d6ec97"/>
+          <topic label="HY_Features" href="classhy__features_1_1_h_y___features.html#a1a8fe940ee0c8436162fffac5cbd9400"/>
+          <topic label="bind_formulations" href="classhy__features_1_1_h_y___features.html#a84e5a292da56b800a8269411e49cec39"/>
           <topic label="catchment_at" href="classhy__features_1_1_h_y___features.html#a416658ed2fa45fbb70516e7ed34cf314"/>
           <topic label="catchments" href="classhy__features_1_1_h_y___features.html#af4f58bd66959ab0a06999ea5b14be0bd"/>
           <topic label="catchments" href="classhy__features_1_1_h_y___features.html#ae0b25fe358115df54d8b5c44aa3eff4c"/>
@@ -5938,13 +5942,13 @@
           <topic label="~Formulation_Manager" href="classrealization_1_1_formulation___manager.html#afbb8fd26cb697649d9d4a71bd79c8c86"/>
           <topic label="add_formulation" href="classrealization_1_1_formulation___manager.html#aa8370269a9dc612d914ecb1a7a74912d"/>
           <topic label="begin" href="classrealization_1_1_formulation___manager.html#a586830f64a07f91c8e5ac4d274e54322"/>
-          <topic label="construct_formulation_from_config" href="classrealization_1_1_formulation___manager.html#af9789b43f6ebaf151a38bd58895de261"/>
-          <topic label="construct_missing_formulation" href="classrealization_1_1_formulation___manager.html#abdd8bf78eb05da606f188150d3919a6a"/>
+          <topic label="construct_formulation_from_config" href="classrealization_1_1_formulation___manager.html#afacf6bc9093b9752062a2cac1f8248a3"/>
+          <topic label="construct_missing_formulation" href="classrealization_1_1_formulation___manager.html#a8a24c111cc5977d0be6fde8cb3f08d4b"/>
           <topic label="contains" href="classrealization_1_1_formulation___manager.html#a7bc8ed0ef107d8f63c4d179fd9dfe31e"/>
           <topic label="end" href="classrealization_1_1_formulation___manager.html#a7571e3e7cb9831688e816496c886a067"/>
           <topic label="finalize" href="classrealization_1_1_formulation___manager.html#a54693fdc6062693ada8cca45c327eb52"/>
           <topic label="get_domain_formulation" href="classrealization_1_1_formulation___manager.html#af6facbd556873ed64b29cf3fb3484fbd"/>
-          <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#a3a6a38d23426c278aa93879f508113af"/>
+          <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#aec56982de2cb791f51182ac7dda03e2f"/>
           <topic label="get_formulation" href="classrealization_1_1_formulation___manager.html#ac1227ea11eda1836e755b67d90a8840c"/>
           <topic label="get_layer_metadata" href="classrealization_1_1_formulation___manager.html#a6678c68c2fdca087cd1efb7532bd80d2"/>
           <topic label="get_size" href="classrealization_1_1_formulation___manager.html#a7201d56c62e0ec097a62df11200773d5"/>
@@ -5952,7 +5956,7 @@
           <topic label="is_empty" href="classrealization_1_1_formulation___manager.html#a5b45c291ff89d3b273e238178edcacda"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a46a1be79981cc39435f7e09bac991a7e"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a968c267b9dcd090f85fe8d5ddb0abeb5"/>
-          <topic label="read" href="classrealization_1_1_formulation___manager.html#a56a5db183483762c1e86232f4427b643"/>
+          <topic label="read" href="classrealization_1_1_formulation___manager.html#aa8e03cfc2741d6cea21f94e6112611cb"/>
           <topic label="domain_formulations" href="classrealization_1_1_formulation___manager.html#a4dcefc5b6fc0f5431fd01da24c518d9a"/>
           <topic label="formulations" href="classrealization_1_1_formulation___manager.html#a802929822b38a9d2e0641ba840557f9c"/>
           <topic label="global_config" href="classrealization_1_1_formulation___manager.html#a158bc03a7f3200c6246f067b45af5546"/>
@@ -6236,14 +6240,11 @@
         <topic label="TearDown" href="class_feature_collection___test.html#af4711bc818a87009bc6b86faebda2b58"/>
       </topic>
       <topic label="forcing_params" href="structforcing__params.html">
-        <topic label="forcing_params" href="structforcing__params.html#a4476f96c6181db3929c57d964cc3e99f"/>
-        <topic label="date_format" href="structforcing__params.html#a456da7a25cd74583931fc358ae545bbe"/>
-        <topic label="end_time" href="structforcing__params.html#a625b5e1b9db215c9dde0f753b1ec239c"/>
+        <topic label="forcing_params" href="structforcing__params.html#afc2eaf0de6dfc1a0759182dc58ed4c10"/>
         <topic label="path" href="structforcing__params.html#a2f43abdd38531314c220ef34b5ee0037"/>
         <topic label="provider" href="structforcing__params.html#ade4fb727ea0eac594b7d1c84aedd9b5a"/>
         <topic label="simulation_end_t" href="structforcing__params.html#a3098992c702addcdc43e0a5c735bad25"/>
         <topic label="simulation_start_t" href="structforcing__params.html#a026bcef7a3218df18cff05a9e6d204b9"/>
-        <topic label="start_time" href="structforcing__params.html#a86028ec75ffd2fb7ecdb4f4ce56d66ef"/>
       </topic>
       <topic label="GM_Object" href="class_g_m___object.html">
         <topic label="GM_Object" href="class_g_m___object.html#a0dae1c5826639cd1f522bc8922708955"/>
@@ -6284,6 +6285,7 @@
         <topic label="HY_CartographicRealization" href="class_h_y___cartographic_realization.html#afdd6e3514fc40ad9162f02c456bf45b8"/>
         <topic label="~HY_CartographicRealization" href="class_h_y___cartographic_realization.html#a4015403b56478c5447adebbe75bec7c1"/>
         <topic label="area_sqkm" href="class_h_y___cartographic_realization.html#a76fc06088e86076498f19b8862ea1cde"/>
+        <topic label="bind_formulation" href="class_h_y___cartographic_realization.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_catchment_id" href="class_h_y___cartographic_realization.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___cartographic_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
         <topic label="get_realized_catchment" href="class_h_y___cartographic_realization.html#a4b7831e286b0e0b83b7712805da28782"/>
@@ -6363,8 +6365,10 @@
         <topic label="HY_CatchmentArea" href="class_h_y___catchment_area.html#ad01039b6701985bfabf308fdc1cea2e2"/>
         <topic label="HY_CatchmentArea" href="class_h_y___catchment_area.html#aa0104cf6318b6767f193029d2d628b76"/>
         <topic label="HY_CatchmentArea" href="class_h_y___catchment_area.html#abe6a530d778dfd629d9b305591dd2d39"/>
+        <topic label="HY_CatchmentArea" href="class_h_y___catchment_area.html#a6953dc86f94c75dcc870a1171792644b"/>
         <topic label="~HY_CatchmentArea" href="class_h_y___catchment_area.html#ade9c45f4710e4154fa2b610e14725135"/>
         <topic label="area_sqkm" href="class_h_y___catchment_area.html#a04bc29190b9c21144392c0d378560099"/>
+        <topic label="bind_formulation" href="class_h_y___catchment_area.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_bounds" href="class_h_y___catchment_area.html#a7691c19d66ef2489e7c11920d7f5f079"/>
         <topic label="get_catchment_id" href="class_h_y___catchment_area.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___catchment_area.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
@@ -6390,6 +6394,7 @@
         <topic label="HY_CatchmentDivide" href="class_h_y___catchment_divide.html#ae7950d7e55019bd66824b225ec10b41f"/>
         <topic label="~HY_CatchmentDivide" href="class_h_y___catchment_divide.html#a45f9ecac9408609ba7995a76e5b7da22"/>
         <topic label="area_sqkm" href="class_h_y___catchment_divide.html#a76fc06088e86076498f19b8862ea1cde"/>
+        <topic label="bind_formulation" href="class_h_y___catchment_divide.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_catchment_id" href="class_h_y___catchment_divide.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___catchment_divide.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
         <topic label="get_realized_catchment" href="class_h_y___catchment_divide.html#a4b7831e286b0e0b83b7712805da28782"/>
@@ -6418,8 +6423,10 @@
         </topic>
         <topic label="HY_CatchmentRealization" href="class_h_y___catchment_realization.html#ac2d1d736823ecf80c1b2599c241ab501"/>
         <topic label="HY_CatchmentRealization" href="class_h_y___catchment_realization.html#ad15cdb3d9212e62f0d44d11a90642fe2"/>
+        <topic label="HY_CatchmentRealization" href="class_h_y___catchment_realization.html#a31540a53836ac3c25ffbf12234900a1f"/>
         <topic label="~HY_CatchmentRealization" href="class_h_y___catchment_realization.html#acc0ef9fc124cd73d76b407ab8fbf98ef"/>
         <topic label="area_sqkm" href="class_h_y___catchment_realization.html#a76fc06088e86076498f19b8862ea1cde"/>
+        <topic label="bind_formulation" href="class_h_y___catchment_realization.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_catchment_id" href="class_h_y___catchment_realization.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___catchment_realization.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
         <topic label="get_realized_catchment" href="class_h_y___catchment_realization.html#a4b7831e286b0e0b83b7712805da28782"/>
@@ -6484,6 +6491,7 @@
         <topic label="HY_FlowPath" href="class_h_y___flow_path.html#ac7582d56228d087b775104126521a5ab"/>
         <topic label="~HY_FlowPath" href="class_h_y___flow_path.html#aef43d92694f1892373052cb62111e883"/>
         <topic label="area_sqkm" href="class_h_y___flow_path.html#a76fc06088e86076498f19b8862ea1cde"/>
+        <topic label="bind_formulation" href="class_h_y___flow_path.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_catchment_id" href="class_h_y___flow_path.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___flow_path.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
         <topic label="get_realized_catchment" href="class_h_y___flow_path.html#a4b7831e286b0e0b83b7712805da28782"/>
@@ -6509,6 +6517,7 @@
         <topic label="HY_HydroNetwork" href="class_h_y___hydro_network.html#a7fa1db37af63dbc3baf5f7f4196d0459"/>
         <topic label="~HY_HydroNetwork" href="class_h_y___hydro_network.html#aa9c5e19e06aec7748830d23570acb66f"/>
         <topic label="area_sqkm" href="class_h_y___hydro_network.html#a76fc06088e86076498f19b8862ea1cde"/>
+        <topic label="bind_formulation" href="class_h_y___hydro_network.html#af267eb0ed3db0e73e053deb0cd11da43"/>
         <topic label="get_catchment_id" href="class_h_y___hydro_network.html#a0b48fbf1557900b67821709baf59fc82"/>
         <topic label="get_formulation" href="class_h_y___hydro_network.html#a7a9dcd60d04728fa36ee1216d6b7f159"/>
         <topic label="get_realized_catchment" href="class_h_y___hydro_network.html#a4b7831e286b0e0b83b7712805da28782"/>
@@ -6857,12 +6866,15 @@
         <topic label="variable_units" href="struct_selector_config.html#a5356a02dad76fed50aa0b601d8a201ac"/>
       </topic>
       <topic label="Simulation_Time" href="class_simulation___time.html">
+        <topic label="Simulation_Time" href="class_simulation___time.html#ace75b3861113f743bde3908e64b8e9a1"/>
         <topic label="Simulation_Time" href="class_simulation___time.html#a1b29c199f0fd9e0995f369c40fd7aaa0"/>
         <topic label="Simulation_Time" href="class_simulation___time.html#a08bb9078f55a6aa12cf040dba5fe03f0"/>
         <topic label="advance_timestep" href="class_simulation___time.html#a642130d5225e58078097a954aae2a236"/>
         <topic label="diff" href="class_simulation___time.html#a49be658d7b2234200121eef60516c279"/>
         <topic label="get_current_epoch_time" href="class_simulation___time.html#a8313b4485e8ffbcf5aeb050a7adfdf7b"/>
+        <topic label="get_end_epoch_time" href="class_simulation___time.html#ac02f1d020dfe04cf38e6eb359f4b6d9f"/>
         <topic label="get_output_interval_seconds" href="class_simulation___time.html#a7adf9c6535be6ecf8d115f8dcd1ac8dc"/>
+        <topic label="get_start_epoch_time" href="class_simulation___time.html#a83142840f0fe5ab030fbef9d211c18cb"/>
         <topic label="get_timestamp" href="class_simulation___time.html#a79682a4463f327c96360db243043c182"/>
         <topic label="get_total_output_times" href="class_simulation___time.html#a40e450687c6111b16b43edb7c6a6a702"/>
         <topic label="next_timestep_epoch_time" href="class_simulation___time.html#aef034363a9e6b5579c9b9e5eca2ca883"/>
@@ -6878,7 +6890,6 @@
       </topic>
       <topic label="simulation_time_params" href="structsimulation__time__params.html">
         <topic label="simulation_time_params" href="structsimulation__time__params.html#af6a484cdc0b1d77405a4507baa3a5f5a"/>
-        <topic label="date_format" href="structsimulation__time__params.html#a6dcab0dad65808a6a2a7dede455eaf83"/>
         <topic label="end_t" href="structsimulation__time__params.html#a3b900be67a210b742b2ad09e060cf267"/>
         <topic label="end_time" href="structsimulation__time__params.html#ad0213ef131f38e42d126f1f090f87962"/>
         <topic label="output_interval" href="structsimulation__time__params.html#a07f1ef40713f5e1da6a1fe9900e59607"/>
