@@ -46,7 +46,7 @@ TEST(DomainLayer_Test, RunsProtocols)
     hy_features::HY_Features features;
     Simulation_Time time(simulation_time_params("2015-12-01 00:00:00", "2015-12-01 01:00:00", 3600));
     auto formulation = std::make_shared<RecordingFormulation>();
-    ngen::DomainLayer layer({"domain", "s", 7, 3600}, time, features, 0, formulation, nullptr);
+    ngen::DomainLayer layer({"domain", "s", 7, 3600}, time, features, formulation, nullptr);
 
     layer.update_models({}, {}, 0);
     layer.update_models({}, {}, 1);

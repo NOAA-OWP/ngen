@@ -16,17 +16,14 @@ namespace {
     {
     public:
         RecordingLayer(std::string const& name, Simulation_Time const& time, hy_features::HY_Features& features, Runs& runs)
-            : Layer({name, "s", 0, double(time.get_output_interval_seconds())}, time, features, 0, nullptr)
+            : Layer({name, "s", 0, double(time.get_output_interval_seconds())}, time, features, nullptr)
             , runs_(runs)
         {}
 
         void update_models(std::span<double>, std::unordered_map<std::string, int> const&, int) override
         {
-            runs_.push_back(get_name() + " " + simulation_time.get_timestamp(output_time_index).substr(11, 5));
-            ++output_time_index;
-            if (output_time_index < simulation_time.get_total_output_times()) {
-                simulation_time.advance_timestep();
-            }
+            runs_.push_back(get_name() + " " + simulation_time.get_current_step().timestamp.substr(11, 5));
+            simulation_time.advance_timestep();
         }
 
     private:
@@ -149,7 +146,7 @@ TEST(NgenSimulation_Test, LayerOfCatchmentsWithoutNexuses)
     auto features = make_features("");
     Simulation_Time time(simulation_time_params("2025-10-15 00:00:00", "2025-10-15 02:00:00", 3600));
 
-    EXPECT_NO_THROW(ngen::Layer({"upper", "s", 20, 3600}, time, features, 0, nullptr));
+    EXPECT_NO_THROW(ngen::Layer({"upper", "s", 20, 3600}, time, features, nullptr));
 }
 
 /// Nexuses can't combine flows from different time steps, but layers that don't use them can have any
@@ -161,10 +158,10 @@ TEST(NgenSimulation_Test, TimeStepsOfLayersThatUseNexuses)
         NgenSimulation(time,
                        {std::make_shared<ngen::Layer>(
                             ngen::LayerDescription{"upper", "s", 20, double(upper_time_step)},
-                            Simulation_Time(time, upper_time_step), features, 0, nullptr),
+                            Simulation_Time(time, upper_time_step), features, nullptr),
                         std::make_shared<ngen::SurfaceLayer>(
                             ngen::LayerDescription{"surface", "s", 0, 3600},
-                            Simulation_Time(time, 3600), features, 0, nullptr, nullptr)},
+                            Simulation_Time(time, 3600), features, nullptr, nullptr)},
                        {}, 0, 1);
     };
 

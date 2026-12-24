@@ -30,13 +30,11 @@ ngen::Layer::Layer(
         const LayerDescription& desc,
         const Simulation_Time& s_t,
         hy_features::HY_Features& f,
-        long idx,
         std::shared_ptr<utils::CatchmentOutputsMgr> cat_output_mgr) :
     description(desc),
     processing_units(layer_catchments(f, desc.id)),
     simulation_time(s_t),
     features(f),
-    output_time_index(idx),
     catchment_output_mgr(cat_output_mgr)
 {
 }
@@ -56,14 +54,12 @@ void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
                                 std::unordered_map<std::string, int> const& nexus_indexes,
                                 int current_step)
 {
-    //std::cout<<"Output Time Index: "<<output_time_index<<std::endl;
-    if(output_time_index%1000 == 0) std::cout<<"Running timestep " << output_time_index <<std::endl;
-    std::string current_timestamp = simulation_time.get_timestamp(output_time_index);
+    const Simulation_Time::Step step = simulation_time.get_current_step();
+    if(step.index%1000 == 0) std::cout<<"Running timestep " << step.index <<std::endl;
     // Catchment output (if enabled) is pushed to this layer's output manager, which owns the
     // sinks and decides formatting/aggregation. Build the time marker once for all catchments
     // in this timestep (mirrors SurfaceLayer).
-    utils::time_marker current_time_marker(
-        output_time_index, simulation_time.get_current_epoch_time(), current_timestamp);
+    utils::time_marker current_time_marker(step.index, step.epoch_time, step.timestamp);
     // The time duration passed to the model for this step is the output interval in seconds.
     // TODO output_interval is really not the best thing here, but it is what we have for now...
     const long model_step_seconds = simulation_time.get_output_interval_seconds();
@@ -74,30 +70,30 @@ void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
         auto formulation = realization->get_formulation();
         HY_CatchmentRealization::Response response;
         try{
-            response = realization->get_response(output_time_index, model_step_seconds);
+            response = realization->get_response(step.index, model_step_seconds);
             // Check mass balance if able
-            formulation->check_mass_balance(output_time_index, simulation_time.get_total_output_times(), current_timestamp);
+            formulation->check_mass_balance(step.index, simulation_time.get_total_output_times(), step.timestamp);
             // Checkpoint state via the serialization protocol (no-op when unconfigured)
-            formulation->checkpoint_state(output_time_index, simulation_time.get_total_output_times(), current_timestamp);
+            formulation->checkpoint_state(step.index, simulation_time.get_total_output_times(), step.timestamp);
         }
         catch(models::external::State_Exception& e){
             std::string msg = e.what();
-            msg = msg+" at timestep "+std::to_string(output_time_index)
-                +" ("+current_timestamp+")"
+            msg = msg+" at timestep "+std::to_string(step.index)
+                +" ("+step.timestamp+")"
                 +" at feature id "+id;
             throw models::external::State_Exception(msg);
         }
         catch(std::exception& e){
             std::string msg = e.what();
-            msg = msg+" at timestep "+std::to_string(output_time_index)
-                +" ("+current_timestamp+")"
+            msg = msg+" at timestep "+std::to_string(step.index)
+                +" ("+step.timestamp+")"
                 +" at feature id "+id;
             throw std::runtime_error(msg);
         }
         if (catchment_output_mgr) {
             catchment_output_mgr->receive_data_entry(
                 id, current_time_marker,
-                formulation->get_output_values_for_timestep(output_time_index));
+                formulation->get_output_values_for_timestep(step.index));
         }
         // Get the volumetric flow rate from the realization's response
         std::optional<double> flow_m3_s =
@@ -116,16 +112,11 @@ void ngen::Layer::update_models(std::span<double> nexus_downstream_flows,
             if(nexus == nullptr){
                 throw std::runtime_error("Invalid (null) nexus instantiation downstream of '"+id+"'");
             }
-            nexus->add_upstream_flow(*flow_m3_s, id, output_time_index);
-            /*std::cerr << "Add water to nexus ID = " << nexus->get_id() << " from catchment ID = " << id << " value = "
-              << response << ", ID = " << id << ", time-index = " << output_time_index << std::endl; */
+            nexus->add_upstream_flow(*flow_m3_s, id, step.index);
             break;
         }
                 
     } //done catchments
 
-    ++output_time_index;
-    if ( output_time_index < simulation_time.get_total_output_times() ) {
-        simulation_time.advance_timestep();
-    }
+    simulation_time.advance_timestep();
 }

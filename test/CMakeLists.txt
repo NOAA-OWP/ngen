@@ -766,6 +766,7 @@ ngen_add_test(
         forcing/NetCDFPerFeatureDataProvider_Variants_Test.cpp
         forcing/GridDataSelector_Test.cpp
         core/mediator/UnitsHelper_Tests.cpp
+        core/TimerWheel_Test.cpp
         simulation_time/Simulation_Time_Test.cpp
         core/NetworkTests.cpp
         core/DomainLayer_Test.cpp

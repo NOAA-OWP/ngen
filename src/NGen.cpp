@@ -609,7 +609,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
             // create a domain wide layer
             auto formulation = manager->get_domain_formulation(keys[i]);
             layers[i] =
-                std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features, 0, formulation,
+                std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features, formulation,
                                                     domain_outputs_mgr);
         } else {
             if (keys[i] != 0) {
@@ -617,7 +617,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                     desc,
                     layer_sim_time,
                     features,
-                    0,
                     catchment_outputs_mgr
                 );
             } else {
@@ -625,7 +624,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
                     desc,
                     layer_sim_time,
                     features,
-                    0,
                     nexus_outputs_mgr,
                     catchment_outputs_mgr
                 );

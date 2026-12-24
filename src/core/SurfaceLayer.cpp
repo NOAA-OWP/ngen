@@ -6,10 +6,9 @@ ngen::SurfaceLayer::SurfaceLayer(
         const LayerDescription& desc,
         const Simulation_Time& s_t,
         hy_features::HY_Features& f,
-        long idx,
         const std::shared_ptr<utils::NexusOutputsMgr> &nexus_outputs_mgr,
         std::shared_ptr<utils::CatchmentOutputsMgr> catchment_output_mgr) :
-    Layer(desc, s_t, f, idx, catchment_output_mgr),
+    Layer(desc, s_t, f, catchment_output_mgr),
     nexus_outputs_mgr(nexus_outputs_mgr)
 {
     for (const auto& id : features.nexuses()) {
@@ -25,13 +24,9 @@ void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
                                        std::unordered_map<std::string, int> const& nexus_indexes,
                                        int current_step)
 {
-    long current_time_index = output_time_index;
-    
-    // Grab time details (but only once since the output_time_index doesn't (and shouldn't) change
-    std::string current_timestamp = simulation_time.get_timestamp(current_time_index);
-    time_t current_date_time_epoch = simulation_time.get_current_epoch_time();
-
-    utils::time_marker current_time_marker(current_time_index, current_date_time_epoch, current_timestamp);
+    // Get the step before updating the models advances the clock
+    const Simulation_Time::Step step = simulation_time.get_current_step();
+    utils::time_marker current_time_marker(step.index, step.epoch_time, step.timestamp);
 
     Layer::update_models(nexus_downstream_flows, nexus_indexes, current_step);
 
@@ -64,8 +59,7 @@ void ngen::SurfaceLayer::update_models(std::span<double> nexus_downstream_flows,
             cat_id = "terminal";
         }
 
-        //std::cerr << "Requesting water from nexus, id = " << id << " at time = " <<current_time_index << ",  percent = 100, destination = " << cat_id << std::endl;
-        double contribution_at_t = features.nexus_at(id)->get_downstream_flow(cat_id, current_time_index, 100.0);
+        double contribution_at_t = nexus->get_downstream_flow(cat_id, step.index, 100.0);
 
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
         int nexus_index = nexus_indexes.at(id);

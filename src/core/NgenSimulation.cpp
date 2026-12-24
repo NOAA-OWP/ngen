@@ -41,8 +41,7 @@ NgenSimulation::NgenSimulation(
     int mpi_rank,
     int mpi_num_procs
                                )
-    : simulation_step_(0)
-    , sim_time_(std::make_shared<Simulation_Time>(sim_time))
+    : sim_time_(sim_time)
     , layers_(std::move(layers))
     , nexus_indexes_(std::move(nexus_indexes))
     , mpi_rank_(mpi_rank)
@@ -59,20 +58,13 @@ NgenSimulation::~NgenSimulation() = default;
 
 void NgenSimulation::run_catchments()
 {
-    // Now loop some time, iterate catchments, do stuff for total number of output times
-    auto num_times = get_num_output_times();
-
-    for (; simulation_step_ < num_times; simulation_step_++) {
+    for (; !sim_time_.is_finished(); sim_time_.advance_timestep()) {
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
         // Make room for this output step's results
         nexus_downstream_flows_.resize(nexus_downstream_flows_.size() + nexus_indexes_.size(), 0.0);
 #endif
 
         advance_models_one_output_step();
-
-        if (simulation_step_ + 1 < num_times) {
-            sim_time_->advance_timestep();
-        }
     }
 }
 
@@ -80,25 +72,24 @@ void NgenSimulation::advance_models_one_output_step()
 {
     // Keep running whichever layer is furthest behind, until each one's next step is beyond this
     // output step. Layers at the same time run in order, so that none gets ahead of those before it.
-    const time_t output_time = sim_time_->get_current_epoch_time();
+    const Simulation_Time::Step step = sim_time_.get_current_step();
 
     while (!layers_.empty()) {
         auto const& layer = *std::ranges::min_element(layers_, {}, &ngen::Layer::next_timestep_epoch_time);
-        if (layer->next_timestep_epoch_time() > output_time) {
+        if (layer->next_timestep_epoch_time() > step.epoch_time) {
             break;
         }
 
-        if (simulation_step_ % 100 == 0) {
-            std::cout << "Updating layer: '" + layer->get_name() + "' at output step " + std::to_string(simulation_step_) << std::endl;
+        if (step.index % 100 == 0) {
+            std::cout << "Updating layer: '" + layer->get_name() + "' at output step " + std::to_string(step.index) << std::endl;
         }
 
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        std::span<double> nexus_span(nexus_downstream_flows_.data() + (simulation_step_ * nexus_indexes_.size()),
-                                     nexus_indexes_.size());
+        std::span<double> nexus_span = std::span(nexus_downstream_flows_).last(nexus_indexes_.size());
 #else
         std::span<double> nexus_span;
 #endif
-        layer->update_models(nexus_span, nexus_indexes_, simulation_step_);
+        layer->update_models(nexus_span, nexus_indexes_, step.index);
     }
 }
 
@@ -126,8 +117,8 @@ void NgenSimulation::run_routing(std::string const& t_route_config_file_with_pat
     // number_of_timesteps is determined from the total number of nexus outputs in t-route.
     // It is recommended to still pass these values to the routing_py_adapter object in
     // case a future implmentation needs these two values from the ngen framework.
-    int number_of_timesteps = sim_time_->get_total_output_times();
-    int delta_time = sim_time_->get_output_interval_seconds();
+    int number_of_timesteps = sim_time_.get_total_output_times();
+    int delta_time = sim_time_.get_output_interval_seconds();
 
     router_->route(number_of_timesteps, delta_time);
 #endif
@@ -139,7 +130,7 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
     std::vector<double> *routing_nexus_downflows = &nexus_downstream_flows_;
     std::unordered_map<std::string, int> *routing_nexus_indexes = &nexus_indexes_;
 
-    size_t number_of_timesteps = sim_time_->get_total_output_times();
+    size_t number_of_timesteps = sim_time_.get_total_output_times();
     if (nexus_downstream_flows_.size() != number_of_timesteps * nexus_indexes_.size()) {
         throw std::runtime_error("Routing input data in NgenSimulation::nexus_downstream_flows_ does not reflect a full-duration run");
     }
@@ -246,7 +237,7 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
 
 size_t NgenSimulation::get_num_output_times() const
 {
-    return sim_time_->get_total_output_times();
+    return sim_time_.get_total_output_times();
 }
 
 template <class Archive>
@@ -256,7 +247,6 @@ void NgenSimulation::serialize(Archive& ar) {
      * individual catchments and do other tricky things */
     //ar & catchment_formulation_manager
 
-    ar & simulation_step_;
     ar & sim_time_;
 
     // Layers will be reconstructed, but their internal time keeping needs to be serialized
