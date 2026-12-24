@@ -16,7 +16,7 @@
 #include <GenericDataProvider.hpp>
 
 namespace realization {
-    using constructor = std::shared_ptr<Formulation> (*)(std::string, std::shared_ptr<data_access::GenericDataProvider>);
+    using constructor = std::shared_ptr<Formulation> (*)(std::string, std::shared_ptr<data_access::GenericDataProvider>, time_t);
 
     extern std::map<std::string, constructor> formulation_constructors;
 

@@ -1,5 +1,6 @@
 #include <gtest/gtest.h>
 
+#include <cmath>
 #include <sstream>
 #include <boost/property_tree/ptree.hpp>
 #include <boost/property_tree/json_parser.hpp>
@@ -144,4 +145,109 @@ TEST(Output_Config_Test, RankRootPerFormulationForcesSubdir)
     d.grouping = OutputGrouping::per_formulation;
     d.rank_subdir = false;
     EXPECT_EQ(rank_output_root("/out/", d, 2, 8), "/out/rank_2/");
+}
+
+// The netcdf catchment format carries its file name and variables, with their sources, units and missing policies.
+TEST(Output_Config_Test, ParsesCatchmentNetcdf)
+{
+    const std::string json = R"({
+        "output": {
+            "catchment": {
+                "format": "netcdf",
+                "file_name": "cats_{{layer}}.nc",
+                "variables": [
+                    { "name": "Q_OUT", "units": "m3 s-1" },
+                    { "name": "storage", "source": "SOIL_STORAGE", "units": "1", "if_missing": -9999.0 },
+                    { "name": "strict", "units": "m", "if_missing": "error" }
+                ]
+            }
+        }
+    })";
+    auto out = Output::from_realization(parse(json));
+    EXPECT_EQ(out.catchment.format, OutputFormat::netcdf);
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    const auto& nc = *out.catchment_netcdf;
+    EXPECT_TRUE(nc.names_layer());
+    EXPECT_EQ(nc.file_name_for_layer(0), "cats_0.nc");
+    ASSERT_EQ(nc.variables.size(), 3u);
+    EXPECT_EQ(nc.variables[0].name, "Q_OUT");
+    EXPECT_EQ(nc.variables[0].source, "Q_OUT");
+    EXPECT_EQ(nc.variables[0].units, "m3 s-1");
+    EXPECT_FALSE(nc.variables[0].placeholder_if_missing.has_value());
+    EXPECT_EQ(nc.variables[1].source, "SOIL_STORAGE");
+    EXPECT_EQ(nc.variables[1].units, "1");
+    EXPECT_EQ(nc.variables[1].placeholder_if_missing, -9999.0);
+    EXPECT_FALSE(nc.variables[2].placeholder_if_missing.has_value());
+}
+
+TEST(Output_Config_Test, CatchmentNetcdfDefaultsAndAbsence)
+{
+    auto out = Output::from_realization(parse(
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"Q_OUT","units":"m"}]}}})"));
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    EXPECT_EQ(out.catchment_netcdf->file_name, "catchment_output.nc");
+    EXPECT_FALSE(out.catchment_netcdf->names_layer());
+
+    EXPECT_FALSE(Output::from_realization(parse(R"({"output":{"catchment":{"format":"csv"}}})"))
+                     .catchment_netcdf.has_value());
+}
+
+TEST(Output_Config_Test, InvalidCatchmentNetcdfThrows)
+{
+    const std::vector<std::string> invalid = {
+        R"({"output":{"catchment":{"format":"netcdf"}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m"},{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","if_missing":"zero"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"m","if_missing":"1x"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","grouping":"per_feature","variables":[{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","rank_subdir":true,"variables":[{"name":"a","units":"m"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":""}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"none"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"-"}]}}})",
+        R"({"output":{"catchment":{"format":"netcdf","variables":[{"name":"a","units":"dimensionless"}]}}})",
+    };
+    for (const auto& json : invalid) {
+        EXPECT_THROW(Output::from_realization(parse(json)), std::runtime_error) << json;
+    }
+}
+
+// Serializing NetCDF catchment settings yields a tree that parses back to the same settings.
+TEST(Output_Config_Test, CatchmentNetcdfRoundTrips)
+{
+    using realization::config::CatchmentNetcdfOutput;
+    using realization::config::CatchmentOutputVariable;
+    CatchmentNetcdfOutput original("cats_{{layer}}.nc", {
+        CatchmentOutputVariable("Q_OUT", "Q_OUT", "m"),
+        CatchmentOutputVariable("storage", "SOIL_STORAGE", "1", -9999.0),
+        CatchmentOutputVariable("partial", "partial", "m s-1", std::nan("")),
+    });
+    boost::property_tree::ptree output;
+    output.put_child("catchment", original.to_tree());
+    boost::property_tree::ptree realization;
+    realization.put_child("output", output);
+
+    // Through JSON text, as the tree would be shared
+    std::stringstream json;
+    boost::property_tree::json_parser::write_json(json, realization);
+    auto out = Output::from_realization(parse(json.str()));
+
+    ASSERT_TRUE(out.catchment_netcdf.has_value());
+    EXPECT_EQ(out.catchment.format, OutputFormat::netcdf);
+    const auto& parsed = *out.catchment_netcdf;
+    EXPECT_EQ(parsed.file_name, original.file_name);
+    ASSERT_EQ(parsed.variables.size(), 3u);
+    for (size_t i = 0; i < 3; ++i) {
+        EXPECT_EQ(parsed.variables[i].name, original.variables[i].name);
+        EXPECT_EQ(parsed.variables[i].source, original.variables[i].source);
+        EXPECT_EQ(parsed.variables[i].units, original.variables[i].units);
+    }
+    EXPECT_FALSE(parsed.variables[0].placeholder_if_missing.has_value());
+    EXPECT_EQ(parsed.variables[1].placeholder_if_missing, -9999.0);
+    ASSERT_TRUE(parsed.variables[2].placeholder_if_missing.has_value());
+    EXPECT_TRUE(std::isnan(*parsed.variables[2].placeholder_if_missing));
+    // The default source is left out
+    EXPECT_FALSE(original.variables[0].to_tree().get_optional<std::string>("source").has_value());
 }

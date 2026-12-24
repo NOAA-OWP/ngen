@@ -113,25 +113,6 @@ namespace realization {
             return var_value;
         }
 
-        time_t Bmi_Module_Formulation::get_variable_time_begin(const std::string &variable_name) {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Modular_Formulation does not yet implement get_variable_time_begin");
-        }
-
-        long Bmi_Module_Formulation::get_data_start_time() const
-        {
-            return this->get_bmi_model()->GetStartTime();
-        }
-
-        long Bmi_Module_Formulation::get_data_stop_time() const {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Module_Formulation does not yet implement get_data_stop_time");
-        }
-
-        long Bmi_Module_Formulation::record_duration() const {
-            throw std::runtime_error("Bmi_Module_Formulation does not yet implement record_duration");
-        }
-
         const double Bmi_Module_Formulation::get_model_current_time() const {
             return get_bmi_model()->GetCurrentTime();
         }
@@ -150,11 +131,6 @@ namespace realization {
                 return bmi_var_names_map.at(model_var_name);
             else
                 return model_var_name;
-        }
-
-        size_t Bmi_Module_Formulation::get_ts_index_for_time(const time_t &epoch_time) const {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Singular_Formulation does not yet implement get_ts_index_for_time");
         }
 
         std::vector<double> Bmi_Module_Formulation::get_values(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m)
@@ -305,8 +281,7 @@ namespace realization {
 
         void Bmi_Module_Formulation::determine_model_time_offset() {
             set_bmi_model_start_time_forcing_offset_s(
-                    // TODO: Look at making this epoch start configurable instead of from forcing
-                    forcing->get_data_start_time() - convert_model_time(get_bmi_model()->GetStartTime()));
+                    get_simulation_start_time() - convert_model_time(get_bmi_model()->GetStartTime()));
         }
 
         const bool& Bmi_Module_Formulation::get_allow_model_exceed_end_time() const {
@@ -449,7 +424,7 @@ namespace realization {
                 // elapsed in the saving run.
                 if (get_bmi_model()->GetCurrentTime() != get_bmi_model()->GetStartTime()) {
                     set_bmi_model_start_time_forcing_offset_s(
-                        forcing->get_data_start_time() - convert_model_time(get_bmi_model()->GetCurrentTime()));
+                        get_simulation_start_time() - convert_model_time(get_bmi_model()->GetCurrentTime()));
                 }
             }
         }

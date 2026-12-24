@@ -37,10 +37,12 @@ namespace realization {
          * ``create_formulation``.
          *
          * @param id
-         * @param forcing_config
+         * @param forcing_provider
+         * @param simulation_start_time The simulation's start, as a seconds-based epoch time.
          */
-        Bmi_Multi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider)
-                : Bmi_Formulation(std::move(id), forcing_provider) { };
+        Bmi_Multi_Formulation(std::string id, std::shared_ptr<data_access::GenericDataProvider> forcing_provider,
+                              time_t simulation_start_time)
+                : Bmi_Formulation(std::move(id), forcing_provider, simulation_start_time) { };
 
         virtual ~Bmi_Multi_Formulation() {};
 
@@ -225,109 +227,6 @@ namespace realization {
                                                            const std::shared_ptr<Bmi_Formulation>& out_module,
                                                            const std::shared_ptr<Bmi_Formulation>& in_module) const;
 
-        /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-
-
-        long get_data_start_time() const override
-        {
-            return get_variable_time_begin("");
-        }
-
-        /**
-         * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The inclusive beginning of the period of time over which this instance can provide this data.
-         */
-
-        time_t get_variable_time_begin(const std::string &variable_name) const {
-            std::string var_name = variable_name;
-            // when unspecified, assume all data is available for the same range.
-            // If no var_name, use forcing ...
-            if(var_name == "*" || var_name == ""){
-                return forcing->get_data_start_time();
-            }
-            // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output time for unknown \"" + variable_name + "\"");
-            }
-            return availableData.at(var_name)->get_data_start_time();
-        }
-
-        /**
-         * Get the exclusive ending of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The exclusive ending of the period of time over which this instance can provide this data.
-         */
-
-        long get_data_stop_time() const override
-        {
-            return get_variable_time_end("");
-        }
-
-        /**
-         * Get the exclusive ending of the period of time over which this instance can provide data for this forcing.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * @return The exclusive ending of the period of time over which this instance can provide this data.
-         */
-        //time_t get_forcing_output_time_end(const std::string &forcing_name) {
-        time_t get_variable_time_end(const std::string &variable_name) const {
-            // when unspecified, assume all data is available for the same range.
-            // If no var_name, use forcing ...
-            std::string var_name = variable_name;
-            if(var_name == "*" || var_name == ""){
-                return forcing->get_data_stop_time();
-            }
-            // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output time for unknown \"" + variable_name + "\"");
-            }
-            return availableData.at(var_name)->get_data_stop_time();
-        }
-
-        long record_duration() const override
-        {
-            std::string var_name;
-            for(auto iter = availableData.begin(); iter != availableData.end(); ++iter)
-            {
-                var_name = iter->first;
-                //TODO: Find a probably more performant way than trial and exception here.
-                try {
-                    time_t rv = availableData.at(var_name)->record_duration();
-                    return rv;
-                }
-                catch (...){
-                    continue;
-                }
-                break;
-            }
-
-            // If not found ...
-            if (availableData.empty() || availableData.find(var_name) == availableData.end()) {
-                throw std::runtime_error(get_formulation_type() + " cannot get output record duration for unknown \"" + var_name + "\"");
-            }
-            return availableData.at(var_name)->record_duration();
-        }
-
         std::string get_formulation_type() const override {
             return "bmi_multi";
         }
@@ -350,15 +249,6 @@ namespace realization {
             return modules[get_index_for_primary_module()]->get_model_end_time();
         }
 
-        /**
-         * Get the end time for the primary nested BMI model in its native format and units.
-         *
-         * @return The end time for the primary nested BMI model in its native format and units.
-         */
-        const double get_model_start_time() {
-            return modules[get_index_for_primary_module()]->get_data_start_time();
-        }
-
         std::vector<double> get_output_values_for_timestep(int timestep) override;
 
         /**
@@ -368,25 +258,20 @@ namespace realization {
          */
         std::vector<utils::OutputField> get_output_fields() const override;
 
-        double get_response(time_step_t t_index, time_step_t t_delta) override;
-
         /**
-         * Get the index of the forcing time step that contains the given point in time.
-         *
-         * This is part of the @ref ForcingProvider interface.  This interface must be implemented for items of this
-         * type to be usable as "forcing" providers for situations when some other object needs to receive as an input
-         * (i.e., one of its forcings) a data property output from this object.
-         *
-         * An @ref std::out_of_range exception should be thrown if the time is not in any time step.
-         *
-         * @param epoch_time The point in time, as a seconds-based epoch time.
-         * @return The index of the forcing time step that contains the given point in time.
-         * @throws std::out_of_range If the given point is not in any time step.
+         * The available output fields of every nested module, in module order. This formulation provides each
+         * under the name its module maps it to.
          */
-        size_t get_ts_index_for_time(const time_t &epoch_time) const override {
-            // TODO: come back and implement if actually necessary for this type; for now don't use
-            throw std::runtime_error("Bmi_Multi_Formulation does not yet implement get_ts_index_for_time");
+        std::vector<utils::OutputField> get_available_output_fields() const override {
+            std::vector<utils::OutputField> fields;
+            for (const auto& module : modules) {
+                auto module_fields = module->get_available_output_fields();
+                fields.insert(fields.end(), module_fields.begin(), module_fields.end());
+            }
+            return fields;
         }
+
+        double get_response(time_step_t t_index, time_step_t t_delta) override;
 
         /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.
@@ -607,7 +492,7 @@ namespace realization {
         template<class T>
         std::shared_ptr<T> init_nested_module(int mod_index, std::string identifier, geojson::PropertyMap properties) {
             std::shared_ptr<data_access::GenericDataProvider> wfp = std::make_shared<data_access::WrappedDataProvider>(this);
-            std::shared_ptr<T> mod = std::make_shared<T>(identifier, wfp);
+            std::shared_ptr<T> mod = std::make_shared<T>(identifier, wfp, get_simulation_start_time());
 
             // A module's locator names where it sits, not what it models, so give it the
             // subject this formulation models. Set before create_formulation, like the compound

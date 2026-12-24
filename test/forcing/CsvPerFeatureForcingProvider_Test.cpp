@@ -29,6 +29,10 @@ class CsvPerFeatureForcingProviderTest : public ::testing::Test {
     std::shared_ptr<CsvPerFeatureForcingProvider> Forcing_Object_2;
     std::shared_ptr<CsvPerFeatureForcingProvider> Forcing_Object_3; // explicit units
 
+    time_t start_time;
+    time_t start_time_2;
+    time_t start_time_3;
+
     typedef struct tm time_type;
 
     std::shared_ptr<time_type> start_date_time;
@@ -64,6 +68,7 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
     forcing_params forcing_p(forcing_file_name, "CsvPerFeature", period.get_start_epoch_time(), period.get_end_epoch_time());
 
     Forcing_Object = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p);
+    start_time = forcing_p.simulation_start_t;
 
     forcing_file_names = { 
         "test/data/forcing/cat-27115-nwm-aorc-variant-derived-format.csv",
@@ -76,6 +81,7 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
     forcing_params forcing_p_2(forcing_file_name, "CsvPerFeature", variant_period.get_start_epoch_time(), variant_period.get_end_epoch_time());
 
     Forcing_Object_2 = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p_2);
+    start_time_2 = forcing_p_2.simulation_start_t;
 
     forcing_file_names = { 
         "test/data/forcing/cat-27115-nwm-aorc-variant-derived-format-units.csv",
@@ -87,6 +93,7 @@ void CsvPerFeatureForcingProviderTest::setupForcing()
     forcing_params forcing_p_3(forcing_file_name, "CsvPerFeature", variant_period.get_start_epoch_time(), variant_period.get_end_epoch_time());
 
     Forcing_Object_3 = std::make_shared<CsvPerFeatureForcingProvider>(forcing_p_3);
+    start_time_3 = forcing_p_3.simulation_start_t;
 }
 
 ///Test AORC Forcing Object
@@ -94,7 +101,7 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingDataRead)
 {
     double current_precipitation;
 
-    time_t begin = Forcing_Object->get_data_start_time();
+    time_t begin = start_time;
 
     int current_day_of_year;
     int i = 65;
@@ -127,7 +134,7 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingDataReadAltFormat)
 {
     double current_precipitation;
 
-    time_t begin = Forcing_Object_2->get_data_start_time();
+    time_t begin = start_time_2;
 
     int current_day_of_year;
     int i = 8;
@@ -156,7 +163,7 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingDataUnitConversion)
 {
     double current_precipitation;
 
-    time_t begin = Forcing_Object->get_data_start_time();
+    time_t begin = start_time;
 
     int current_day_of_year;
     int i = 65;
@@ -186,7 +193,7 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestGetAvailableForcingOutputs)
 ///Test CSV Units Parsing
 TEST_F(CsvPerFeatureForcingProviderTest, TestForcingUnitHeaderParsing)
 {
-    const time_t t = Forcing_Object_3->get_data_start_time() + (8 * 3600);
+    const time_t t = start_time_3 + (8 * 3600);
     const auto& varnames = this->Forcing_Object_3->get_available_variable_names();
     const std::vector<std::tuple<std::string, std::string, std::string>>& expected = {
         {"RAINRATE", "mm s^-1", "cm min^-1"},
@@ -222,7 +229,7 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingUnitHeaderParsing)
 
 TEST_F(CsvPerFeatureForcingProviderTest, TestForcingUnitHeaderNonParsing)
 {
-    const time_t t = Forcing_Object_3->get_data_start_time() + (8 * 3600);
+    const time_t t = start_time_3 + (8 * 3600);
     const auto& varnames = this->Forcing_Object_3->get_available_variable_names();
     const std::vector<std::tuple<std::string, std::string, std::string>>& expected = {
         {"PSFC[Pa)", "Pa", "bar"},

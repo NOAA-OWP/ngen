@@ -71,7 +71,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadUsingIds)
         nc_provider.hint_shared_provider_id(id);
     }
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
 
     double tol = 0.00002;
@@ -98,7 +98,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadUsingIdsIsNotReverse
         nc_provider.hint_shared_provider_id(id);
     }
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
 
     double tol = 0.00002;
@@ -121,7 +121,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadUsingIdsSingle)
     NetCDFPerFeatureDataProvider nc_provider(forcing_file_name, forcing_p->simulation_start_t, forcing_p->simulation_end_t);
     nc_provider.hint_shared_provider_id(ids[0]);
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
 
     double tol = 0.00002;
@@ -138,7 +138,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadSpan)
         nc_provider.hint_shared_provider_id(id);
     }
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
 
     double tol = 0.00002;
@@ -161,7 +161,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadMultiSpan)
         nc_provider.hint_shared_provider_id(id);
     }
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
 
     double tol = 0.00002;
@@ -183,7 +183,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataReadUnmatchedHints)
     NetCDFPerFeatureDataProvider nc_provider(forcing_file_name, forcing_p->simulation_start_t, forcing_p->simulation_end_t);
     nc_provider.hint_shared_provider_id("cat-999");
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto duration = nc_provider.record_duration();
     CatchmentAggrDataSelector selector("cat-52", CSDMS_STD_NAME_SURFACE_TEMP, start_time, duration, "K");
 
@@ -215,7 +215,7 @@ TEST_F(NetCDFPerFeatureDataProviderTest, TestForcingDataRead)
         FAIL();
     }
 
-    auto start_time = nc_provider.get_data_start_time();
+    auto start_time = forcing_p->simulation_start_t;
     auto ids = nc_provider.get_ids();
     auto duration = nc_provider.record_duration();
 

@@ -98,3 +98,17 @@ TEST_F(UnitsHelper_Test, IdentityAgreesWithWhatConversionActuallyDoes){
     UnitsHelper::convert_values("m", value.data(), "mm", value.data(), value.size());
     ASSERT_DOUBLE_EQ(value[0], 2500.0);
 }
+
+TEST_F(UnitsHelper_Test, AreConvertible){
+    ASSERT_TRUE(UnitsHelper::are_convertible("m", "m"));
+    ASSERT_TRUE(UnitsHelper::are_convertible("m", "mm"));
+    ASSERT_TRUE(UnitsHelper::are_convertible("m s-1", "mm h-1"));
+    ASSERT_FALSE(UnitsHelper::are_convertible("m", "m s-1"));
+    ASSERT_FALSE(UnitsHelper::are_convertible("m", "not a unit"));
+    // Every spelling of no units is dimensionless, convertible only to dimensionless units
+    for (const std::string none : {"", "none", "unitless", "dimensionless", "-"}) {
+        ASSERT_TRUE(UnitsHelper::are_convertible(none, "1")) << none;
+        ASSERT_FALSE(UnitsHelper::are_convertible("m", none)) << none;
+        ASSERT_FALSE(UnitsHelper::are_convertible(none, "m")) << none;
+    }
+}

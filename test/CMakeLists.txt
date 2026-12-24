@@ -222,6 +222,7 @@ ngen_add_test(
     OBJECTS
         realizations/Formulation_Manager_Test.cpp
         realizations/config/Output_Test.cpp
+        realizations/config/CatchmentOutputDiscovery_Test.cpp
         realizations/config/CatchmentOutput_Test.cpp
         realizations/config/Serialization_Helper_Test.cpp
         realizations/config/Properties_Test.cpp
@@ -425,6 +426,7 @@ ngen_add_test(
     test_catchment_output_mgr
     OBJECTS
         utilities/output/CatchmentCsvOutputMgr_Test.cpp
+        utilities/output/CatchmentNetcdfOutputWriter_Test.cpp
     LIBRARIES
         NGen::output
 )
@@ -770,6 +772,7 @@ ngen_add_test(
         simulation_time/Simulation_Time_Test.cpp
         core/NetworkTests.cpp
         core/catchment/HY_CatchmentRealization_Test.cpp
+        core/HYFeaturesDataProvider_Test.cpp
         core/HY_Features_Attributes_Test.cpp
         tasks/SimulationTasks_Test.cpp
         realizations/Formulation_Manager_Test.cpp

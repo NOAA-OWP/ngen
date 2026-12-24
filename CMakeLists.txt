@@ -405,6 +405,22 @@ endif()
 add_subdirectory("src/hydrofabric")
 target_link_libraries(ngen PUBLIC NGen::hydrofabric)
 
+# Constructing a run's formulations, shared by ngen and outputConfigGenerator
+add_library(formulation_setup STATIC src/realizations/Formulation_Setup.cpp)
+add_library(NGen::formulation_setup ALIAS formulation_setup)
+target_include_directories(formulation_setup PUBLIC "${NGEN_INC_DIR}" "${PROJECT_BINARY_DIR}/include")
+target_link_libraries(formulation_setup PUBLIC
+        NGen::config_header
+        NGen::realizations_catchment
+        NGen::core_mediator
+        NGen::geojson
+)
+if(NGEN_WITH_SQLITE)
+    target_include_directories(formulation_setup PRIVATE "${NGEN_INC_DIR}/geopackage")
+    target_link_libraries(formulation_setup PUBLIC NGen::geopackage)
+endif()
+target_link_libraries(ngen PUBLIC NGen::formulation_setup)
+
 if(NGEN_WITH_ROUTING)
     add_subdirectory("src/routing")
     target_link_libraries(ngen PUBLIC NGen::routing)
@@ -412,6 +428,20 @@ endif()
 
 if(NGEN_WITH_OPENMP)
     target_link_libraries(ngen PUBLIC OpenMP::OpenMP_CXX)
+endif()
+
+add_executable(outputConfigGenerator src/outputConfigGenerator.cpp)
+target_link_libraries(outputConfigGenerator PUBLIC
+        NGen::formulation_setup
+        NGen::realizations_catchment
+        NGen::core
+        NGen::core_mediator
+        NGen::hydrofabric
+        NGen::logging
+        NGen::bmi_protocols
+)
+if(NGEN_WITH_PYTHON)
+    target_link_libraries(outputConfigGenerator PUBLIC NGen::python)
 endif()
 
 add_executable(partitionGenerator src/partitionGenerator.cpp)

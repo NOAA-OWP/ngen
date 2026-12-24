@@ -49,6 +49,17 @@ class UnitsHelper {
         return convert_values(normalized_units(in_units, out_units), values, out_values, count);
     }
 
+    /** Whether @p units is one of the spellings of no units: empty, "none", "unitless", "dimensionless" or "-". */
+    static bool states_no_units(const std::string& units);
+
+    /**
+     * Whether values in units @p a can be converted to units @p b.
+     *
+     * Unlike a conversion, where output units stating none mean "leave the values as they are", every spelling
+     * of no units here means dimensionless: dimensionless units convert only to each other.
+     */
+    static bool are_convertible(const std::string& a, const std::string& b);
+
     struct unit_conversion_exception : public std::runtime_error {
         unit_conversion_exception(std::string message) : std::runtime_error(message) {}
         unit_conversion_exception(std::string const& message, std::string const& in_units, std::string const& out_units)

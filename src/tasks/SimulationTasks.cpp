@@ -6,6 +6,7 @@
 #include <SurfaceLayer.hpp>
 #include "routing/NexusFlows.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"
+#include "utilities/output/CatchmentStepWriter.hpp"
 #include "utilities/output/NexusOutputsMgr.hpp"
 
 #include <iostream>
@@ -71,6 +72,12 @@ void ngen::schedule_catchment_output(Layer& layer, std::shared_ptr<utils::Catchm
                                         formulation->get_output_values_for_timestep(step.index));
         }
     });
+}
+
+void ngen::schedule_catchment_output(Layer& layer, std::shared_ptr<utils::CatchmentStepWriter> writer)
+{
+    layer.tasks().at_step_end(every(1), [writer](Step const& step) { writer->update(step.index, step.epoch_time); });
+    layer.tasks().at_step_end(execution_end, [writer](Step const&) { writer->close(); });
 }
 
 void ngen::schedule_domain_output(DomainLayer& layer, std::shared_ptr<utils::CatchmentOutputsMgr> outputs)

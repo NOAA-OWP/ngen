@@ -1,10 +1,16 @@
 #ifndef NGEN_REALIZATION_CONFIG_OUTPUT_H
 #define NGEN_REALIZATION_CONFIG_OUTPUT_H
 
+#include <cmath>
+#include <optional>
+#include <set>
 #include <string>
 #include <stdexcept>
+#include <vector>
 
 #include <boost/property_tree/ptree.hpp>
+
+#include "mediator/UnitsHelper.hpp"
 
 namespace realization {
   namespace config {
@@ -64,6 +70,149 @@ namespace realization {
         }
     };
 
+    //! A variable written by NetCDF catchment output.
+    struct CatchmentOutputVariable {
+        //! The name written to the file.
+        std::string name;
+        //! The name requested from each catchment's formulation. Defaults to @ref name.
+        std::string source;
+        //! The units to write the variable in, converted from those each formulation provides. Dimensionless
+        //! variables use @ref DIMENSIONLESS_UNITS.
+        std::string units;
+
+        //! The one spelling of dimensionless units the configuration accepts.
+        static constexpr const char* DIMENSIONLESS_UNITS = "1";
+        //! The value written for a catchment whose formulation lacks @ref source. Empty means that is an error.
+        std::optional<double> placeholder_if_missing;
+
+        CatchmentOutputVariable(std::string name, std::string source, std::string units,
+                                std::optional<double> placeholder_if_missing = std::nullopt)
+            : name(std::move(name)), source(std::move(source)), units(std::move(units)),
+              placeholder_if_missing(placeholder_if_missing) {}
+
+        //! The configuration tree this variable is parsed from, omitting what defaults would supply.
+        boost::property_tree::ptree to_tree() const {
+            boost::property_tree::ptree tree;
+            tree.put("name", name);
+            if (source != name) {
+                tree.put("source", source);
+            }
+            tree.put("units", units);
+            if (placeholder_if_missing) {
+                if (std::isnan(*placeholder_if_missing)) {
+                    tree.put("if_missing", "nan");
+                } else {
+                    tree.put("if_missing", *placeholder_if_missing);
+                }
+            }
+            return tree;
+        }
+
+        explicit CatchmentOutputVariable(const boost::property_tree::ptree& tree) {
+            auto n = tree.get_optional<std::string>("name");
+            if (!n || n->empty()) {
+                throw std::runtime_error("Each output.catchment.variables entry needs a 'name'.");
+            }
+            name = *n;
+            source = tree.get<std::string>("source", name);
+            auto u = tree.get_optional<std::string>("units");
+            if (!u) {
+                throw std::runtime_error("Output variable '" + name + "' needs 'units'; use \""
+                                         + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
+            }
+            units = *u;
+            if (UnitsHelper::states_no_units(units)) {
+                throw std::runtime_error("Output variable '" + name + "' has units '" + units + "'; write \""
+                                         + DIMENSIONLESS_UNITS + "\" for a dimensionless variable.");
+            }
+            const std::string if_missing = tree.get<std::string>("if_missing", "error");
+            if (if_missing != "error") {
+                try {
+                    size_t used = 0;
+                    placeholder_if_missing = std::stod(if_missing, &used);
+                    if (used != if_missing.size()) {
+                        throw std::invalid_argument(if_missing);
+                    }
+                }
+                catch (const std::logic_error&) {
+                    throw std::runtime_error("Invalid if_missing '" + if_missing + "' for output variable '" + name
+                                             + "'; expected \"error\" or a number to write in place of the value.");
+                }
+            }
+        }
+    };
+
+    /**
+     * Settings for catchment output when output.catchment.format is "netcdf".
+     *
+     * Each layer of catchments is written to one file, shared by every MPI rank, holding @ref variables for each
+     * catchment at each of the layer's time steps.
+     */
+    struct CatchmentNetcdfOutput {
+        static constexpr const char* DEFAULT_FILE_NAME = "catchment_output.nc";
+        //! Replaced by the layer id in @ref file_name.
+        static constexpr const char* LAYER_TOKEN = "{{layer}}";
+
+        std::string file_name = DEFAULT_FILE_NAME;
+        std::vector<CatchmentOutputVariable> variables;
+
+        CatchmentNetcdfOutput() = default;
+
+        CatchmentNetcdfOutput(std::string file_name, std::vector<CatchmentOutputVariable> variables)
+            : file_name(std::move(file_name)), variables(std::move(variables)) {}
+
+        //! The output.catchment configuration tree these settings are parsed from.
+        boost::property_tree::ptree to_tree() const {
+            boost::property_tree::ptree tree;
+            tree.put("format", "netcdf");
+            tree.put("file_name", file_name);
+            boost::property_tree::ptree list;
+            for (const auto& variable : variables) {
+                list.push_back(std::make_pair("", variable.to_tree()));
+            }
+            tree.put_child("variables", list);
+            return tree;
+        }
+
+        explicit CatchmentNetcdfOutput(const boost::property_tree::ptree& tree) {
+            file_name = tree.get<std::string>("file_name", DEFAULT_FILE_NAME);
+            if (tree.get_optional<std::string>("grouping")) {
+                throw std::runtime_error("output.catchment.grouping does not apply to the netcdf format, which "
+                                         "writes all of a layer's catchments to one file.");
+            }
+            if (tree.get<bool>("rank_subdir", false)) {
+                throw std::runtime_error("output.catchment.rank_subdir does not apply to the netcdf format, whose "
+                                         "files are shared by all ranks.");
+            }
+            std::set<std::string> names;
+            if (auto vars = tree.get_child_optional("variables")) {
+                for (const auto& entry : *vars) {
+                    variables.emplace_back(entry.second);
+                    if (!names.insert(variables.back().name).second) {
+                        throw std::runtime_error("output.catchment.variables names '" + variables.back().name
+                                                 + "' more than once.");
+                    }
+                }
+            }
+            if (variables.empty()) {
+                throw std::runtime_error("The netcdf format for output.catchment requires a list of 'variables'.");
+            }
+        }
+
+        //! Whether @ref file_name has a place for the layer id.
+        bool names_layer() const { return file_name.find(LAYER_TOKEN) != std::string::npos; }
+
+        //! @ref file_name with every @ref LAYER_TOKEN replaced by @p layer_id.
+        std::string file_name_for_layer(int layer_id) const {
+            std::string result = file_name;
+            const std::string token = LAYER_TOKEN;
+            for (size_t pos = result.find(token); pos != std::string::npos; pos = result.find(token, pos)) {
+                result.replace(pos, token.size(), std::to_string(layer_id));
+            }
+            return result;
+        }
+    };
+
     /**
      * The output root for a rank's files in this domain: appends "rank_<N>/" to @p base_root when the
      * domain requests per-rank subdirectories, or when it aggregates per formulation (which requires
@@ -110,6 +259,8 @@ namespace realization {
         std::string root;
         OutputDomain catchment;
         OutputDomain nexus;
+        //! Present when @ref catchment is in the netcdf format.
+        std::optional<CatchmentNetcdfOutput> catchment_netcdf;
         //! Global value precision for text output backends.
         int precision = DEFAULT_PRECISION;
         //! True when built from the deprecated top-level keys (used to warn).
@@ -123,7 +274,12 @@ namespace realization {
             Output out;
             out.root = output_tree.get<std::string>("root", "");
             out.precision = output_tree.get<int>("precision", DEFAULT_PRECISION);
-            if (auto c = output_tree.get_child_optional("catchment")) out.catchment = OutputDomain(*c);
+            if (auto c = output_tree.get_child_optional("catchment")) {
+                out.catchment = OutputDomain(*c);
+                if (out.catchment.format == OutputFormat::netcdf) {
+                    out.catchment_netcdf = CatchmentNetcdfOutput(*c);
+                }
+            }
             if (auto n = output_tree.get_child_optional("nexus"))     out.nexus     = OutputDomain(*n);
             return out;
         }

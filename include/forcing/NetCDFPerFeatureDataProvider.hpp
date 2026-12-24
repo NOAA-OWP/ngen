@@ -119,13 +119,7 @@ namespace data_access
         /** return a list of ids in the current file */
         const std::vector<std::string>& get_ids() const;
 
-        /** Return the first valid time for which data from the request variable  can be requested */
-        long get_data_start_time() const override;
-
-        /** Return the last valid time for which data from the requested variable can be requested */
-        long get_data_stop_time() const override;
-
-        long record_duration() const override;
+        long record_duration() const { return time_stride; }
 
         /**
          * Get the index of the data time step that contains the given point in time.
@@ -136,7 +130,7 @@ namespace data_access
          * @return The index of the forcing time step that contains the given point in time.
          * @throws std::out_of_range If the given point is not in any time step.
          */
-        size_t get_ts_index_for_time(const time_t &epoch_time) const override;
+        size_t get_ts_index_for_time(const time_t &epoch_time) const;
 
         /**
          * Get the value of a forcing property for an arbitrary time period, converting units if needed.
@@ -166,7 +160,6 @@ namespace data_access
         page_buffer_type load_page(VariableInfo const& var, std::size_t page_c_idx);
 
         time_t sim_start_date_time_epoch;
-        time_t sim_end_date_time_epoch;
         time_t sim_to_data_time_offset; // Deliberately signed--sim should never start before data, yes?
 
         static std::mutex shared_providers_mutex;

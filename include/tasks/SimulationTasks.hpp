@@ -6,6 +6,7 @@
 namespace utils
 {
     class CatchmentOutputsMgr;
+    class CatchmentStepWriter;
     class NexusOutputsMgr;
 }
 
@@ -38,6 +39,13 @@ namespace ngen
 
     /// Write the outputs of each of a layer's catchments, at every timestep
     void schedule_catchment_output(Layer& layer, std::shared_ptr<utils::CatchmentOutputsMgr> outputs);
+
+    /**
+     * Have a writer of its own get and write the outputs of a layer's catchments, at every timestep
+     *
+     * The writer is closed after the last timestep of the execution.
+     */
+    void schedule_catchment_output(Layer& layer, std::shared_ptr<utils::CatchmentStepWriter> writer);
 
     /**
      * Write the outputs of a domain layer, at every timestep
