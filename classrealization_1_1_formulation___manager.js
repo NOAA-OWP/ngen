@@ -13,12 +13,8 @@ var classrealization_1_1_formulation___manager =
     [ "get_forcing_params", "classrealization_1_1_formulation___manager.html#a3a6a38d23426c278aa93879f508113af", null ],
     [ "get_formulation", "classrealization_1_1_formulation___manager.html#ac1227ea11eda1836e755b67d90a8840c", null ],
     [ "get_layer_metadata", "classrealization_1_1_formulation___manager.html#a6678c68c2fdca087cd1efb7532bd80d2", null ],
-    [ "get_output_config", "classrealization_1_1_formulation___manager.html#aae56fce7a0eefcb65cebc966db40b1b8", null ],
     [ "get_size", "classrealization_1_1_formulation___manager.html#a7201d56c62e0ec097a62df11200773d5", null ],
-    [ "get_t_route_config_file_with_path", "classrealization_1_1_formulation___manager.html#a59a8f56c2e3c61b6144394d58bf85d2d", null ],
-    [ "get_using_routing", "classrealization_1_1_formulation___manager.html#ac3c958f146b81bf02219eb19e25d937a", null ],
     [ "has_domain_formulation", "classrealization_1_1_formulation___manager.html#a80cd071b92ac039c3a23e54a4838c6f5", null ],
-    [ "initialize_output_config", "classrealization_1_1_formulation___manager.html#a9f0ee4006b9983f4e45e0d7dbadd8081", null ],
     [ "is_empty", "classrealization_1_1_formulation___manager.html#a5b45c291ff89d3b273e238178edcacda", null ],
     [ "parse_external_model_params", "classrealization_1_1_formulation___manager.html#a46a1be79981cc39435f7e09bac991a7e", null ],
     [ "parse_external_model_params", "classrealization_1_1_formulation___manager.html#a968c267b9dcd090f85fe8d5ddb0abeb5", null ],
@@ -28,8 +24,5 @@ var classrealization_1_1_formulation___manager =
     [ "global_config", "classrealization_1_1_formulation___manager.html#a158bc03a7f3200c6246f067b45af5546", null ],
     [ "global_configs", "classrealization_1_1_formulation___manager.html#ac3220e43a0756785d3200bb4d1236e40", null ],
     [ "layer_storage", "classrealization_1_1_formulation___manager.html#a0b50baa59826712652d559531463eefe", null ],
-    [ "output_config", "classrealization_1_1_formulation___manager.html#aa30fd8606796914e46da3ae33e6ee701", null ],
-    [ "routing_config", "classrealization_1_1_formulation___manager.html#afdd18d85d9a4231e62621be37074320a", null ],
-    [ "tree", "classrealization_1_1_formulation___manager.html#ae34d4f2d7d9bf211e5139eb2b8b09e39", null ],
-    [ "using_routing", "classrealization_1_1_formulation___manager.html#a0b8bde7896ea9bba31e130cd14ecbf7b", null ]
+    [ "tree", "classrealization_1_1_formulation___manager.html#ae34d4f2d7d9bf211e5139eb2b8b09e39", null ]
 ];

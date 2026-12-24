@@ -55,8 +55,7 @@ var searchData=
   ['using_20t_20route_20with_20ngen_52',['Using t-route with ngen',['../md_doc_2_p_y_t_h_o_n___r_o_u_t_i_n_g.html#autotoc_md308',1,'']]],
   ['using_20the_20issue_20tracker_53',['Using the Issue Tracker',['../md__c_o_n_t_r_i_b_u_t_i_n_g.html#autotoc_md357',1,'']]],
   ['using_20z_20y_20x_20index_20ordering_54',['Fortran models using z,y,x index ordering',['../md_doc_2_b_m_iconventions.html#autotoc_md139',1,'']]],
-  ['using_5frouting_55',['using_routing',['../classrealization_1_1_formulation___manager.html#a0b8bde7896ea9bba31e130cd14ecbf7b',1,'realization::Formulation_Manager']]],
-  ['utilities_56',['utilities',['../namespaceutilities.html',1,'']]],
-  ['utilities_3a_3aanonymous_5fnamespace_7bpath_5ftokens_2ecpp_7d_57',['anonymous_namespace{path_tokens.cpp}',['../namespaceutilities_1_1anonymous__namespace_02path__tokens_8cpp_03.html',1,'utilities']]],
-  ['utils_58',['utils',['../namespaceutils.html',1,'']]]
+  ['utilities_55',['utilities',['../namespaceutilities.html',1,'']]],
+  ['utilities_3a_3aanonymous_5fnamespace_7bpath_5ftokens_2ecpp_7d_56',['anonymous_namespace{path_tokens.cpp}',['../namespaceutilities_1_1anonymous__namespace_02path__tokens_8cpp_03.html',1,'utilities']]],
+  ['utils_57',['utils',['../namespaceutils.html',1,'']]]
 ];

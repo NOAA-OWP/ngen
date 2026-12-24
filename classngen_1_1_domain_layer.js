@@ -16,6 +16,6 @@ var classngen_1_1_domain_layer =
     [ "output_catchment_id", "classngen_1_1_domain_layer.html#a71cd9b868001a11d8c84abad84ede380", null ],
     [ "output_formulation_id", "classngen_1_1_domain_layer.html#a9bd90671c97dd96b63f1af0a49444e32", null ],
     [ "output_time_index", "classngen_1_1_domain_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176", null ],
-    [ "processing_units", "classngen_1_1_domain_layer.html#a5cb15eea3711606ced64504aa3ea1749", null ],
+    [ "processing_units", "classngen_1_1_domain_layer.html#ae5fe05aebf561100401512a1afce3c1d", null ],
     [ "simulation_time", "classngen_1_1_domain_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91", null ]
 ];

@@ -9,6 +9,5 @@ var searchData=
   ['update_6',['update',['../struct_bmi.html#aa40ea98c2c8769c801a8b225d687f907',1,'Bmi']]],
   ['update_5funtil_7',['update_until',['../struct_bmi.html#a192e680b533ced45941b163932514014',1,'Bmi']]],
   ['upper_5fcatchment_8',['upper_catchment',['../class_h_y___catchment.html#a8420468ac27e8ac940b80ff330683df3',1,'HY_Catchment']]],
-  ['upstream_5fflows_9',['upstream_flows',['../class_h_y___point_hydro_nexus.html#a3540aaa4a8d10ce03e5f8a6a7cdd8a2d',1,'HY_PointHydroNexus']]],
-  ['using_5frouting_10',['using_routing',['../classrealization_1_1_formulation___manager.html#a0b8bde7896ea9bba31e130cd14ecbf7b',1,'realization::Formulation_Manager']]]
+  ['upstream_5fflows_9',['upstream_flows',['../class_h_y___point_hydro_nexus.html#a3540aaa4a8d10ce03e5f8a6a7cdd8a2d',1,'HY_PointHydroNexus']]]
 ];

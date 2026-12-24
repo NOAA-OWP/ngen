@@ -506,6 +506,9 @@
       <topic label="anonymous_namespace{GeoPackageReader.cpp}" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html">
         <topic label="quote_identifier" href="namespaceanonymous__namespace_02_geo_package_reader_8cpp_03.html#a1919d768129bf8da4670aa5c81e7a94b"/>
       </topic>
+      <topic label="anonymous_namespace{Layer.cpp}" href="namespaceanonymous__namespace_02_layer_8cpp_03.html">
+        <topic label="layer_catchments" href="namespaceanonymous__namespace_02_layer_8cpp_03.html#af2c464d0736c5d8f6a9ac14c627f6923"/>
+      </topic>
       <topic label="anonymous_namespace{NGen.cpp}" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html">
         <topic label="log_fatal_exception" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html#aa5d90802e1fef8479f55c6d61945e7f7"/>
         <topic label="terminate_run" href="namespaceanonymous__namespace_02_n_gen_8cpp_03.html#ab155d40a82f40542d875186382f5a0e3"/>
@@ -2642,11 +2645,10 @@
           <topic label="output_catchment_id" href="classngen_1_1_domain_layer.html#a71cd9b868001a11d8c84abad84ede380"/>
           <topic label="output_formulation_id" href="classngen_1_1_domain_layer.html#a9bd90671c97dd96b63f1af0a49444e32"/>
           <topic label="output_time_index" href="classngen_1_1_domain_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_domain_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_domain_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_domain_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
         <topic label="Layer" href="classngen_1_1_layer.html">
-          <topic label="Layer" href="classngen_1_1_layer.html#a03a0e5b62462975d682a06542cb57f9d"/>
           <topic label="Layer" href="classngen_1_1_layer.html#a00da894d24acbef31a3eaec051e74065"/>
           <topic label="~Layer" href="classngen_1_1_layer.html#aeab11ed5cc53329b01ead20aec20a604"/>
           <topic label="current_timestep_epoch_time" href="classngen_1_1_layer.html#a178444ad250c0c8faaefa6c5263c618c"/>
@@ -2660,7 +2662,7 @@
           <topic label="description" href="classngen_1_1_layer.html#a681d5a55c86a8d1f6d6f9f5fc57b6c63"/>
           <topic label="features" href="classngen_1_1_layer.html#ae507d0815189d7f56254857fcb30fcde"/>
           <topic label="output_time_index" href="classngen_1_1_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
         <topic label="LayerDataStorage" href="classngen_1_1_layer_data_storage.html">
@@ -2680,7 +2682,7 @@
           <topic label="time_step_units" href="structngen_1_1_layer_description.html#a4ce3bc73676b15cc43b07c81277b48d6"/>
         </topic>
         <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html">
-          <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html#ac0aaef0be1330b71600f34b23ab87797"/>
+          <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html#a7f6251134433012dca1eebbefd8455bb"/>
           <topic label="current_timestep_epoch_time" href="classngen_1_1_surface_layer.html#a178444ad250c0c8faaefa6c5263c618c"/>
           <topic label="get_id" href="classngen_1_1_surface_layer.html#acd4f99d80cbcac7f64c4b5211ba58f8c"/>
           <topic label="get_name" href="classngen_1_1_surface_layer.html#acda7ee56e91a6c395b9c25c74bf0494b"/>
@@ -2694,7 +2696,7 @@
           <topic label="nexus_outputs_mgr" href="classngen_1_1_surface_layer.html#a2a9db2399700b8dcb7c3f22ccffcca13"/>
           <topic label="nexuses" href="classngen_1_1_surface_layer.html#abc560367ec28489a1fc886905242fa09"/>
           <topic label="output_time_index" href="classngen_1_1_surface_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_surface_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_surface_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_surface_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
       </topic>
@@ -3354,12 +3356,8 @@
           <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#a3a6a38d23426c278aa93879f508113af"/>
           <topic label="get_formulation" href="classrealization_1_1_formulation___manager.html#ac1227ea11eda1836e755b67d90a8840c"/>
           <topic label="get_layer_metadata" href="classrealization_1_1_formulation___manager.html#a6678c68c2fdca087cd1efb7532bd80d2"/>
-          <topic label="get_output_config" href="classrealization_1_1_formulation___manager.html#aae56fce7a0eefcb65cebc966db40b1b8"/>
           <topic label="get_size" href="classrealization_1_1_formulation___manager.html#a7201d56c62e0ec097a62df11200773d5"/>
-          <topic label="get_t_route_config_file_with_path" href="classrealization_1_1_formulation___manager.html#a59a8f56c2e3c61b6144394d58bf85d2d"/>
-          <topic label="get_using_routing" href="classrealization_1_1_formulation___manager.html#ac3c958f146b81bf02219eb19e25d937a"/>
           <topic label="has_domain_formulation" href="classrealization_1_1_formulation___manager.html#a80cd071b92ac039c3a23e54a4838c6f5"/>
-          <topic label="initialize_output_config" href="classrealization_1_1_formulation___manager.html#a9f0ee4006b9983f4e45e0d7dbadd8081"/>
           <topic label="is_empty" href="classrealization_1_1_formulation___manager.html#a5b45c291ff89d3b273e238178edcacda"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a46a1be79981cc39435f7e09bac991a7e"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a968c267b9dcd090f85fe8d5ddb0abeb5"/>
@@ -3369,10 +3367,7 @@
           <topic label="global_config" href="classrealization_1_1_formulation___manager.html#a158bc03a7f3200c6246f067b45af5546"/>
           <topic label="global_configs" href="classrealization_1_1_formulation___manager.html#ac3220e43a0756785d3200bb4d1236e40"/>
           <topic label="layer_storage" href="classrealization_1_1_formulation___manager.html#a0b50baa59826712652d559531463eefe"/>
-          <topic label="output_config" href="classrealization_1_1_formulation___manager.html#aa30fd8606796914e46da3ae33e6ee701"/>
-          <topic label="routing_config" href="classrealization_1_1_formulation___manager.html#afdd18d85d9a4231e62621be37074320a"/>
           <topic label="tree" href="classrealization_1_1_formulation___manager.html#ae34d4f2d7d9bf211e5139eb2b8b09e39"/>
-          <topic label="using_routing" href="classrealization_1_1_formulation___manager.html#a0b8bde7896ea9bba31e130cd14ecbf7b"/>
         </topic>
         <topic label="constructor" href="namespacerealization.html#aeed8b90915bab2ce5697b40bc7d7f7a1"/>
         <topic label="construct_formulation" href="namespacerealization.html#a4bc5474732e3c1f056fba33ddac8ff4d"/>
@@ -5272,11 +5267,10 @@
           <topic label="output_catchment_id" href="classngen_1_1_domain_layer.html#a71cd9b868001a11d8c84abad84ede380"/>
           <topic label="output_formulation_id" href="classngen_1_1_domain_layer.html#a9bd90671c97dd96b63f1af0a49444e32"/>
           <topic label="output_time_index" href="classngen_1_1_domain_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_domain_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_domain_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_domain_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
         <topic label="Layer" href="classngen_1_1_layer.html">
-          <topic label="Layer" href="classngen_1_1_layer.html#a03a0e5b62462975d682a06542cb57f9d"/>
           <topic label="Layer" href="classngen_1_1_layer.html#a00da894d24acbef31a3eaec051e74065"/>
           <topic label="~Layer" href="classngen_1_1_layer.html#aeab11ed5cc53329b01ead20aec20a604"/>
           <topic label="current_timestep_epoch_time" href="classngen_1_1_layer.html#a178444ad250c0c8faaefa6c5263c618c"/>
@@ -5290,7 +5284,7 @@
           <topic label="description" href="classngen_1_1_layer.html#a681d5a55c86a8d1f6d6f9f5fc57b6c63"/>
           <topic label="features" href="classngen_1_1_layer.html#ae507d0815189d7f56254857fcb30fcde"/>
           <topic label="output_time_index" href="classngen_1_1_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
         <topic label="LayerDataStorage" href="classngen_1_1_layer_data_storage.html">
@@ -5310,7 +5304,7 @@
           <topic label="time_step_units" href="structngen_1_1_layer_description.html#a4ce3bc73676b15cc43b07c81277b48d6"/>
         </topic>
         <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html">
-          <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html#ac0aaef0be1330b71600f34b23ab87797"/>
+          <topic label="SurfaceLayer" href="classngen_1_1_surface_layer.html#a7f6251134433012dca1eebbefd8455bb"/>
           <topic label="current_timestep_epoch_time" href="classngen_1_1_surface_layer.html#a178444ad250c0c8faaefa6c5263c618c"/>
           <topic label="get_id" href="classngen_1_1_surface_layer.html#acd4f99d80cbcac7f64c4b5211ba58f8c"/>
           <topic label="get_name" href="classngen_1_1_surface_layer.html#acda7ee56e91a6c395b9c25c74bf0494b"/>
@@ -5324,7 +5318,7 @@
           <topic label="nexus_outputs_mgr" href="classngen_1_1_surface_layer.html#a2a9db2399700b8dcb7c3f22ccffcca13"/>
           <topic label="nexuses" href="classngen_1_1_surface_layer.html#abc560367ec28489a1fc886905242fa09"/>
           <topic label="output_time_index" href="classngen_1_1_surface_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176"/>
-          <topic label="processing_units" href="classngen_1_1_surface_layer.html#a5cb15eea3711606ced64504aa3ea1749"/>
+          <topic label="processing_units" href="classngen_1_1_surface_layer.html#ae5fe05aebf561100401512a1afce3c1d"/>
           <topic label="simulation_time" href="classngen_1_1_surface_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91"/>
         </topic>
       </topic>
@@ -5953,12 +5947,8 @@
           <topic label="get_forcing_params" href="classrealization_1_1_formulation___manager.html#a3a6a38d23426c278aa93879f508113af"/>
           <topic label="get_formulation" href="classrealization_1_1_formulation___manager.html#ac1227ea11eda1836e755b67d90a8840c"/>
           <topic label="get_layer_metadata" href="classrealization_1_1_formulation___manager.html#a6678c68c2fdca087cd1efb7532bd80d2"/>
-          <topic label="get_output_config" href="classrealization_1_1_formulation___manager.html#aae56fce7a0eefcb65cebc966db40b1b8"/>
           <topic label="get_size" href="classrealization_1_1_formulation___manager.html#a7201d56c62e0ec097a62df11200773d5"/>
-          <topic label="get_t_route_config_file_with_path" href="classrealization_1_1_formulation___manager.html#a59a8f56c2e3c61b6144394d58bf85d2d"/>
-          <topic label="get_using_routing" href="classrealization_1_1_formulation___manager.html#ac3c958f146b81bf02219eb19e25d937a"/>
           <topic label="has_domain_formulation" href="classrealization_1_1_formulation___manager.html#a80cd071b92ac039c3a23e54a4838c6f5"/>
-          <topic label="initialize_output_config" href="classrealization_1_1_formulation___manager.html#a9f0ee4006b9983f4e45e0d7dbadd8081"/>
           <topic label="is_empty" href="classrealization_1_1_formulation___manager.html#a5b45c291ff89d3b273e238178edcacda"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a46a1be79981cc39435f7e09bac991a7e"/>
           <topic label="parse_external_model_params" href="classrealization_1_1_formulation___manager.html#a968c267b9dcd090f85fe8d5ddb0abeb5"/>
@@ -5968,10 +5958,7 @@
           <topic label="global_config" href="classrealization_1_1_formulation___manager.html#a158bc03a7f3200c6246f067b45af5546"/>
           <topic label="global_configs" href="classrealization_1_1_formulation___manager.html#ac3220e43a0756785d3200bb4d1236e40"/>
           <topic label="layer_storage" href="classrealization_1_1_formulation___manager.html#a0b50baa59826712652d559531463eefe"/>
-          <topic label="output_config" href="classrealization_1_1_formulation___manager.html#aa30fd8606796914e46da3ae33e6ee701"/>
-          <topic label="routing_config" href="classrealization_1_1_formulation___manager.html#afdd18d85d9a4231e62621be37074320a"/>
           <topic label="tree" href="classrealization_1_1_formulation___manager.html#ae34d4f2d7d9bf211e5139eb2b8b09e39"/>
-          <topic label="using_routing" href="classrealization_1_1_formulation___manager.html#a0b8bde7896ea9bba31e130cd14ecbf7b"/>
         </topic>
       </topic>
       <topic label="std" href="namespacestd.html">

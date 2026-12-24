@@ -1,6 +1,5 @@
 var classngen_1_1_layer =
 [
-    [ "Layer", "classngen_1_1_layer.html#a03a0e5b62462975d682a06542cb57f9d", null ],
     [ "Layer", "classngen_1_1_layer.html#a00da894d24acbef31a3eaec051e74065", null ],
     [ "~Layer", "classngen_1_1_layer.html#aeab11ed5cc53329b01ead20aec20a604", null ],
     [ "current_timestep_epoch_time", "classngen_1_1_layer.html#a178444ad250c0c8faaefa6c5263c618c", null ],
@@ -14,6 +13,6 @@ var classngen_1_1_layer =
     [ "description", "classngen_1_1_layer.html#a681d5a55c86a8d1f6d6f9f5fc57b6c63", null ],
     [ "features", "classngen_1_1_layer.html#ae507d0815189d7f56254857fcb30fcde", null ],
     [ "output_time_index", "classngen_1_1_layer.html#a1d1dbf9050ac23f56ac06e9e3dffc176", null ],
-    [ "processing_units", "classngen_1_1_layer.html#a5cb15eea3711606ced64504aa3ea1749", null ],
+    [ "processing_units", "classngen_1_1_layer.html#ae5fe05aebf561100401512a1afce3c1d", null ],
     [ "simulation_time", "classngen_1_1_layer.html#a96c3fed503f10d2b2f9ab00c229a5b91", null ]
 ];

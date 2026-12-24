@@ -30,7 +30,6 @@ var searchData=
   ['reservoiroutletsvectormultipletypes_27',['ReservoirOutletsVectorMultipleTypes',['../class_reservoir_kernel_test.html#ad35bc864bb9d9eb7e4d988b8005c9ec9',1,'ReservoirKernelTest::ReservoirOutletsVectorMultipleTypes'],['../class_reservoir_timeless_kernel_test.html#a458d87c760501e526cfcabd1900ac829',1,'ReservoirTimelessKernelTest::ReservoirOutletsVectorMultipleTypes']]],
   ['reservoiroutletsvectoroutoforder_28',['ReservoirOutletsVectorOutOfOrder',['../class_reservoir_kernel_test.html#adb6d94753ab6204316dbe19cf1390ce6',1,'ReservoirKernelTest::ReservoirOutletsVectorOutOfOrder'],['../class_reservoir_timeless_kernel_test.html#a3ce9a2b31878bfa6829a262bdffd0be9',1,'ReservoirTimelessKernelTest::ReservoirOutletsVectorOutOfOrder']]],
   ['root_29',['root',['../structrealization_1_1config_1_1_output.html#a546f0aaa4998b80b0f1685a4e5ea7a45',1,'realization::config::Output']]],
-  ['routing_5fconfig_30',['routing_config',['../classrealization_1_1_formulation___manager.html#afdd18d85d9a4231e62621be37074320a',1,'realization::Formulation_Manager']]],
-  ['routing_5fconfig_5fkey_31',['ROUTING_CONFIG_KEY',['../namespacerealization_1_1config.html#a4b47cec0634b4cbc2d53aeffb122c169',1,'realization::config']]],
-  ['rows_32',['rows',['../struct_grid_specification.html#a18670258d3e0e624f7bbc4d12fa04dfe',1,'GridSpecification']]]
+  ['routing_5fconfig_5fkey_30',['ROUTING_CONFIG_KEY',['../namespacerealization_1_1config.html#a4b47cec0634b4cbc2d53aeffb122c169',1,'realization::config']]],
+  ['rows_31',['rows',['../struct_grid_specification.html#a18670258d3e0e624f7bbc4d12fa04dfe',1,'GridSpecification']]]
 ];
