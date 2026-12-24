@@ -2,6 +2,7 @@
 #include <NGenConfig.h>
 
 #include <HY_Features_Ids.hpp>
+#include "routing/NexusFlows.hpp"
 
 #if NGEN_WITH_ROUTING
 #include "bmi/Bmi_Py_Adapter.hpp"
@@ -37,21 +38,15 @@ namespace {
 NgenSimulation::NgenSimulation(
     Simulation_Time const& sim_time,
     std::vector<std::shared_ptr<ngen::Layer>> layers,
-    std::unordered_map<std::string, int> nexus_indexes,
     int mpi_rank,
     int mpi_num_procs
                                )
     : sim_time_(sim_time)
     , layers_(std::move(layers))
-    , nexus_indexes_(std::move(nexus_indexes))
     , mpi_rank_(mpi_rank)
     , mpi_num_procs_(mpi_num_procs)
 {
     require_same_time_step_at_nexuses(layers_);
-
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    nexus_downstream_flows_.reserve(nexus_indexes_.size() * get_num_output_times());
-#endif
 }
 
 NgenSimulation::~NgenSimulation() = default;
@@ -59,49 +54,24 @@ NgenSimulation::~NgenSimulation() = default;
 void NgenSimulation::run_catchments()
 {
     for (; !sim_time_.is_finished(); sim_time_.advance_timestep()) {
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        // Make room for this output step's results
-        nexus_downstream_flows_.resize(nexus_downstream_flows_.size() + nexus_indexes_.size(), 0.0);
-#endif
-
-        advance_models_one_output_step();
+        const ngen::Step step = sim_time_.get_current_step();
+        timer_wheel_.begin_step(step);
+        advance_layers_through(step);
+        timer_wheel_.end_step(step);
     }
 }
 
-void NgenSimulation::advance_models_one_output_step()
+void NgenSimulation::advance_layers_through(ngen::Step const& step)
 {
-    // Keep running whichever layer is furthest behind, until each one's next step is beyond this
+    // Keep running whichever layer is furthest behind, until each one's next timestep is beyond this
     // output step. Layers at the same time run in order, so that none gets ahead of those before it.
-    const Simulation_Time::Step step = sim_time_.get_current_step();
-
     while (!layers_.empty()) {
         auto const& layer = *std::ranges::min_element(layers_, {}, &ngen::Layer::next_timestep_epoch_time);
         if (layer->next_timestep_epoch_time() > step.epoch_time) {
             break;
         }
-
-        if (step.index % 100 == 0) {
-            std::cout << "Updating layer: '" + layer->get_name() + "' at output step " + std::to_string(step.index) << std::endl;
-        }
-
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-        std::span<double> nexus_span = std::span(nexus_downstream_flows_).last(nexus_indexes_.size());
-#else
-        std::span<double> nexus_span;
-#endif
-        layer->update_models(nexus_span, nexus_indexes_, step.index);
+        layer->run_timestep();
     }
-}
-
-int NgenSimulation::get_nexus_index(std::string const& nexus_id) const
-{
-    auto iter = nexus_indexes_.find(nexus_id);
-    return (iter != nexus_indexes_.end()) ? iter->second : -1;
-}
-
-double NgenSimulation::get_nexus_outflow(int nexus_index, int timestep_index) const
-{
-    return nexus_downstream_flows_[timestep_index * nexus_indexes_.size() + nexus_index];
 }
 
 void NgenSimulation::run_routing(std::string const& t_route_config_file_with_path)
@@ -124,28 +94,28 @@ void NgenSimulation::run_routing(std::string const& t_route_config_file_with_pat
 #endif
 }
 
-void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with_path)
+void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with_path, ngen::NexusFlows const& nexus_flows)
 {
 #if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    std::vector<double> *routing_nexus_downflows = &nexus_downstream_flows_;
-    std::unordered_map<std::string, int> *routing_nexus_indexes = &nexus_indexes_;
+    std::vector<double> const* routing_nexus_downflows = &nexus_flows.m3_s;
+    std::vector<std::string> const* routing_nexus_ids = &nexus_flows.nexus_ids;
 
-    size_t number_of_timesteps = sim_time_.get_total_output_times();
-    if (nexus_downstream_flows_.size() != number_of_timesteps * nexus_indexes_.size()) {
-        throw std::runtime_error("Routing input data in NgenSimulation::nexus_downstream_flows_ does not reflect a full-duration run");
+    size_t number_of_timesteps = nexus_flows.simulation_timesteps;
+    if (nexus_flows.m3_s.size() != number_of_timesteps * nexus_flows.nexus_ids.size()) {
+        throw std::runtime_error("Nexus flows to route do not reflect a full-duration run");
     }
 
 #if NGEN_WITH_MPI
     std::vector<double> all_nexus_downflows;
-    std::unordered_map<std::string, int> all_nexus_indexes;
+    std::vector<std::string> all_nexus_ids;
 
     if (mpi_num_procs_ > 1) {
-        std::vector<std::string> local_nexus_ids;
-        for (const auto& nexus : nexus_indexes_) {
-            local_nexus_ids.push_back(nexus.first);
+        std::unordered_map<std::string, int> local_nexus_indexes;
+        for (int i = 0; i < nexus_flows.nexus_ids.size(); ++i) {
+            local_nexus_indexes[nexus_flows.nexus_ids[i]] = i;
         }
         // MPI_Gather all nexus IDs into a single vector
-        std::vector<std::string> all_nexus_ids = parallel::gather_strings(local_nexus_ids, MPI_COMM_WORLD);
+        all_nexus_ids = parallel::gather_strings(nexus_flows.nexus_ids, MPI_COMM_WORLD);
         if (mpi_rank_ == 0) {
             // filter to only the unique IDs
             std::sort(all_nexus_ids.begin(), all_nexus_ids.end());
@@ -165,12 +135,12 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
         std::vector<double> receive_buffer(number_of_timesteps, 0.0);
         for (int i = 0; i < all_nexus_ids.size(); ++i) {
             std::string nexus_id = all_nexus_ids[i];
-            if (nexus_indexes_.find(nexus_id) != nexus_indexes_.end()) {
+            auto local_index = local_nexus_indexes.find(nexus_id);
+            if (local_index != local_nexus_indexes.end()) {
                 // if this process has the id, copy the values to the buffer
-                int nexus_index = nexus_indexes_[nexus_id];
                 for (int step = 0; step < number_of_timesteps; ++step) {
-                    std::size_t offset = step * nexus_indexes_.size() + nexus_index;
-                    local_buffer[step] = nexus_downstream_flows_[offset];
+                    std::size_t offset = step * nexus_flows.nexus_ids.size() + local_index->second;
+                    local_buffer[step] = nexus_flows.m3_s[offset];
                 }
             } else {
                 // if this process does not have the id, fill with 0 to make sure it doesn't affect reduce sum
@@ -179,7 +149,6 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
             MPI_Reduce(local_buffer.data(), receive_buffer.data(), number_of_timesteps, MPI_DOUBLE, MPI_SUM, 0, MPI_COMM_WORLD);
             if (mpi_rank_ == 0) {
                 // copy reduce values to a combined downflows vector
-                all_nexus_indexes[nexus_id] = i;
                 for (int step = 0; step < number_of_timesteps; ++step) {
                     std::size_t offset = step * all_nexus_ids.size() + i;
                     all_nexus_downflows[offset] = receive_buffer[step];
@@ -190,7 +159,7 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
 
         if (mpi_rank_ == 0) {
             // update root's local data for running t-route below
-            routing_nexus_indexes = &all_nexus_indexes;
+            routing_nexus_ids = &all_nexus_ids;
             routing_nexus_downflows = &all_nexus_downflows;
         }
     }
@@ -203,41 +172,35 @@ void NgenSimulation::run_routing_bmi(std::string const& t_route_config_file_with
         models::bmi::Bmi_Py_Adapter py_troute("T-Route", t_route_config_file_with_path, "troute_nwm_bmi.troute_bmi.BmiTroute", true);
 
         // tell BMI to resize nexus containers
-        int64_t nexus_count = routing_nexus_indexes->size();
+        int64_t nexus_count = routing_nexus_ids->size();
         py_troute.SetValue("land_surface_water_source__volume_flow_rate__count", &nexus_count);
         py_troute.SetValue("land_surface_water_source__id__count", &nexus_count);
         // set up nexus id indexes
-        std::vector<int> nexus_df_index(nexus_count);
-        for (const auto& key_value : *routing_nexus_indexes) {
-            int id_index = key_value.second;
-
+        std::vector<int> nexus_df_index;
+        for (const auto& nexus_id : *routing_nexus_ids) {
             // Convert string ID into numbers for T-route index
             int id_as_int = -1;
-            size_t sep_index = key_value.first.find(hy_features::identifiers::separator);
+            size_t sep_index = nexus_id.find(hy_features::identifiers::separator);
             if (sep_index != std::string::npos) {
-                std::string numbers = key_value.first.substr(sep_index + hy_features::identifiers::separator.length());
+                std::string numbers = nexus_id.substr(sep_index + hy_features::identifiers::separator.length());
                 id_as_int = std::stoi(numbers);
             }
             if (id_as_int == -1) {
-                throw std::runtime_error("Cannot convert the nexus ID to an integer: " + key_value.first);
+                throw std::runtime_error("Cannot convert the nexus ID to an integer: " + nexus_id);
             }
-            nexus_df_index[id_index] = id_as_int;
+            nexus_df_index.push_back(id_as_int);
         }
         py_troute.SetValue("land_surface_water_source__id", nexus_df_index.data());
         for (int i = 0; i < number_of_timesteps; ++i) {
-            py_troute.SetValue("land_surface_water_source__volume_flow_rate",
-                               routing_nexus_downflows->data() + (i * nexus_count));
+            std::vector<double> step_flows(routing_nexus_downflows->begin() + i * nexus_count,
+                                           routing_nexus_downflows->begin() + (i + 1) * nexus_count);
+            py_troute.SetValue("land_surface_water_source__volume_flow_rate", step_flows.data());
             py_troute.Update();
         }
         // Finalize will write the output file
         py_troute.Finalize();
     }
 #endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-}
-
-size_t NgenSimulation::get_num_output_times() const
-{
-    return sim_time_.get_total_output_times();
 }
 
 template <class Archive>
@@ -250,9 +213,4 @@ void NgenSimulation::serialize(Archive& ar) {
     ar & sim_time_;
 
     // Layers will be reconstructed, but their internal time keeping needs to be serialized
-
-    // Nexus indexes could be re-generated, but only if the set of
-    // catchments remains consistent
-    ar & nexus_indexes_;
-    ar & nexus_downstream_flows_;
 }

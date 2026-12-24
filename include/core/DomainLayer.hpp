@@ -4,7 +4,6 @@
 #include "Formulation.hpp"
 #include "Layer.hpp"
 #include "State_Exception.hpp"
-#include "CatchmentOutputsMgr.hpp"
 
 #include <memory>
 #include <string>
@@ -37,37 +36,34 @@ namespace ngen
          * @param s_t Simulation_Time object associated with the domain layer
          * @param features collection of HY_Features associated with the domain
          * @param formulation Formulation associated with the domain
-         * @param output_mgr Shared, driver-owned catchment output manager (may be null when output is
-         *        disabled). The layer registers as its own feature (formulation id "layer_<id>",
-         *        feature id = the layer name) in that manager, so its output honors the configured
-         *        format/grouping and lands in its own file alongside the surface catchments.
          */
         DomainLayer(
                 const LayerDescription& desc,
                 const Simulation_Time& s_t,
                 hy_features::HY_Features& features,
-                std::shared_ptr<realization::Formulation> formulation,
-                std::shared_ptr<utils::CatchmentOutputsMgr> output_mgr):
-                    Layer(desc, s_t, features, std::move(output_mgr)), formulation(formulation),
-                    output_formulation_id("layer_" + std::to_string(desc.id)),
-                    output_catchment_id(desc.name)
+                std::shared_ptr<realization::Formulation> formulation):
+                    Layer(desc, s_t, features), formulation(formulation)
         {
         }
 
         /***
+         * @brief Return the domain's formulation
+        */
+        std::vector<std::shared_ptr<realization::Formulation>> get_formulations() const override { return {formulation}; }
+
+        protected:
+
+        /***
          * @brief Run one simulation timestep for this model associated with the domain
          * 
-         * A domain layer update simply advances the attached domain formulation(s) in time and records
-         * the BMI accessible outputs of the domain formulation. Since this is NOT a HY_Features
-         * concept/class, it doesn't directly associate with HY_Features types (e.g. catchments, nexus, ect) 
+         * A domain layer update simply advances the attached domain formulation(s) in time. Since this is NOT
+         * a HY_Features concept/class, it doesn't directly associate with HY_Features types (e.g. catchments,
+         * nexus, ect)
          * 
          * Any required connection to other components, e.g. providing inputs to a catchment feature,
          * is not yet implemented in this class.
         */
-        void update_models(std::span<double> nexus_downstream_flows,
-                           std::unordered_map<std::string, int> const& nexus_indexes,
-                           int current_step) override {
-            const Simulation_Time::Step step = simulation_time.get_current_step();
+        void update_models(const Step& step) override {
             try{
                 // Advance the model, get outputs as needed through the output variables.
                 // This doesn't use `get_response` since as of now, the semantics of
@@ -85,20 +81,10 @@ namespace ngen
                             +" (layer id: "+std::to_string(description.id)+")";
                 throw models::external::State_Exception(msg);
             } 
-            if (catchment_output_mgr) {
-                catchment_output_mgr->receive_data_entry(
-                    output_formulation_id, output_catchment_id,
-                    utils::time_marker(step.index, step.epoch_time, step.timestamp),
-                    formulation->get_output_values_for_timestep(step.index));
-            }
-            simulation_time.advance_timestep();
         }
 
         private:
         std::shared_ptr<realization::Formulation> formulation;
-        //! This layer's identity in the shared manager, split into its (formulation, catchment) key.
-        std::string output_formulation_id;
-        std::string output_catchment_id;
     };
 }
 

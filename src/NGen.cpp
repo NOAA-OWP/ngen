@@ -56,6 +56,8 @@
 #include <Layer.hpp>
 #include <SurfaceLayer.hpp>
 #include <DomainLayer.hpp>
+#include "routing/NexusFlows.hpp"
+#include "tasks/SimulationTasks.hpp"
 #include "utilities/output/NexusOutputsMgr.hpp"
 #include "utilities/output/PerNexusCsvOutputMgr.hpp"
 #include "utilities/output/CatchmentOutputsMgr.hpp"
@@ -452,16 +454,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 #endif //NGEN_WITH_ROUTING
     }
 
-    // T-ROUTE data storage
-    std::unordered_map<std::string, int> nexus_indexes;
-#if NGEN_WITH_ROUTING
-    int nexus_index = 0;
-    for (std::string const& feature_id : features.nexuses()) {
-        nexus_indexes[feature_id] = nexus_index;
-        ++nexus_index;
-    }
-#endif // NGEN_WITH_ROUTING
-
     /**
      * Read the output configuration from the configuration file: its "output" block, or else the
      * deprecated top-level keys it replaces
@@ -599,60 +591,78 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     std::ranges::sort(keys, std::greater<int>());
 
     std::vector<std::shared_ptr<ngen::Layer>> layers;
-    layers.resize(keys.size());
+    std::shared_ptr<const ngen::NexusFlows> nexus_flows;  // Only recorded if they're needed for routing
 
-    for (long i = 0; i < keys.size(); ++i) {
-        auto& desc = layer_meta_data.get_layer(keys[i]);
+    // Tasks that are due at the same point in a layer's timestep run in the order that they're scheduled here
+    auto add_layer = [&layers](std::shared_ptr<ngen::Layer> layer) {
+        ngen::schedule_progress_reports(*layer);
+        layers.push_back(std::move(layer));
+    };
 
+    for (int key : keys) {
+        auto& desc = layer_meta_data.get_layer(key);
         Simulation_Time layer_sim_time = layer_simulation_time(*sim_time, desc);
-        if (manager->has_domain_formulation(keys[i])) {
+
+        if (manager->has_domain_formulation(key)) {
             // create a domain wide layer
-            auto formulation = manager->get_domain_formulation(keys[i]);
-            layers[i] =
-                std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features, formulation,
-                                                    domain_outputs_mgr);
-        } else {
-            if (keys[i] != 0) {
-                layers[i] = std::make_shared<ngen::Layer>(
-                    desc,
-                    layer_sim_time,
-                    features,
-                    catchment_outputs_mgr
-                );
-            } else {
-                layers[i] = std::make_shared<ngen::SurfaceLayer>(
-                    desc,
-                    layer_sim_time,
-                    features,
-                    nexus_outputs_mgr,
-                    catchment_outputs_mgr
-                );
+            auto layer = std::make_shared<ngen::DomainLayer>(desc, layer_sim_time, features,
+                                                             manager->get_domain_formulation(key));
+            add_layer(layer);
+            if (domain_outputs_mgr) {
+                ngen::schedule_domain_output(*layer, domain_outputs_mgr);
             }
+        } else if (key != 0) {
+            auto layer = std::make_shared<ngen::Layer>(desc, layer_sim_time, features);
+            add_layer(layer);
+            if (catchment_outputs_mgr) {
+                ngen::schedule_catchment_output(*layer, catchment_outputs_mgr);
+            }
+        } else {
+            auto layer = std::make_shared<ngen::SurfaceLayer>(desc, layer_sim_time, features);
+            add_layer(layer);
+            if (catchment_outputs_mgr) {
+                ngen::schedule_catchment_output(*layer, catchment_outputs_mgr);
+            }
+            if (nexus_outputs_mgr) {
+                ngen::schedule_nexus_output(*layer, nexus_outputs_mgr);
+            }
+#if NGEN_WITH_ROUTING_TROUTE_BMI
+            if (routing_config_path) {
+                nexus_flows = ngen::record_nexus_flows(*layer);
+            }
+#endif // NGEN_WITH_ROUTING_TROUTE_BMI
         }
     }
 
+#if NGEN_WITH_ROUTING_TROUTE_BMI
+    if (routing_config_path && !nexus_flows) {
+        throw std::runtime_error("Routing is enabled, but the simulation has no surface layer to give the flows to route.");
+    }
+#endif // NGEN_WITH_ROUTING_TROUTE_BMI
+
     auto simulation = std::make_unique<NgenSimulation>(*sim_time,
                                                        layers,
-                                                       std::move(nexus_indexes),
                                                        mpi_rank,
                                                        mpi_num_procs);
+
+    // Close output file(s). close() flushes and commits everything received, so no separate
+    // end-of-run commit_writes() is needed (writes buffer normally during the run).
+    simulation->tasks().at_step_end(ngen::execution_end, [=](ngen::Step const&) {
+        if (nexus_outputs_mgr) {
+            nexus_outputs_mgr->close();
+        }
+        if (catchment_outputs_mgr) {
+            catchment_outputs_mgr->close();
+        }
+        if (domain_outputs_mgr) {
+            domain_outputs_mgr->close();
+        }
+    });
 
     auto time_done_init                             = std::chrono::steady_clock::now();
     std::chrono::duration<double> time_elapsed_init = time_done_init - time_start;
 
     simulation->run_catchments();
-
-    // Close output file(s). close() flushes and commits everything received, so no separate
-    // end-of-run commit_writes() is needed (writes buffer normally during the run).
-    if (nexus_outputs_mgr) {
-        nexus_outputs_mgr->close();
-    }
-    if (catchment_outputs_mgr) {
-        catchment_outputs_mgr->close();
-    }
-    if (domain_outputs_mgr) {
-        domain_outputs_mgr->close();
-    }
 
 #if NGEN_WITH_MPI
     MPI_Barrier(MPI_COMM_WORLD);
@@ -671,7 +681,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     if (routing_config_path) {
 #if NGEN_WITH_ROUTING_TROUTE_BMI
-        simulation->run_routing_bmi(*routing_config_path);
+        simulation->run_routing_bmi(*routing_config_path, *nexus_flows);
 #else
         simulation->run_routing(*routing_config_path);
 #endif // NGEN_WITH_ROUTING_TROUTE_BMI
