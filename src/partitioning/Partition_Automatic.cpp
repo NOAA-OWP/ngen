@@ -49,7 +49,7 @@ PartitionData scatter_partitions(const std::vector<PartitionData>& partitions, i
 
 std::optional<PartitionData> partition_automatically(const std::string& catchment_data_path,
                                                      const std::string& nexus_data_path,
-                                                     const std::vector<std::string>& catchment_subset_ids,
+                                                     const std::optional<std::vector<std::string>>& catchment_subset_ids,
                                                      int root,
                                                      MPI_Comm comm,
                                                      Strategy strategy)
@@ -94,7 +94,8 @@ std::optional<PartitionData> partition_automatically(const std::string& catchmen
 
 void read_partition_data(std::string const& catchment_data_path, std::string const& nexus_data_path,
                          std::optional<std::string> const& partition_path,
-                         std::vector<std::string>& catchment_subset_ids, std::vector<std::string>& nexus_subset_ids,
+                         std::optional<std::vector<std::string>>& catchment_subset_ids,
+                         std::optional<std::vector<std::string>>& nexus_subset_ids,
                          MPI_Comm comm)
 {
     int mpi_num_procs;
@@ -108,7 +109,7 @@ void read_partition_data(std::string const& catchment_data_path, std::string con
 
     PartitionData local_data;
     if (mpi_num_procs > 1 && !partition_path) {
-        if (!nexus_subset_ids.empty() && mpi_rank == 0) {
+        if (nexus_subset_ids && mpi_rank == 0) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when partitioning automatically"
                       << std::endl;
         }
@@ -138,11 +139,11 @@ void read_partition_data(std::string const& catchment_data_path, std::string con
             throw std::runtime_error("Unable to use partition config " + *partition_path + ": " + e.what());
         }
         // Every process has the same subsets, so rank 0 warns for all of them
-        if (!nexus_subset_ids.empty() && mpi_rank == 0) {
+        if (nexus_subset_ids && mpi_rank == 0) {
             std::cerr << "Warning: CLI provided nexus subset will be ignored when using partition config"
                       << std::endl;
         }
-        if (!catchment_subset_ids.empty() && mpi_rank == 0) {
+        if (catchment_subset_ids && mpi_rank == 0) {
             std::cerr << "Warning: CLI provided catchment subset will be ignored when using partition config"
                       << std::endl;
         }

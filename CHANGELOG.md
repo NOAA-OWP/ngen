@@ -39,6 +39,14 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 
 ### Fixed
 
+- Layers whose time steps differ from the output interval, or from each other, now run every one of their time steps. Some steps at the end of a simulation could previously be missed, and a layer whose time step didn't divide the length of the simulation failed once it reached the end.
+- Layers whose catchments flow to nexuses must now have the same time step as the surface layer, which is checked before a simulation starts. With a different one, nexuses previously passed on flows from the wrong time and lost others, or made the simulation fail partway through. Layers whose catchments don't flow to a nexus can still have any time step.
+- A layer can now have several catchments that don't flow to a nexus. That previously failed at startup.
+- A layer configured with ID 0 is now run once per time step. It was previously run, and its output written, twice.
+- Domain layers now have their mass balance checked and their states saved, as configured. Previously only catchments did, so a simulation with a domain layer couldn't be restored from its saved states.
+- NetCDF nexus output now works with an output interval other than the surface layer's time step. Previously, a longer one made the simulation fail partway through, and a shorter one left the end of the file unfilled.
+- Under MPI, a process with no nexuses in its partition no longer reads all of them, and writes to the other processes' nexus output files.
+
 - Hydrofabric schema detection now reads each layer's columns from the file that holds it. A v4.0 hydrofabric split across a catchment file and a nexus file was previously detected as v4.0beta1, because `divides.flowpath_toid` -- the column that separates the two -- is absent from the nexus file; its divides were then joined through a `flowpaths` table that need not be there, leaving them with no downstream reference.
 
 - `TestBmiCpp::read_init_config` (test_bmi_cpp) now reads its config with `std::getline` instead of `fgets`/`strsep`, so a config line with no `=` no longer passes a null pointer to `strtol`, and a final line without a trailing newline is no longer cut short.

@@ -38,8 +38,14 @@ class AttributeJoin_Test : public ::testing::Test
         path = ngen::geopackage::fixtures::write_example_aux();
     }
 
-    //! The fixture's feature layer, optionally subset to the given feature IDs.
-    std::shared_ptr<geojson::FeatureCollection> features(const std::vector<std::string>& ids = {})
+    //! The fixture's feature layer.
+    std::shared_ptr<geojson::FeatureCollection> features()
+    {
+        return ngen::geopackage::make_reader(this->path).read("test");
+    }
+
+    //! The fixture's feature layer, subset to the given feature IDs.
+    std::shared_ptr<geojson::FeatureCollection> features(const std::vector<std::string>& ids)
     {
         return ngen::geopackage::make_reader(this->path).read("test", ids);
     }

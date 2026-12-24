@@ -111,8 +111,8 @@ the same time as that step's row in the output files. A record holds
 the state shown in output row `T`, valid from `T` until the next
 output; a run continuing from it starts at `T + output_interval`.
 `time_step` is that step's index within the saving run. For a run
-ending at 12:00 with hourly output, the record saved after the last
-step has a `simulation_timestamp` of 11:00.
+ending at 12:00, the last step is the one at 12:00, and that's the
+`simulation_timestamp` of the record saved after it.
 
 ### Wire-format version
 
@@ -483,20 +483,21 @@ that state left off.
 
 ### Resume
 
-To continue a run that ended at `E`, start the new run at `E` and
-restore the previous run's last output row, `E - output_interval`:
+A run includes the step at its `end_time`, so that's its last output
+row. To continue a run that ended at `E`, restore the state in that row,
+and start the new run at the next one, `E + output_interval`:
 
 ```json
-// Run 1: saves once, after its last step (the 11:00 output row).
+// Run 1: saves once, after its last step (the 12:00 output row).
 "time":          { "start_time": "2015-12-01 00:00:00", "end_time": "2015-12-01 12:00:00", "output_interval": 3600 },
 "serialization": { "path": "/runs/day1.ckpt", "save": { "frequency": -1 } }
 
-// Run 2: starts where run 1 ended, from run 1's last output row.
-"time":          { "start_time": "2015-12-01 12:00:00", "end_time": "2015-12-02 00:00:00", "output_interval": 3600 },
-"serialization": { "path": "/runs/day1.ckpt", "restore": { "timestamp": "2015-12-01 11:00:00" } }
+// Run 2: starts one step after run 1 ended, from run 1's last output row.
+"time":          { "start_time": "2015-12-01 13:00:00", "end_time": "2015-12-02 00:00:00", "output_interval": 3600 },
+"serialization": { "path": "/runs/day1.ckpt", "restore": { "timestamp": "2015-12-01 12:00:00" } }
 ```
 
-Run 2's first output is the 12:00 step, computed from run 1's final
+Run 2's first output is the 13:00 step, computed from run 1's final
 state.
 
 ### Guaranteed consistent restore
@@ -508,7 +509,7 @@ run doesn't start at all:
 // Top level of the realization config, not inside a formulation.
 "serialization": {
     "path": "/runs/day1.ckpt",
-    "restore": { "timestamp": "2015-12-01 11:00:00", "fatal": true }
+    "restore": { "timestamp": "2015-12-01 12:00:00", "fatal": true }
 }
 ```
 

@@ -19,10 +19,12 @@ namespace routing_py_adapter {
 class NgenSimulation
 {
 public:
+    /**
+     * @throws std::invalid_argument If layers that use nexuses have different time steps
+     */
     NgenSimulation(
                    Simulation_Time const& sim_time,
                    std::vector<std::shared_ptr<ngen::Layer>> layers,
-                   std::unordered_map<std::string, int> catchment_indexes,
                    std::unordered_map<std::string, int> nexus_indexes,
                    int mpi_rank,
                    int mpi_num_procs
@@ -34,9 +36,9 @@ public:
     /**
      * Run the catchment formulations for the full configured duration of the simulation
      *
-     * Can be configured to capture calculated runoff values in `catchment_outflows_` and
-     * `nexus_downstream_flows_` for subsequent output and consumption
-     * by `run_routing_bmi()`
+     * Can be configured to capture calculated runoff values in
+     * `nexus_downstream_flows_` for subsequent consumption by
+     * `run_routing_bmi()`
      */
     void run_catchments();
 
@@ -68,8 +70,6 @@ private:
     std::vector<std::shared_ptr<ngen::Layer>> layers_;
 
     // Routing data structured for t-route
-    std::unordered_map<std::string, int> catchment_indexes_;
-    std::vector<double> catchment_outflows_;
     std::unordered_map<std::string, int> nexus_indexes_;
     std::vector<double> nexus_downstream_flows_;
 

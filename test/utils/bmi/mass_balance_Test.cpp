@@ -134,6 +134,13 @@ std::string Bmi_Cpp_Test_Adapter::file_search(
     return utils::FileChecker::find_first_readable(name_combinations);
 }
 
+TEST(ProtocolError_Test, what_is_repeatable) {
+    const ProtocolError error(models::bmi::protocols::Error::PROTOCOL_ERROR, "details");
+    EXPECT_STREQ(error.what(), "Error(Protocol)::details");
+    EXPECT_STREQ(error.what(), "Error(Protocol)::details");
+    EXPECT_EQ(error.get_message(), "details");
+}
+
 class Bmi_Mass_Balance_Test : public Bmi_Cpp_Test_Adapter {
   protected:
     void SetUp() override {

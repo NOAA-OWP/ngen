@@ -47,14 +47,13 @@ namespace ngen
 
         /***
          * @brief Return the next timestep that will be processed by this layer in epoch time units
+         *
+         * Once the layer has processed its last timestep, this is beyond the end of the simulation
         */
-        time_t next_timestep_epoch_time() { return simulation_time.next_timestep_epoch_time(); }
-
-
-        /***
-         * @brief Return the last timestep that was processed by this layer in epoch time units
-        */
-        time_t current_timestep_epoch_time() { return simulation_time.get_current_epoch_time(); }
+        time_t next_timestep_epoch_time() const {
+            return simulation_time.get_start_epoch_time()
+                + time_t(output_time_index) * simulation_time.get_output_interval_seconds();
+        }
 
 
         /***
@@ -78,11 +77,21 @@ namespace ngen
         const std::string& get_time_step_units() const { return this->description.time_step_units; }
 
         /***
+         * @brief Return the time between this layer's timesteps, in seconds
+        */
+        int get_time_step_seconds() const { return simulation_time.get_output_interval_seconds(); }
+
+        /***
+         * @brief Whether this layer adds flows to nexuses, or collects them
+         *
+         * Flows are matched up by the index of the timestep, so all layers that do either need the same time step
+        */
+        virtual bool uses_nexuses() const;
+
+        /***
          * @brief Run one simulation timestep for each model in this layer
         */
-        virtual void update_models(std::span<double> catchment_outflows,
-                                   std::unordered_map<std::string, int> const& catchment_indexes,
-                                   std::span<double> nexus_downstream_flows,
+        virtual void update_models(std::span<double> nexus_downstream_flows,
                                    std::unordered_map<std::string, int> const& nexus_indexes,
                                    int current_step);
 

@@ -1066,12 +1066,12 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, RestoredClock_StartAfterSavePoint) 
     expect_restored_run_matches_reference("2015-12-01 14:00:00", DAY_END, 10);
 }
 
-/** The documented resume recipe: start at the saving run's end time and restore its last output time. */
+/** The documented resume recipe: restore the saving run's last output time, and start one step after it. */
 TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_ResumeFromLastOutput) {
     const auto reference = reference_run();
     const double saved_output = save_first_half().back();
 
-    // The saving run's last output row is 11:00 (end_time - output_interval).
+    // The saving run's last step, and so its last output row, is at 11:00.
     auto restored = make_formulation(MIDDAY, DAY_END, restore_block(/*fatal*/ true, "2015-12-01 11:00:00"));
     ASSERT_EQ(get_friend_var_value_as_double(*restored, "OUTPUT_VAR_2"), saved_output);
     expect_forcing_anchored_to_start(*restored, MIDDAY);

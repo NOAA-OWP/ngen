@@ -45,27 +45,12 @@ class Partitions_Parser {
 
                 geojson::JSONProperty part = geojson::JSONProperty(part_id, partition.second);
 
-                //Get cat_ids list and insert the elements into the unordered_set catchment_ids in part_data struct
-                for (auto &cat_id : part.at("cat-ids").as_list())
-                {
-                    //cat_ids.push_back(remote.as_string());
-                    catchment_ids.emplace(cat_id.as_string());
-                }
-                part_data.catchment_ids = catchment_ids;
-                catchment_ids.clear();
-
-                //Get nex_ids list and insert the elements into the unordered_set nexus_ids in part_data struct
-                for (auto &nex_id: part.at("nex-ids").as_list())
-                {
-                    //nex_ids.push_back(nex_id.as_string());
-                    nexus_ids.emplace(nex_id.as_string());
-                }
-                part_data.nexus_ids = nexus_ids;
-                nexus_ids.clear();
+                part_data.catchment_ids = parse_ids(part.at("cat-ids"));
+                part_data.nexus_ids = parse_ids(part.at("nex-ids"));
 
                 //Remote connections between partitions are not supported: a partition must hold every
-                //catchment that drains to each of its nexuses. The backend property tree parser can't
-                //represent an empty list, so an empty list of them arrives as an empty string.
+                //catchment that drains to each of its nexuses. An empty list of them arrives as an empty
+                //string, as described in parse_ids().
                 const std::string remote_connections_key = "remote-connections";
                 if (part.has_key(remote_connections_key)
                     && part.at(remote_connections_key).get_type() == geojson::PropertyType::List
@@ -129,9 +114,23 @@ class Partitions_Parser {
         std::vector<PartitionData> partition_ranks;
 
     private:
+        /**
+         * Get the ids in one of a partition's lists.
+         *
+         * The backend property tree parser can't represent an empty list, so one arrives as an empty string.
+         */
+        static std::unordered_set<std::string> parse_ids(const geojson::JSONProperty& list) {
+            std::unordered_set<std::string> ids;
+            if (list.get_type() == geojson::PropertyType::String && list.as_string().empty()) {
+                return ids;
+            }
+            for (const auto& id : list.as_list()) {
+                ids.insert(id.as_string());
+            }
+            return ids;
+        }
+
         int mpi_world_rank;
-        std::unordered_set<std::string> catchment_ids;
-        std::unordered_set<std::string> nexus_ids;
 
         boost::property_tree::ptree tree;
 };

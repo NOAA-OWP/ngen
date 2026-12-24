@@ -5,6 +5,7 @@
 #if NGEN_WITH_MPI
 
 #include <algorithm>
+#include <fstream>
 #include <optional>
 #include <set>
 #include <stdexcept>
@@ -16,6 +17,7 @@
 #include "partitioning/Partition_By_Nexus.hpp"
 #include "partitioning/Partition_Automatic.hpp"
 #include "Partition_Test_Helpers.hpp"
+#include "test_temp_paths.hpp"
 #include "utilities/parallel_utils.h"
 #include "utilities/FileChecker.h"
 
@@ -104,6 +106,44 @@ TEST(AutomaticPartitionTest, ScatterPartitionsRejectsWrongPartCount)
     EXPECT_THROW(scatter_partitions(partitions, 0, MPI_COMM_SELF), std::invalid_argument);
 }
 
+// Each process's subsets are of its own features, even when that's none of them, rather than unset, which means all
+TEST(AutomaticPartitionTest, PartitionConfigWithoutNexusesSelectsNone)
+{
+    int const rank = comm_rank(MPI_COMM_WORLD);
+    int const size = comm_size(MPI_COMM_WORLD);
+    if (size == 1) {
+        GTEST_SKIP() << "a partition config is only read when there are several processes";
+    }
+
+    std::string const path = ngen::test::test_temp_path("partitions.json").string();
+    {
+        std::ofstream file(path);
+        file << R"({"partitions": [)";
+        for (int r = 0; r < size; ++r) {
+            file << (r == 0 ? "" : ", ") << R"({"id": )" << r << R"(, "cat-ids": ["cat-)" << r << R"("], "nex-ids": [)"
+                 << (r == 0 ? R"("nex-0")" : "") << R"(], "remote-connections": []})";
+        }
+        file << "]}";
+    }
+
+    std::optional<std::vector<std::string>> catchments, nexuses;
+    read_partition_data("", "", path, catchments, nexuses, MPI_COMM_WORLD);
+
+    EXPECT_EQ(catchments, (std::vector<std::string>{"cat-" + std::to_string(rank)}));
+    ASSERT_TRUE(nexuses.has_value());
+    EXPECT_EQ(*nexuses, rank == 0 ? std::vector<std::string>{"nex-0"} : std::vector<std::string>{});
+}
+
+// The subsets given are only replaced when the hydrofabric is partitioned
+TEST(AutomaticPartitionTest, SingleProcessKeepsItsSubsets)
+{
+    std::optional<std::vector<std::string>> all;
+    std::optional<std::vector<std::string>> some = std::vector<std::string>{"nex-1"};
+    read_partition_data("", "", std::nullopt, all, some, MPI_COMM_SELF);
+    EXPECT_FALSE(all.has_value());
+    EXPECT_EQ(some, std::vector<std::string>{"nex-1"});
+}
+
 #ifdef NGEN_WITH_SQLITE3
 
 namespace {
@@ -166,7 +206,8 @@ TEST(AutomaticPartitionTest, PartitionAutomaticallyASubset)
         GTEST_SKIP() << "the subset drains to only two nexuses";
     }
 
-    auto const local = partition_automatically(path, path, {"cat-11410", "cat-11224"}, 0, MPI_COMM_WORLD);
+    auto const local = partition_automatically(path, path, std::vector<std::string>{"cat-11410", "cat-11224"}, 0,
+                                               MPI_COMM_WORLD);
     ASSERT_TRUE(local.has_value());
 
     std::vector<std::string> const all = all_catchments(*local, MPI_COMM_WORLD);

@@ -63,6 +63,18 @@ class MultiLayerParserTest : public ::testing::Test {
 
 };
 
+/// Replacing a layer, as configuring one with the default surface layer's id does, doesn't make another one to run
+TEST(LayerDataStorage_Test, ReplacedLayerIsListedOnce)
+{
+    ngen::LayerDataStorage layers;
+    layers.put_layer({"default", "s", 0, 3600.0}, 0);
+    layers.put_layer({"upper", "s", 20, 3600.0}, 20);
+    layers.put_layer({"configured", "s", 0, 1800.0}, 0);
+
+    EXPECT_EQ(std::vector<int>({0, 20}), layers.get_keys());
+    EXPECT_EQ("configured", layers.get_layer(0).name);
+}
+
 TEST_F(MultiLayerParserTest, TestInit0)
 {
     manager = std::make_shared<realization::Formulation_Manager>(ptree_from_json_file(realization_config_path));

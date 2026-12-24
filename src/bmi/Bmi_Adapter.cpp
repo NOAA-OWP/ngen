@@ -100,7 +100,7 @@ void Bmi_Adapter::Initialize(std::string config_file) {
     }
 
     if (config_file != bmi_init_config && !model_initialized) {
-        std::string message = "Bmi_Adapter::Initialize: initialization call changes model config from " + bmi_init_config + " to " + config_file;
+        std::string message = "Bmi_Adapter::Initialize: initialization call changes model config from " + bmi_init_config + " to " + config_file + "\n";
         logging::warning(message.c_str());
 
         bmi_init_config = config_file;

@@ -83,7 +83,7 @@ HydrofabricVersion GeoPackageHydrofabricReader::version() const noexcept
 void GeoPackageHydrofabricReader::check_required_columns(const std::string& /* layer */) const
 {}
 
-geojson::GeoJSON GeoPackageHydrofabricReader::read_divides(const std::vector<std::string>& ids)
+geojson::GeoJSON GeoPackageHydrofabricReader::read_divides(const std::optional<std::vector<std::string>>& ids)
 {
     check_required_columns(DIVIDES_LAYER);
 
@@ -95,7 +95,7 @@ geojson::GeoJSON GeoPackageHydrofabricReader::read_divides(const std::vector<std
     return divides;
 }
 
-geojson::GeoJSON GeoPackageHydrofabricReader::read_nexus(const std::vector<std::string>& ids)
+geojson::GeoJSON GeoPackageHydrofabricReader::read_nexus(const std::optional<std::vector<std::string>>& ids)
 {
     check_required_columns(NEXUS_LAYER);
 
@@ -248,7 +248,7 @@ void V4_0Beta1GeoPackageHydrofabricReader::check_required_columns(const std::str
     }
 }
 
-geojson::GeoJSON V4_0Beta1GeoPackageHydrofabricReader::read_divides(const std::vector<std::string>& ids)
+geojson::GeoJSON V4_0Beta1GeoPackageHydrofabricReader::read_divides(const std::optional<std::vector<std::string>>& ids)
 {
     // Resolved once per reader rather than once per divide, and only when divides are actually
     // asked for, since the join costs a full scan of `flowpaths`. The divides reader is the right

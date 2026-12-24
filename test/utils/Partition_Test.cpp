@@ -143,6 +143,23 @@ TEST_F(PartitionsParserTest, empty_remote_test) {
     ASSERT_EQ(parser.partition_ranks.size(), 3);
 }
 
+// A partition may hold only catchments that don't flow to any nexus
+TEST_F(PartitionsParserTest, empty_nexus_list_test) {
+    std::stringstream stream(R"({"partitions": [
+        {"id": 0, "cat-ids": ["cat-67"], "nex-ids": ["nex-68"], "remote-connections": []},
+        {"id": 1, "cat-ids": ["cat-52"], "nex-ids": [],         "remote-connections": []}
+    ]})");
+    boost::property_tree::ptree tree;
+    boost::property_tree::json_parser::read_json(stream, tree);
+    Partitions_Parser parser(tree);
+    parser.parse_partition_file();
+
+    ASSERT_EQ(parser.partition_ranks.size(), 2);
+    EXPECT_THAT(parser.partition_ranks[0].nexus_ids, testing::ElementsAre("nex-68"));
+    EXPECT_THAT(parser.partition_ranks[1].catchment_ids, testing::ElementsAre("cat-52"));
+    EXPECT_THAT(parser.partition_ranks[1].nexus_ids, testing::IsEmpty());
+}
+
 static const std::string remote_test_data = "{"\
         "\"partitions\":["\
             "{\"id\":0,"\

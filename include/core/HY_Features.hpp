@@ -26,7 +26,7 @@ namespace hy_features {
      * Simple usage example to execute model formulations for each catchment for a single time:
      * 
      * @code {.cpp}
-     * geojson::GeoJSON catchment_collection = geojson::read("catchment_data.geojson", std::vector<std::string>());
+     * geojson::GeoJSON catchment_collection = geojson::read("catchment_data.geojson");
      * std::shared_ptr<realization::Formulation_Manager> manager = std::make_shared<realization::Formulation_Manager>("realization_config.json");
      * Simulation_Time sim_time(sys_days{2015y/12/1}, sys_days{2015y/12/30} + 23h, 1h);
      * manager->read(sim_time, catchment_collection);

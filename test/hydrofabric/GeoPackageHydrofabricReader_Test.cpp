@@ -322,6 +322,16 @@ TEST_F(GeoPackage_DividesNativeToid_Test, geopackage_v4_0_real_hydrofabric_loads
     EXPECT_EQ(terminal, 1) << "expected exactly 1 terminal (tnx-) nexus";
 }
 
+// An empty subset selects nothing, unlike having no subset, which selects everything.
+TEST_F(GeoPackage_DividesNativeToid_Test, geopackage_reads_nothing_for_empty_subsets)
+{
+    const auto hydrofabric = ngen::hydrofabric::make_hydrofabric_reader(real_path);
+    EXPECT_EQ(hydrofabric->read_divides(std::vector<std::string>{})->get_size(), 0);
+    EXPECT_EQ(hydrofabric->read_nexus(std::vector<std::string>{})->get_size(), 0);
+    EXPECT_EQ(hydrofabric->read_divides(std::nullopt)->get_size(), 190);
+    EXPECT_EQ(hydrofabric->read_nexus(std::nullopt)->get_size(), 75);
+}
+
 // Uses the minimal v4.0beta1 fixture, which contains only nexus, divides,
 // and flowpaths (no auxiliary tables).
 class GeoPackage_SubsetTolerance_Test : public ::testing::Test

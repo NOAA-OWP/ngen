@@ -234,26 +234,28 @@ void ngen_usage(char const* program) {
  */
 struct NgenArgs {
     std::string catchment_data_path;
-    //! Catchments to simulate; empty for all
-    std::vector<std::string> catchment_subset_ids;
+    //! Catchments to simulate, or nullopt for all
+    std::optional<std::vector<std::string>> catchment_subset_ids;
     std::string nexus_data_path;
-    //! Nexuses to simulate; empty for all
-    std::vector<std::string> nexus_subset_ids;
+    //! Nexuses to simulate, or nullopt for all. Empty if an MPI process's catchments don't flow to any.
+    std::optional<std::vector<std::string>> nexus_subset_ids;
     std::string realization_config_path;
     //! Partition config file; empty when none was given, or AUTOMATIC_PARTITION_ARG was given, to partition automatically
     std::optional<std::string> partition_path;
 };
 
 /**
- * Split a comma separated list of ids from the command line, treating "all" or an empty string as no subset.
+ * Split a comma separated list of ids from the command line.
+ *
+ * @return The ids, or nullopt if the argument is "all" or an empty string, meaning all features
  */
-std::vector<std::string> parse_subset_ids(char const* arg) {
-    std::vector<std::string> ids;
-    boost::split(ids, arg, [](char c){return c == ','; } );
-    //If a single id or no id is passed, the subset vector will have size 1 and be the id or the ""
-    if (ids.size() == 1 && (ids[0] == "all" || ids[0] == "")) {
-        ids.pop_back();
+std::optional<std::vector<std::string>> parse_subset_ids(char const* arg) {
+    std::string const list = arg;
+    if (list == "all" || list.empty()) {
+        return std::nullopt;
     }
+    std::vector<std::string> ids;
+    boost::split(ids, list, [](char c){return c == ','; } );
     return ids;
 }
 
@@ -389,6 +391,13 @@ void load_fabric(NgenArgs const& args,
     full_fabric->link_features_from_property(nullptr, &link_key);
 }
 
+/**
+ * The simulation's time, with a layer's own time step in place of the output interval.
+ */
+Simulation_Time layer_simulation_time(Simulation_Time const& sim_time, ngen::LayerDescription const& layer) {
+    return Simulation_Time(sim_time, UnitsHelper::get_converted_value(layer.time_step_units, layer.time_step, "s"));
+}
+
 int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     auto time_start = std::chrono::steady_clock::now();
 
@@ -445,7 +454,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     // T-ROUTE data storage
     std::unordered_map<std::string, int> nexus_indexes;
-    std::unordered_map<std::string, int> catchment_indexes;
 #if NGEN_WITH_ROUTING
     int nexus_index = 0;
     for (std::string const& feature_id : features.nexuses()) {
@@ -453,13 +461,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         ++nexus_index;
     }
 #endif // NGEN_WITH_ROUTING
-#if NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
-    int catchment_index = 0;
-    for (std::string const& feature_id : features.catchments()) {
-        catchment_indexes[feature_id] = catchment_index;
-        ++catchment_index;
-    }
-#endif // NGEN_WITH_ROUTING && NGEN_WITH_ROUTING_TROUTE_BMI
 
     /**
      * Read the output configuration from the configuration file: its "output" block, or else the
@@ -537,7 +538,9 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
         // TODO: (later) use nullptr for now, until full support for multiple formulations per catchment is available
         std::shared_ptr<std::vector<std::string>> formulation_ids = nullptr;
 
-        size_t timesteps = sim_time->get_total_output_times();
+        // Nexus output is written at each of the surface layer's time steps, which may differ from the output interval
+        size_t timesteps =
+            layer_simulation_time(*sim_time, manager->get_layer_metadata().get_layer(0)).get_total_output_times();
         #if NGEN_WITH_MPI
         int local_nexus_write_offset, total_nexus_count;
         int local_nexus_count = nexus_ids.size();
@@ -601,9 +604,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     for (long i = 0; i < keys.size(); ++i) {
         auto& desc = layer_meta_data.get_layer(keys[i]);
 
-        // make a new simulation time object with the layer's own time step as its output interval
-        double time_step = UnitsHelper::get_converted_value(desc.time_step_units, desc.time_step, "s");
-        Simulation_Time layer_sim_time(*sim_time, time_step);
+        Simulation_Time layer_sim_time = layer_simulation_time(*sim_time, desc);
         if (manager->has_domain_formulation(keys[i])) {
             // create a domain wide layer
             auto formulation = manager->get_domain_formulation(keys[i]);
@@ -634,7 +635,6 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
 
     auto simulation = std::make_unique<NgenSimulation>(*sim_time,
                                                        layers,
-                                                       std::move(catchment_indexes),
                                                        std::move(nexus_indexes),
                                                        mpi_rank,
                                                        mpi_num_procs);
