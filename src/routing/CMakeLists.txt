@@ -14,6 +14,11 @@ target_link_libraries(routing PUBLIC
                               NGen::config_header
                               )
 
+target_link_libraries(routing PRIVATE
+                              NGen::ngen_bmi
+                              NGen::parallel
+                              )
+
 
 #target_link_libraries(realizations_catchment PUBLIC
 #        ${CMAKE_DL_LIBS}

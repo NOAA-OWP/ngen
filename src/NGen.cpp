@@ -57,6 +57,11 @@
 #include <SurfaceLayer.hpp>
 #include <DomainLayer.hpp>
 #include "routing/NexusFlows.hpp"
+#if NGEN_WITH_ROUTING_TROUTE_BMI
+#include "routing/Routing_Bmi.hpp"
+#elif NGEN_WITH_ROUTING
+#include "routing/Routing_Py_Adapter.hpp"
+#endif
 #include "tasks/SimulationTasks.hpp"
 #include "utilities/output/NexusOutputsMgr.hpp"
 #include "utilities/output/PerNexusCsvOutputMgr.hpp"
@@ -640,10 +645,7 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     }
 #endif // NGEN_WITH_ROUTING_TROUTE_BMI
 
-    auto simulation = std::make_unique<NgenSimulation>(*sim_time,
-                                                       layers,
-                                                       mpi_rank,
-                                                       mpi_num_procs);
+    auto simulation = std::make_unique<NgenSimulation>(*sim_time, layers);
 
     // Close output file(s). close() flushes and commits everything received, so no separate
     // end-of-run commit_writes() is needed (writes buffer normally during the run).
@@ -679,13 +681,24 @@ int run_ngen(NgenArgs const& args, int mpi_num_procs, int mpi_rank) {
     MPI_Barrier(MPI_COMM_WORLD);
 #endif
 
+#if NGEN_WITH_ROUTING
     if (routing_config_path) {
 #if NGEN_WITH_ROUTING_TROUTE_BMI
-        simulation->run_routing_bmi(*routing_config_path, *nexus_flows);
+        ngen::run_routing_bmi(*routing_config_path, *nexus_flows);
 #else
-        simulation->run_routing(*routing_config_path);
+        // Run t-route from single process, on nexus outflow values written to files during the simulation
+        if (mpi_rank == 0) {
+            // Note: Currently, delta_time is set in the t-route yaml configuration file, and the
+            // number_of_timesteps is determined from the total number of nexus outputs in t-route.
+            // It is recommended to still pass these values to the routing_py_adapter object in
+            // case a future implmentation needs these two values from the ngen framework.
+            int number_of_timesteps = sim_time->get_total_output_times();
+            int delta_time = sim_time->get_output_interval_seconds();
+            routing_py_adapter::Routing_Py_Adapter(*routing_config_path).route(number_of_timesteps, delta_time);
+        }
 #endif // NGEN_WITH_ROUTING_TROUTE_BMI
     }
+#endif // NGEN_WITH_ROUTING
 
     auto time_done_routing = std::chrono::steady_clock::now();
     std::chrono::duration<double> time_elapsed_routing = time_done_routing - time_done_simulation;
