@@ -20,11 +20,11 @@ For backend implementation details, see
 How ngen handles a model that does not implement the protocol is fully
 determined by the realization config:
 
-- **No `serialization` block configured.** The engine's
-  `checkpoint_state` and create-time restore calls still fire but
-  short-circuit immediately on the protocol's "not configured" path.
-  No warning, no error — non-conforming models run exactly as they
-  did before the protocol existed.
+- **No `serialization` block configured.** The engine doesn't schedule
+  any saves, and its create-time restore call short-circuits
+  immediately on the protocol's "not configured" path. No warning, no
+  error — non-conforming models run exactly as they did before the
+  protocol existed.
 - **`serialization` configured with `fatal: false`.** The engine
   emits a warning on stderr and silently disables checkpointing for
   that module. The rest of the simulation proceeds.
@@ -240,8 +240,9 @@ of BMI state mutation.
 
 ### Operation
 
-Each `run()` call gated by the configured frequency drives the capture
-sequence against the model:
+Each `run()` call drives the capture sequence against the model. It's
+up to the engine to make those calls as often as configured (see
+[Save](#save--a-task-on-each-layers-timer-wheel)):
 
 ```
 int64_t size = 0;
@@ -634,41 +635,35 @@ forcing lookup, logs). The compound is a derived view.
 
 The protocol plugs into two well-defined ngen lifecycle points.
 
-### Save — per-timestep from `Layer`
+### Save — a task on each layer's timer wheel
 
-`Catchment_Formulation` grows a virtual `checkpoint_state(iteration,
-total_steps, timestamp)` alongside `check_mass_balance`, overridden
-on:
+A protocol knows how often it's configured to run, but not when it's
+due. `NgenBmiProtocols::get_frequency()` tells the engine the former,
+and `run()` runs the protocol whenever it's called.
 
-- `Bmi_Module_Formulation` — builds a `Context` with
-  `ctx.id = compound_id()` and runs
-  `Protocol::SERIALIZATION`.
-- `Bmi_Multi_Formulation` — `final` override that iterates its
-  submodules and forwards the call. The enclosing multi has no state
-  of its own to checkpoint.
+`ngen::schedule_protocols()`, in `src/tasks/SimulationTasks.cpp`, puts
+tasks on a layer's timer wheel (`include/core/TimerWheel.hpp`) to run
+the protocols of its formulations' modules as often as that. It works
+in terms of:
 
-The simulation driver — `ngen::Layer::update_models` defined in
-`src/core/Layer.cpp` (the declaration lives in
-`include/core/Layer.hpp`) — invokes it once per timestep, immediately
-after `check_mass_balance`:
+- `Formulation::get_bmi_modules()` — a `Bmi_Module_Formulation` gives
+  itself, and a `Bmi_Multi_Formulation` its submodules. The enclosing
+  multi has no state of its own to checkpoint.
+- `Bmi_Module_Formulation::run_protocol()` — builds a `Context` with
+  `ctx.id = compound_id()` and runs `Protocol::SERIALIZATION`.
 
-```cpp
-response = r_c->get_response(output_time_index,
-                             simulation_time.get_output_interval_seconds());
-r_c->check_mass_balance(output_time_index,
-                        simulation_time.get_total_output_times(),
-                        current_timestamp);
-r_c->checkpoint_state(output_time_index,
-                      simulation_time.get_total_output_times(),
-                      current_timestamp);
-```
+The tasks run at the end of a timestep, once all of the layer's
+formulations have run it. Any mass balance checks that are due come
+first, and output last, so a timestep that fails a fatal check leaves
+no checkpoint behind.
 
-`current_timestamp` is the step's output time, so a record carries
-the same time as the output row for the state it holds.
+The timestamp passed to `run_protocol()` is the step's output time, so
+a record carries the same time as the output row for the state it
+holds.
 
-When `serialization.save` is unconfigured or disabled, the protocol's
-`run()` short-circuits; the steady-state cost is one virtual dispatch
-per formulation per timestep.
+When `serialization.save` is unconfigured or disabled, or the model
+doesn't support it, nothing is scheduled, so it costs nothing per
+timestep.
 
 ### Restore — once at the end of `create_model`
 
@@ -681,26 +676,17 @@ bmi_protocols = models::bmi::protocols::NgenBmiProtocols(
     get_bmi_model(), properties);
 
 // Engine-driven restore.
-models::bmi::protocols::Context restore_ctx{
-    /*current_time_step*/ 0,
-    /*total_steps*/       0,
-    /*timestamp*/         "create_model",
-    /*id*/                compound_id()
-};
-bmi_protocols.run(
-    models::bmi::protocols::Protocol::DESERIALIZATION,
-    restore_ctx);
+run_protocol(models::bmi::protocols::Protocol::DESERIALIZATION, 0, "create_model");
 ```
 
-No additional virtual on the formulation base is needed — the engine
-drives restore implicitly as part of the formulation's own
-construction. Multi submodules inherit this behavior: each
-submodule's `inner_create_formulation` is called from
-`init_nested_module`, and by that point `compound_id()` already
+There's nothing to schedule — the engine drives restore implicitly as
+part of the formulation's own construction. Multi submodules inherit
+this behavior: each submodule's `inner_create_formulation` is called
+from `init_nested_module`, and by that point `compound_id()` already
 returns the injected three-part key.
 
-`ctx.current_time_step`, `ctx.total_steps`, and `ctx.timestamp` are
-not used for record matching — the record to restore is selected by
+`ctx.current_time_step` and `ctx.timestamp` are not used for record
+matching — the record to restore is selected by
 `serialization.restore.step` or `serialization.restore.timestamp`
 from config. The placeholder values here exist only for error-message
 context should restore fail.
@@ -726,13 +712,15 @@ Formulation_Manager config parsing
   │    │
   │    └─ (Bmi_Multi_Formulation: above runs once per submodule)
   │
-  └─ Layer::update_models per timestep:
+  ├─ schedule_protocols() for each layer
+  │
+  └─ Layer::run_timestep() per timestep:
        │
-       └─ for each catchment:
-            ├─ get_response()
-            ├─ check_mass_balance()
-            └─ checkpoint_state()                     ← save here
-                 └─ Protocol::SERIALIZATION run()
+       ├─ get_response() for each catchment
+       │
+       └─ TimerWheel::end_step(), for each module due:
+            ├─ Protocol::MASS_BALANCE run()
+            └─ Protocol::SERIALIZATION run()          ← save here
 ```
 
 ---
@@ -863,9 +851,9 @@ inherits the realization default.
 
 If no `serialization` block is present at the top level and no
 catchment supplies one in its params, no serialization happens —
-identical to the pre-feature behavior of ngen. The engine's
-`checkpoint_state` and `create_model` restore calls still fire, but
-the protocols inside are silently disabled and return immediately.
+identical to the pre-feature behavior of ngen. The engine doesn't
+schedule any saves, and the protocol that `create_model` calls on to
+restore is silently disabled and returns immediately.
 
 ### Path templating
 

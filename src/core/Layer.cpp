@@ -78,10 +78,6 @@ void ngen::Layer::update_models(const Step& step)
         HY_CatchmentRealization::Response response;
         try{
             response = realization->get_response(step.index, model_step_seconds);
-            // Check mass balance if able
-            formulation->check_mass_balance(step.index, simulation_time.get_total_output_times(), step.timestamp);
-            // Checkpoint state via the serialization protocol (no-op when unconfigured)
-            formulation->checkpoint_state(step.index, simulation_time.get_total_output_times(), step.timestamp);
         }
         catch(models::external::State_Exception& e){
             std::string msg = e.what();

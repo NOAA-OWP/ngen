@@ -349,23 +349,31 @@ namespace realization {
         const std::vector<std::string> get_bmi_input_variables() const override;
         const std::vector<std::string> get_bmi_output_variables() const override;
 
-        virtual void check_mass_balance(const int& iteration, const int& total_steps, const std::string& timestamp) const override {
-            //Create the protocol context, each member is const, and cannot change during the check
-            models::bmi::protocols::Context ctx{iteration, total_steps, timestamp, id};
-            (void) bmi_protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, ctx);
+        std::vector<Bmi_Module_Formulation const*> get_bmi_modules() const override { return {this}; }
+
+        /**
+         * How often this module is configured to run a protocol
+         *
+         * @return Every how many time steps, or a negative number for only the last one. 0 if it's not to run it.
+         */
+        int get_protocol_frequency(models::bmi::protocols::Protocol protocol) const {
+            return bmi_protocols.get_frequency(protocol);
         }
 
-        /** @brief Per-timestep save hook — see Formulation::checkpoint_state.
+        /**
+         * Run a protocol on this module's model as it is now, regardless of how often it's configured to
          *
-         * Uses `compound_id()` (not raw `id`) for the Context so records land
-         * in the shared checkpoint file keyed by the full engine-level
-         * identity — single-BMI formulations tag with
-         * `<catchment>:<model_type_name>`, multi submodules with the
-         * three-part compound injected during submodule construction.
+         * @param protocol
+         * @param time_step The last time step that the model ran
+         * @param timestamp The time of that step
+         *
+         * @throws ProtocolError If the protocol fails and that's configured to be fatal
          */
-        void checkpoint_state(const int& iteration, const int& total_steps, const std::string& timestamp) const override {
-            models::bmi::protocols::Context ctx{iteration, total_steps, timestamp, compound_id()};
-            (void) bmi_protocols.run(models::bmi::protocols::Protocol::SERIALIZATION, ctx);
+        void run_protocol(models::bmi::protocols::Protocol protocol, int time_step, const std::string& timestamp) const {
+            // Saved states are keyed by the module's full identity. Mass balance only needs an ID for its messages.
+            const bool balance = protocol == models::bmi::protocols::Protocol::MASS_BALANCE;
+            const std::string context_id = balance ? id : compound_id();
+            (void) bmi_protocols.run(protocol, {time_step, timestamp, context_id});
         }
 
     protected:

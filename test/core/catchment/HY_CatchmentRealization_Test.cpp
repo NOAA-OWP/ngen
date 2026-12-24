@@ -25,8 +25,6 @@ class Depth_Formulation : public realization::Formulation {
     std::string get_formulation_type() const override { return "depth_stub"; }
     void create_formulation(boost::property_tree::ptree&, geojson::PropertyMap*) override {}
     void create_formulation(geojson::PropertyMap) override {}
-    void check_mass_balance(const int&, const int&, const std::string&) const override {}
-    void checkpoint_state(const int&, const int&, const std::string&) const override {}
     void update(time_step_t, time_step_t) override {}
     double get_response(time_step_t, time_step_t) override { return depth; }
     std::vector<utils::OutputField> get_output_fields() const override { return {}; }

@@ -37,6 +37,7 @@ using models::bmi::protocols::LEAKED_MASS_NAME;
 using models::bmi::protocols::NgenBmiProtocols;
 using models::bmi::protocols::RunStatus;
 using models::bmi::protocols::OUTPUT_MASS_NAME;
+using models::bmi::protocols::Protocol;
 using models::bmi::protocols::ProtocolError;
 using models::bmi::protocols::STORED_MASS_NAME;
 using nonstd::expected_lite::expected;
@@ -157,7 +158,7 @@ class Bmi_Mass_Balance_Test : public Bmi_Cpp_Test_Adapter {
 TEST_F(Bmi_Mass_Balance_Test, bad_model) {
     model           = nullptr; // simulate uninitialized model
     auto properties = MassBalanceMock(true).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols     = NgenBmiProtocols(model, properties);
     std::string output = testing::internal::GetCapturedStderr();
@@ -174,7 +175,7 @@ TEST_F(Bmi_Mass_Balance_Test, bad_model) {
 }
 
 TEST_F(Bmi_Mass_Balance_Test, default_construct) {
-    auto context   = make_context(0, 2, time, model_name);
+    auto context   = make_context(0, time, model_name);
     auto protocols = NgenBmiProtocols();
     testing::internal::CaptureStderr();
     auto result = protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, context);
@@ -190,7 +191,7 @@ TEST_F(Bmi_Mass_Balance_Test, default_construct) {
  * so this must not read as the model having been found wanting.
  */
 TEST_F(Bmi_Mass_Balance_Test, unconfigured_reports_disabled) {
-    auto context = make_context(0, 2, time, model_name);
+    auto context = make_context(0, time, model_name);
     geojson::PropertyMap nothing;
     auto protocols = NgenBmiProtocols(model, nothing);
     auto result = protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, context);
@@ -201,7 +202,7 @@ TEST_F(Bmi_Mass_Balance_Test, unconfigured_reports_disabled) {
 
 TEST_F(Bmi_Mass_Balance_Test, check) {
     auto properties = MassBalanceMock(true).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
     (void)protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, context);
@@ -209,7 +210,7 @@ TEST_F(Bmi_Mass_Balance_Test, check) {
     time = "t1";
     (void)protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 2, time, model_name)
+        make_context(1, time, model_name)
     );
     std::string output = testing::internal::GetCapturedStderr();
     // Not warning/errors printed, and no exceptions thrown is success
@@ -218,14 +219,14 @@ TEST_F(Bmi_Mass_Balance_Test, check) {
 
 TEST_F(Bmi_Mass_Balance_Test, warns) {
     auto properties = MassBalanceMock(false).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols    = NgenBmiProtocols(model, properties);
     double mass_error = 100;
     model->SetValue(STORED_MASS_NAME, &mass_error); // Force a mass balance error
     auto result = protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 2, time, model_name)
+        make_context(1, time, model_name)
     );
     // The expected should be an error not a value (void in this case)
     EXPECT_FALSE(result.has_value()); // should have a warning!!!
@@ -238,7 +239,7 @@ TEST_F(Bmi_Mass_Balance_Test, warns) {
 
 TEST_F(Bmi_Mass_Balance_Test, storage_fails) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
 
     auto protocols = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
@@ -249,7 +250,7 @@ TEST_F(Bmi_Mass_Balance_Test, storage_fails) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         ),
         ProtocolError
     );
@@ -257,7 +258,7 @@ TEST_F(Bmi_Mass_Balance_Test, storage_fails) {
         // This should throw, so result won't be defined...
         auto result = protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         );
     } catch (ProtocolError& e) {
         // std::cerr << e.to_string() << std::endl;
@@ -270,7 +271,7 @@ TEST_F(Bmi_Mass_Balance_Test, storage_fails) {
 
 TEST_F(Bmi_Mass_Balance_Test, in_fails) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     auto protocols  = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
     time              = "t1";
@@ -279,7 +280,7 @@ TEST_F(Bmi_Mass_Balance_Test, in_fails) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         ),
         ProtocolError
     );
@@ -287,7 +288,7 @@ TEST_F(Bmi_Mass_Balance_Test, in_fails) {
         // This should throw, so result won't be defined...
         auto result = protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         );
     } catch (ProtocolError& e) {
         // std::cerr << e.to_string() << std::endl;
@@ -300,7 +301,7 @@ TEST_F(Bmi_Mass_Balance_Test, in_fails) {
 
 TEST_F(Bmi_Mass_Balance_Test, out_fails) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     auto protocols  = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
     time              = "t1";
@@ -309,7 +310,7 @@ TEST_F(Bmi_Mass_Balance_Test, out_fails) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         ),
         ProtocolError
     );
@@ -317,7 +318,7 @@ TEST_F(Bmi_Mass_Balance_Test, out_fails) {
         // This should throw, so result won't be defined...
         auto result = protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         );
     } catch (ProtocolError& e) {
         // std::cerr << e.to_string() << std::endl;
@@ -330,7 +331,7 @@ TEST_F(Bmi_Mass_Balance_Test, out_fails) {
 
 TEST_F(Bmi_Mass_Balance_Test, leaked_fails) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     auto protocols  = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
     time              = "t1";
@@ -339,7 +340,7 @@ TEST_F(Bmi_Mass_Balance_Test, leaked_fails) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         ),
         ProtocolError
     );
@@ -347,7 +348,7 @@ TEST_F(Bmi_Mass_Balance_Test, leaked_fails) {
         // This should throw, so result won't be defined...
         auto result = protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         );
     } catch (ProtocolError& e) {
         // std::cerr << e.to_string() << std::endl;
@@ -361,7 +362,7 @@ TEST_F(Bmi_Mass_Balance_Test, leaked_fails) {
 TEST_F(Bmi_Mass_Balance_Test, tolerance_fails) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
     ;
-    auto context   = make_context(0, 2, time, model_name);
+    auto context   = make_context(0, time, model_name);
     auto protocols = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
     double mass_error;
@@ -371,7 +372,7 @@ TEST_F(Bmi_Mass_Balance_Test, tolerance_fails) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(0, 2, time, model_name)
+            make_context(0, time, model_name)
         ),
         ProtocolError
     );
@@ -379,7 +380,7 @@ TEST_F(Bmi_Mass_Balance_Test, tolerance_fails) {
         // This should throw, so result won't be defined...
         auto result = protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(0, 2, time, model_name)
+            make_context(0, time, model_name)
         );
     } catch (ProtocolError& e) {
         // std::cerr << e.to_string() << std::endl;
@@ -392,7 +393,7 @@ TEST_F(Bmi_Mass_Balance_Test, tolerance_fails) {
 
 TEST_F(Bmi_Mass_Balance_Test, tolerance_passes) {
     auto properties = MassBalanceMock(true, 1e-5).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     auto protocols  = NgenBmiProtocols(model, properties);
     model->Update(); // advance model
     double mass_error;
@@ -402,14 +403,14 @@ TEST_F(Bmi_Mass_Balance_Test, tolerance_passes) {
     // should not thow!
     auto result = protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(0, 2, time, model_name)
+        make_context(0, time, model_name)
     );
     EXPECT_TRUE(result.has_value()); // should pass
 }
 
 TEST_F(Bmi_Mass_Balance_Test, disabled) {
     auto properties = MassBalanceMock(true, 1e-5, 1, false).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
 
@@ -421,7 +422,7 @@ TEST_F(Bmi_Mass_Balance_Test, disabled) {
     model->SetValue(STORED_MASS_NAME, &mass_error); // Force a mass balance error
     result = protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 2, time, model_name)
+        make_context(1, time, model_name)
     );
     // should not throw, as mass balance is disabled
     EXPECT_TRUE(result.has_value()); // should pass, as mass balance is disabled
@@ -432,7 +433,7 @@ TEST_F(Bmi_Mass_Balance_Test, disabled) {
 
 TEST_F(Bmi_Mass_Balance_Test, unconfigured) {
     auto properties = noneConfig;
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
 
@@ -444,7 +445,7 @@ TEST_F(Bmi_Mass_Balance_Test, unconfigured) {
     model->SetValue(STORED_MASS_NAME, &mass_error); // Force a mass balance error
     result = protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 2, time, model_name)
+        make_context(1, time, model_name)
     );
     // should not throw, as mass balance is disabled
     EXPECT_TRUE(result.has_value()); // should pass, as mass balance is disabled
@@ -453,179 +454,49 @@ TEST_F(Bmi_Mass_Balance_Test, unconfigured) {
     EXPECT_EQ(output, "");
 }
 
-TEST_F(Bmi_Mass_Balance_Test, frequency) {
-    auto properties   = MassBalanceMock(true, 1e-5, 2).as_json_property();
-    auto context      = make_context(0, 2, time, model_name);
-    auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10; // Force a mass balance error above tolerance
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Check initial mass balance -- should error which indicates it was propoerly checked
-    // per frequency setting
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(0, 2, time, model_name)
-        ),
-        ProtocolError
-    );
-    time = "t1";
-    model->Update(); // advance model
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Call mass balance check again, this should NOT error, since the actual check
-    // should be skipped due to the frequency setting
-    auto result = protocols.run(
-        models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 2, time, model_name)
-    );
-    EXPECT_TRUE(result.has_value()); // should pass
-    time = "t2";
-    model->Update(); // advance model
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Check mass balance again, this SHOULD error since the previous mass balance
-    // will propagate, and it should now be checked based on the frequency
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(2, 2, time, model_name)
-        ),
-        ProtocolError
-    );
-}
-
-TEST_F(Bmi_Mass_Balance_Test, frequency_zero) {
-    auto properties   = MassBalanceMock(true, 1e-5, 0).as_json_property();
-    auto context      = make_context(0, 2, time, model_name);
-    auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10; // Force a mass balance error above tolerance
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    auto result = protocols.run(
-        models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(0, 2, time, model_name)
-    );
-    EXPECT_TRUE(result.has_value()); // should pass, frequency 0 means never check
-}
-
-TEST_F(Bmi_Mass_Balance_Test, frequency_end) {
-    // Context contract: current_time_step is drawn from [0, total_steps - 1].
-    // For a 3-step run, indices 0 and 1 must skip the check (frequency=-1
-    // only fires at the end) and index 2 must fire, since
-    // total_steps - 1 == 2 is the last in-range index.
-    auto properties   = MassBalanceMock(true, 1e-5, -1).as_json_property();
-    auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10; // Force a mass balance error above tolerance
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Check initial mass balance -- should not error due to frequency setting
-    auto result = protocols.run(
-        models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(0, 3, time, model_name)
-    );
-    EXPECT_TRUE(result.has_value()); // should pass
-    time = "t1";
-    model->Update(); // advance model
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Call mass balance check again, this should NOT error, since the actual check
-    // should be skipped due to the frequency setting
-    result = protocols.run(
-        models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(1, 3, time, model_name)
-    );
-    EXPECT_TRUE(result.has_value()); // should pass
-    time = "t2";
-    model->Update(); // advance model
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    // Check mass balance again, this SHOULD error since its the last timestep
-    // (current_time_step == total_steps - 1) and the mass balance violation
-    // should now be observable.
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(2, 3, time, model_name)
-        ),
-        ProtocolError
-    );
-}
-
-TEST_F(Bmi_Mass_Balance_Test, frequency_end_single_step) {
-    // Boundary case: N=1, where the first step is also the last.
-    // current_time_step=0 and total_steps=1, so the sentinel
-    // (current_time_step == total_steps - 1) is `0 == 0` and the check
-    // must fire. The pre-fix comparison `current == total` was `0 == 1`
-    // here — false — so a single-step run with frequency=-1 would have
-    // silently skipped the check, even though it's the only chance to
-    // verify mass balance.
-    auto properties   = MassBalanceMock(true, 1e-5, -1).as_json_property();
-    auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10; // Force a mass balance error above tolerance
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(0, 1, time, model_name)
-        ),
-        ProtocolError
-    );
-}
-
-TEST_F(Bmi_Mass_Balance_Test, frequency_end_large_n) {
-    // Confirm that across a longer run the end-sentinel fires exactly once,
-    // on the last step, and not on any intermediate step. Steps [0, N-2)
-    // must not throw (check skipped); step N-1 must throw (violation
-    // observed).
-    auto properties   = MassBalanceMock(true, 1e-5, -1).as_json_property();
-    auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10; // Force a mass balance error above tolerance
-
-    constexpr int N = 5;
-    for (int k = 0; k < N - 1; ++k) {
-        model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-        auto r = protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(k, N, "t" + std::to_string(k), model_name)
-        );
-        EXPECT_TRUE(r.has_value()) << "frequency=-1 must not fire at step " << k;
-        model->Update();
+// The frequency is for the caller of run() to go by. See ngen::schedule_protocols().
+TEST_F(Bmi_Mass_Balance_Test, get_frequency) {
+    struct Case {
+        int configured;
+        bool check;
+        int expected;
+    };
+    const Case cases[] =
+        {
+        //  configured  check  expected
+            {        1,  true,        1}
+        ,   {        2,  true,        2}
+        ,   {        0,  true,        0}
+        ,   {       -1,  true,       -1}
+        ,   {     -100,  true,     -100}
+        ,   {        2, false,        0}
+        };
+    for (const auto& c : cases) {
+        auto properties = MassBalanceMock(true, 1e-5, c.configured, c.check).as_json_property();
+        EXPECT_EQ(NgenBmiProtocols(model, properties).get_frequency(Protocol::MASS_BALANCE), c.expected)
+            << "configured as " << c.configured << ", check " << c.check;
     }
-    // Last step: violation must be observed.
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(N - 1, N, "t" + std::to_string(N - 1), model_name)
-        ),
-        ProtocolError
-    );
+
+    EXPECT_EQ(NgenBmiProtocols(model, noneConfig).get_frequency(Protocol::MASS_BALANCE), 0);
+    EXPECT_EQ(NgenBmiProtocols().get_frequency(Protocol::MASS_BALANCE), 0); // no model to support it
 }
 
-TEST_F(Bmi_Mass_Balance_Test, frequency_negative_other_than_minus_one) {
-    // Any negative frequency takes the same end-of-run branch — the protocol
-    // only special-cases the `frequency > 0` modulo path; the `else` branch
-    // is reached for all non-positive frequencies (and `frequency == 0` is
-    // disabled at initialize time, so it never reaches run()).
-    auto properties   = MassBalanceMock(true, 1e-5, -100).as_json_property();
+TEST_F(Bmi_Mass_Balance_Test, run_ignores_frequency) {
+    auto properties   = MassBalanceMock(true, 1e-5, 2).as_json_property();
     auto protocols    = NgenBmiProtocols(model, properties);
-    double mass_error = 10;
-    // Intermediate step: should not fire.
+    double mass_error = 10; // Force a mass balance error above tolerance
     model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    auto r = protocols.run(
-        models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(0, 2, time, model_name)
-    );
-    EXPECT_TRUE(r.has_value());
-    model->Update();
-    // Last step: must fire.
-    model->SetValue(OUTPUT_MASS_NAME, &mass_error);
-    ASSERT_THROW(
-        (void)protocols.run(
-            models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
-        ),
-        ProtocolError
-    );
+    for (int step : {0, 1, 2}) {
+        EXPECT_THROW(
+            (void)protocols.run(Protocol::MASS_BALANCE, make_context(step, time, model_name)),
+            ProtocolError
+        );
+    }
 }
 
 TEST_F(Bmi_Mass_Balance_Test, nan) {
     auto properties = MassBalanceMock(true, "NaN").as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     testing::internal::CaptureStderr();
     auto protocols     = NgenBmiProtocols(model, properties);
     std::string output = testing::internal::GetCapturedStderr();
@@ -640,14 +511,14 @@ TEST_F(Bmi_Mass_Balance_Test, nan) {
     // and this should pass without error...
     auto result = protocols.run(
         models::bmi::protocols::Protocol::MASS_BALANCE,
-        make_context(0, 1, time, model_name)
+        make_context(0, time, model_name)
     );
     EXPECT_TRUE(result.has_value()); // should pass
 }
 
 TEST_F(Bmi_Mass_Balance_Test, model_nan) {
     auto properties = MassBalanceMock(true).as_json_property();
-    auto context    = make_context(0, 2, time, model_name);
+    auto context    = make_context(0, time, model_name);
     auto protocols  = NgenBmiProtocols(model, properties);
     auto result     = protocols.run(models::bmi::protocols::Protocol::MASS_BALANCE, context);
     EXPECT_TRUE(result.has_value()); // should pass
@@ -658,7 +529,7 @@ TEST_F(Bmi_Mass_Balance_Test, model_nan) {
     ASSERT_THROW(
         (void)protocols.run(
             models::bmi::protocols::Protocol::MASS_BALANCE,
-            make_context(1, 2, time, model_name)
+            make_context(1, time, model_name)
         ),
         ProtocolError
     );

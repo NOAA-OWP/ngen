@@ -177,7 +177,7 @@ TEST_F(Bmi_Deserialization_Test, bad_model) {
     auto properties = DeserializationMock(path).as_json_property();
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     EXPECT_FALSE(result.has_value());
     EXPECT_EQ(result.error().error_code(), models::bmi::protocols::Error::UNITIALIZED_MODEL);
     (void)testing::internal::GetCapturedStderr(); // drain to avoid cross-test bleed
@@ -186,7 +186,7 @@ TEST_F(Bmi_Deserialization_Test, bad_model) {
 TEST_F(Bmi_Deserialization_Test, default_construct) {
     auto protocols = NgenBmiProtocols();
     testing::internal::CaptureStderr();
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     EXPECT_FALSE(result.has_value());
     EXPECT_EQ(result.error().error_code(), models::bmi::protocols::Error::UNITIALIZED_MODEL);
     (void)testing::internal::GetCapturedStderr();
@@ -197,7 +197,7 @@ TEST_F(Bmi_Deserialization_Test, unconfigured) {
     testing::internal::CaptureStderr();
     auto protocols = NgenBmiProtocols(model, properties);
     // No config -> protocol is silently disabled regardless of file state.
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(*result, RunStatus::disabled)
         << "an unconfigured protocol reported that it ran";
@@ -223,7 +223,7 @@ TEST_F(Bmi_Deserialization_Test, disabled) {
     auto protocols = NgenBmiProtocols(model, props);
     double t_before, i1, i2, o1, o2;
     snapshot(t_before, i1, i2, o1, o2);
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
     EXPECT_EQ(*result, RunStatus::disabled)
         << "a protocol turned off by its own configuration reported that it ran";
@@ -274,7 +274,7 @@ TEST_F(Bmi_Deserialization_Test, restore_sub_block_path_overrides_top_level) {
     auto properties =
         DeserializationMock(top_path, /*step*/ "0").with_restore_path(sub_path).as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
 
     // The sub-block path's payload (222.0) must win, not the top-level (111.0).
@@ -298,7 +298,7 @@ TEST_F(Bmi_Deserialization_Test, restore_sub_block_path_only) {
     // No "'path' not specified" warning must fire — the sub-block path satisfies it.
     EXPECT_EQ(testing::internal::GetCapturedStderr(), "");
 
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -330,7 +330,7 @@ TEST_F(Bmi_Deserialization_Test, restore_fixed_step) {
     // Ask for step=0. The distractor must be ignored; the step=5 record must not win.
     auto properties = DeserializationMock(path, /*step*/ "0").as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -356,7 +356,7 @@ TEST_F(Bmi_Deserialization_Test, restore_latest_step) {
 
     auto properties = DeserializationMock(path, /*step*/ "latest").as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -385,7 +385,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_compound_prefix) {
 
     // Lookup still uses the full record id (`by_id_` is keyed by the
     // full string; only the build-time subset filter normalizes).
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", record_id));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -409,7 +409,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_matches_multi_submodule_prefix) {
         DeserializationMock(path, /*step*/ "latest").with_id_subset({"cat-1"}).with_id_separators(":.").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
 
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", record_id));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -431,7 +431,7 @@ TEST_F(Bmi_Deserialization_Test, id_subset_does_not_match_unrelated_prefix) {
                           .as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     testing::internal::CaptureStderr();
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", record_id));
     EXPECT_FALSE(result.has_value());
     (void)testing::internal::GetCapturedStderr();
 }
@@ -446,7 +446,7 @@ TEST_F(Bmi_Deserialization_Test, missing_id_warns) {
     auto properties =
         DeserializationMock(path, /*step*/ "latest", /*fatal*/ false).as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_FALSE(result.has_value());
     EXPECT_THAT(
         result.error().to_string(),
@@ -465,7 +465,7 @@ TEST_F(Bmi_Deserialization_Test, missing_id_throws) {
         DeserializationMock(path, /*step*/ "latest", /*fatal*/ true).as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     ASSERT_THROW(
-        (void)protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name)),
+        (void)protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name)),
         ProtocolError
     );
 }
@@ -479,7 +479,7 @@ TEST_F(Bmi_Deserialization_Test, missing_step_warns) {
 
     auto properties = DeserializationMock(path, /*step*/ "5", /*fatal*/ false).as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
-    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_FALSE(result.has_value());
     EXPECT_THAT(
         result.error().to_string(),
@@ -493,7 +493,7 @@ TEST_F(Bmi_Deserialization_Test, missing_file_warns) {
     auto properties =
         DeserializationMock(path, /*step*/ "latest", /*fatal*/ false).as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
-    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+    auto result    = protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_FALSE(result.has_value());
     EXPECT_THAT(result.error().to_string(), testing::HasSubstr("no matching record"));
 }
@@ -537,7 +537,7 @@ TEST_F(Bmi_Deserialization_Test, restore_by_timestamp) {
     auto properties = DeserializationMock::by_timestamp(path, "1448931600").as_json_property();
     auto protocols  = NgenBmiProtocols(model, properties);
     auto result =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "unused", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "unused", model_name));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -564,7 +564,7 @@ TEST_F(Bmi_Deserialization_Test, restore_timestamp_wins_over_step) {
         DeserializationMock::both(path, /*step*/ "5", /*timestamp*/ "0").as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     auto result =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "unused", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "unused", model_name));
     ASSERT_TRUE(result.has_value());
 
     double t, i1, i2, o1, o2;
@@ -584,7 +584,7 @@ TEST_F(Bmi_Deserialization_Test, missing_timestamp_warns) {
         DeserializationMock::by_timestamp(path, "1577836800", /*fatal*/ false).as_json_property();
     auto protocols = NgenBmiProtocols(model, properties);
     auto result =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "unused", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "unused", model_name));
     ASSERT_FALSE(result.has_value());
     EXPECT_THAT(result.error().to_string(), testing::HasSubstr("at timestamp '1577836800'"));
 }
@@ -614,7 +614,7 @@ TEST_F(Bmi_Deserialization_Test, unparseable_timestamp_warns_when_non_fatal) {
     // Restore is disabled — subsequent run() is a no-op (no throw,
     // no record lookup), returns the success arm.
     auto result =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "unused", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "unused", model_name));
     EXPECT_TRUE(result.has_value());
 }
 
@@ -650,7 +650,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip) {
     snapshot(t_ref, i1_ref, i2_ref, o1_ref, o2_ref);
 
     // Save at step 1.
-    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, 3, "3600", model_name));
+    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", model_name));
     ASSERT_TRUE(save_r.has_value());
     ASSERT_TRUE(file_exists(path));
 
@@ -661,7 +661,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip) {
 
     // Restore (step=latest finds the only record we wrote: step 1).
     auto restore_r =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "restore", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "restore", model_name));
     ASSERT_TRUE(restore_r.has_value());
 
     double t, i1, i2, o1, o2;
@@ -695,7 +695,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip_by_timestamp) {
 
     // Save with the timestamp we'll later restore by.
     auto save_r =
-        protocols.run(Protocol::SERIALIZATION, make_context(1, 3, save_timestamp, model_name));
+        protocols.run(Protocol::SERIALIZATION, make_context(1, save_timestamp, model_name));
     ASSERT_TRUE(save_r.has_value());
 
     // Advance, then restore — the record was keyed by timestamp, not step.
@@ -704,7 +704,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip_by_timestamp) {
     ASSERT_NE(model->GetCurrentTime(), t_ref);
 
     auto restore_r =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 0, "unused", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "unused", model_name));
     ASSERT_TRUE(restore_r.has_value());
 
     double t, i1, i2, o1, o2;
@@ -738,7 +738,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip_split_paths) {
 
     // Restore from restore_path.
     auto restore_r =
-        protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", model_name));
+        protocols.run(Protocol::DESERIALIZATION, make_context(0, "t0", model_name));
     ASSERT_TRUE(restore_r.has_value());
     double t, i1, i2, o1, o2;
     snapshot(t, i1, i2, o1, o2);
@@ -747,7 +747,7 @@ TEST_F(Bmi_Deserialization_Test, save_restore_roundtrip_split_paths) {
 
     // Step and save — the save must land in save_path, not restore_path.
     model->Update();
-    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, 2, "3600", model_name));
+    auto save_r = protocols.run(Protocol::SERIALIZATION, make_context(1, "3600", model_name));
     ASSERT_TRUE(save_r.has_value());
     EXPECT_TRUE(file_exists(save_path));
 

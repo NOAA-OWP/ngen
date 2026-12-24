@@ -26,6 +26,16 @@ namespace ngen
     /// Print the timestep that a layer is about to run, every 100 timesteps
     void schedule_progress_reports(Layer& layer);
 
+    /**
+     * Run the protocols of a layer's BMI modules, each as often as it's configured to
+     *
+     * Mass balance is checked before saving any state, so none is saved at a timestep that fails a fatal check. A
+     * negative frequency is for only running a protocol at the last timestep of an execution.
+     *
+     * Restoring a saved state isn't something to schedule. That's done when formulations are created.
+     */
+    void schedule_protocols(Layer& layer);
+
     /// Write the outputs of each of a layer's catchments, at every timestep
     void schedule_catchment_output(Layer& layer, std::shared_ptr<utils::CatchmentOutputsMgr> outputs);
 

@@ -24,6 +24,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 - Python 3.12 is the minimum Python version for builds with Python enabled (`NGEN_WITH_PYTHON`), up from 3.6.8, matching what CI tests. Configuring with an older Python now fails.
 - Progress is reported at every 100th time step of each layer, along with the time being simulated. This replaces separate messages at every 100th output interval and every 1000th time step.
 - A layer's output for a time step is written once all of its catchments have run it, rather than as each one does, so a simulation that fails partway through a time step leaves no output from it.
+- Mass balance checks and saves of model states are done once all of a layer's catchments have run a time step, rather than as each one does, with all of the checks coming before any of the saves.
 
 ### Changed
 

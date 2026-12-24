@@ -14,7 +14,7 @@ WITHOUT WARRANTIES OR CONDITIONS OF ANY KIND, either express or implied.
 See the License for the specific language governing permissions and
 limitations under the License.
 ------------------------------------------------------------------------
-Version 0.3 (see mass_balance.hpp for details)
+Version 0.4 (see mass_balance.hpp for details)
 
 Version 0.2
 Implement error handling via expected<T, ProtocolError> and error_or_warning
@@ -57,42 +57,27 @@ auto NgenMassBalance::run(const ModelPtr& model, const Context& ctx) const
     } else if (!supported) {
         return RunStatus::not_supported;
     }
-    bool check_step = false;
-    // if frequency was set to -1 (or any negative), only check at the end
-    // use <= to avoid a potential divide by zero should frequency be 0
-    //(though frequency 0 should have been caught during initialization and check disabled)
-    if (frequency > 0) {
-        check_step = (ctx.current_time_step % frequency) == 0;
-    }
-    // Context contract: current_time_step is the index of the step just
-    // computed, in [0, total_steps - 1]. The end-of-run sentinel at this
-    // position is therefore total_steps - 1.
-    else if (ctx.current_time_step == ctx.total_steps - 1) {
-        check_step = true;
-    }
 
-    if(check_step) {
-        double mass_balance;
-        const double mass_in     = models::bmi::GetValue<double>(*model, INPUT_MASS_NAME)[0];
-        const double mass_out    = models::bmi::GetValue<double>(*model, OUTPUT_MASS_NAME)[0];
-        const double mass_stored = models::bmi::GetValue<double>(*model, STORED_MASS_NAME)[0];
-        const double mass_leaked = models::bmi::GetValue<double>(*model, LEAKED_MASS_NAME)[0];
-        // TODO consider unit conversion if/when it becomes necessary
-        mass_balance = mass_in - mass_out - mass_stored - mass_leaked;
-        if (std::abs(mass_balance) > tolerance || std::isnan(mass_balance)) {
-            std::stringstream ss;
-            ss << "mass_balance: "
-               << "at timestep " << std::to_string(ctx.current_time_step)
-               << " (" + ctx.timestamp + ")" << " at feature id " << ctx.id << std::endl
-               << "\tMass balance check failed for " << model->GetComponentName() << "\n\t"
-               << INPUT_MASS_NAME << "(" << mass_in << ") - " << OUTPUT_MASS_NAME << " ("
-               << mass_out << ") - " << STORED_MASS_NAME << " (" << mass_stored << ") - "
-               << LEAKED_MASS_NAME << " (" << mass_leaked << ") = " << mass_balance << "\n\t"
-               << "tolerance: " << tolerance << std::endl;
-            return make_unexpected<ProtocolError>(
-                ProtocolError(is_fatal ? Error::PROTOCOL_ERROR : Error::PROTOCOL_WARNING, ss.str())
-            );
-        }
+    double mass_balance;
+    const double mass_in     = models::bmi::GetValue<double>(*model, INPUT_MASS_NAME)[0];
+    const double mass_out    = models::bmi::GetValue<double>(*model, OUTPUT_MASS_NAME)[0];
+    const double mass_stored = models::bmi::GetValue<double>(*model, STORED_MASS_NAME)[0];
+    const double mass_leaked = models::bmi::GetValue<double>(*model, LEAKED_MASS_NAME)[0];
+    // TODO consider unit conversion if/when it becomes necessary
+    mass_balance = mass_in - mass_out - mass_stored - mass_leaked;
+    if (std::abs(mass_balance) > tolerance || std::isnan(mass_balance)) {
+        std::stringstream ss;
+        ss << "mass_balance: "
+           << "at timestep " << std::to_string(ctx.current_time_step)
+           << " (" + ctx.timestamp + ")" << " at feature id " << ctx.id << std::endl
+           << "\tMass balance check failed for " << model->GetComponentName() << "\n\t"
+           << INPUT_MASS_NAME << "(" << mass_in << ") - " << OUTPUT_MASS_NAME << " ("
+           << mass_out << ") - " << STORED_MASS_NAME << " (" << mass_stored << ") - "
+           << LEAKED_MASS_NAME << " (" << mass_leaked << ") = " << mass_balance << "\n\t"
+           << "tolerance: " << tolerance << std::endl;
+        return make_unexpected<ProtocolError>(
+            ProtocolError(is_fatal ? Error::PROTOCOL_ERROR : Error::PROTOCOL_WARNING, ss.str())
+        );
     }
     return RunStatus::finished;
 }
@@ -195,6 +180,10 @@ auto NgenMassBalance::initialize(const ModelPtr& model, const Properties& proper
 
 bool NgenMassBalance::is_supported() const {
     return this->supported;
+}
+
+int NgenMassBalance::get_frequency() const {
+    return check && supported ? frequency : 0;
 }
 
 } // namespace protocols

@@ -16,6 +16,7 @@ limitations under the License.
 ------------------------------------------------------------------------
 Version 0.4
 run() reports a RunStatus, so a caller can tell a protocol that did nothing from one that ran
+Add get_frequency(), and leave it up to the caller of run() when to run a protocol
 
 Version 0.3
 Remove "supported" member variable and added is_supported() method to protocol interface
@@ -121,7 +122,6 @@ constexpr const char* const ID_SEPARATORS_KEY = "id_separators";
 
 struct Context {
     const int current_time_step;
-    const int total_steps;
     const std::string& timestamp;
     const std::string& id;
 };
@@ -231,6 +231,19 @@ class NgenBmiProtocol {
      *
      */
     virtual bool is_supported() const = 0;
+
+    /**
+     * @brief How often the protocol is configured to run
+     *
+     * Protocols run whenever `run()` is called. It's up to the caller to do that this often.
+     *
+     * @return Every how many time steps to run it, or a negative number to only run it at the last
+     *         one. 0 if it isn't for running at time steps, or it's disabled, or the model doesn't
+     *         support it.
+     */
+    virtual int get_frequency() const {
+        return 0;
+    }
 
     /**
      * @brief Friend class for managing one or more protocols

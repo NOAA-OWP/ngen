@@ -23,6 +23,7 @@
 #include "ConfigurationException.hpp"
 #include "FileChecker.h"
 #include "mediator/UnitsHelper.hpp"
+#include "../../utils/bmi/MockConfig.hpp"
 
 #if NGEN_WITH_PYTHON
 #include "python/InterpreterUtil.hpp"
@@ -943,13 +944,27 @@ TEST_F(Bmi_Multi_Formulation_Test, GetAvailableVariableNames) {
     }
 }
 
+/** Each module has protocols of its own. */
 TEST_F(Bmi_Multi_Formulation_Test, MassBalanceCheck) {
+    using models::bmi::protocols::Protocol;
     int ex_index = 6;
 
+    auto config = config_prop_ptree[ex_index];
+    int frequency = 2;
+    for (auto& module : config.get_child("modules")) {
+        module.second.put_child("params.mass_balance", MassBalanceMock(true, 1e-5, frequency++).get());
+    }
+
     Bmi_Multi_Formulation formulation(catchment_ids[ex_index], std::make_unique<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    formulation.create_formulation(config_prop_ptree[ex_index]);
-    
-    formulation.check_mass_balance(0, 1, "t0");
+    formulation.create_formulation(config);
+
+    std::vector<int> frequencies;
+    for (const auto* module : formulation.get_bmi_modules()) {
+        frequencies.push_back(module->get_protocol_frequency(Protocol::MASS_BALANCE));
+        module->run_protocol(Protocol::MASS_BALANCE, 0, "t0");
+    }
+    // Out of the C, Fortran and Python models, only the C one supports this protocol
+    EXPECT_EQ(frequencies, std::vector<int>({2, 0, 0}));
 }
 
 #endif // NGEN_WITH_BMI_C || NGEN_WITH_BMI_FORTRAN || NGEN_WITH_PYTHON

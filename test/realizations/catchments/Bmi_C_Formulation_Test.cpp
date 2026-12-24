@@ -690,6 +690,7 @@ using models::bmi::protocols::INPUT_MASS_NAME;
 using models::bmi::protocols::OUTPUT_MASS_NAME;
 using models::bmi::protocols::STORED_MASS_NAME;
 using models::bmi::protocols::LEAKED_MASS_NAME;
+using models::bmi::protocols::Protocol;
 using models::bmi::protocols::ProtocolError;
 
 TEST_F(Bmi_C_Formulation_Test, check_mass_balance) {
@@ -700,9 +701,9 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance) {
     // mass balance failure will throw an exception
     ptree.put_child("mass_balance", MassBalanceMock(true).get());
     formulation.create_formulation(ptree);
-    formulation.check_mass_balance(0, 2, "t0");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
-    formulation.check_mass_balance(1, 2, "t1");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 1, "t1");
 }
 
 TEST_F(Bmi_C_Formulation_Test, check_mass_balance_warns) {
@@ -712,13 +713,13 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_warns) {
     auto ptree = config_prop_ptree[ex_index];
     ptree.put_child("mass_balance", MassBalanceMock(false).get());
     formulation.create_formulation(ptree);
-    //formulation.check_mass_balance(0, 1, "t0");
+    //formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
     double mass_error = 100;
     get_friend_bmi_model(formulation)->SetValue(STORED_MASS_NAME, &mass_error); // Force a mass balance error
-    //ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), MassBalanceWarning);
+    //ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), MassBalanceWarning);
     testing::internal::CaptureStderr();
-    formulation.check_mass_balance(0, 1, "t0");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     std::string output = testing::internal::GetCapturedStderr();
     std::cerr << output;
     EXPECT_THAT(output, testing::HasSubstr("Warning(Protocol)::mass_balance:"));
@@ -731,14 +732,14 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_stored_fails) {
     auto ptree = config_prop_ptree[ex_index];
     ptree.put_child("mass_balance", MassBalanceMock(true).get());
     formulation.create_formulation(ptree);
-    //formulation.check_mass_balance(0, 1, "t0");
+    //formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
     double mass_error = 100;
     get_friend_bmi_model(formulation)->SetValue(STORED_MASS_NAME, &mass_error); // Force a mass balance error
-    //formulation.check_mass_balance(0, 1, "t0");
-    ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), ProtocolError);
+    //formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
+    ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), ProtocolError);
     try{
-        formulation.check_mass_balance(0, 1, "t0");
+        formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     }
     catch (ProtocolError& e) {
         std::cerr << e.to_string() << std::endl;
@@ -756,9 +757,9 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_in_fails_a) {
     formulation.get_response(1, 3600);
     double mass_error = 2;
     get_friend_bmi_model(formulation)->SetValue(INPUT_MASS_NAME, &mass_error); // Force a mass balance error
-    ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), ProtocolError);
+    ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), ProtocolError);
     try{
-        formulation.check_mass_balance(0, 1, "t0");
+        formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     }
     catch (ProtocolError& e) {
         std::cerr << e.to_string() << std::endl;
@@ -776,9 +777,9 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_out_fails) {
     formulation.get_response(1, 3600);
     double mass_error = 2;
     get_friend_bmi_model(formulation)->SetValue(OUTPUT_MASS_NAME, &mass_error); // Force a mass balance error
-    ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), ProtocolError);
+    ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), ProtocolError);
     try{
-        formulation.check_mass_balance(0, 1, "t0");
+        formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     }
     catch (ProtocolError& e) {
         std::cerr << e.to_string() << std::endl;
@@ -796,9 +797,9 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_leaked_fails) {
     formulation.get_response(1, 3600);
     double mass_error = 2;
     get_friend_bmi_model(formulation)->SetValue(LEAKED_MASS_NAME, &mass_error); // Force a mass balance error
-    ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), ProtocolError);
+    ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), ProtocolError);
     try{
-        formulation.check_mass_balance(0, 1, "t0");
+        formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     }
     catch (ProtocolError& e) {
         std::cerr << e.to_string() << std::endl;
@@ -813,15 +814,15 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_tolerance) {
     auto ptree = config_prop_ptree[ex_index];
     ptree.put_child("mass_balance", MassBalanceMock(true, 1e-5).get());
     formulation.create_formulation(ptree);
-    //formulation.check_mass_balance(0, "t0");
+    //formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
     double mass_error;
     get_friend_bmi_model(formulation)->GetValue(INPUT_MASS_NAME, &mass_error);
     mass_error += 1e-4; // Force a mass balance error not within tolerance
     get_friend_bmi_model(formulation)->SetValue(INPUT_MASS_NAME, &mass_error); // Force a mass balance error
-    ASSERT_THROW(formulation.check_mass_balance(0, 1, "t0"), ProtocolError);
+    ASSERT_THROW(formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"), ProtocolError);
     try{
-        formulation.check_mass_balance(0, 1, "t0");
+        formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     }
     catch (ProtocolError& e) {
         std::cerr << e.to_string() << std::endl;
@@ -836,13 +837,13 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_tolerance_a) {
     auto ptree = config_prop_ptree[ex_index];
     ptree.put_child("mass_balance", MassBalanceMock(true, 1e-5).get());
     formulation.create_formulation(ptree);
-    //formulation.check_mass_balance(0, 1, "t0");
+    //formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
     double mass_error;
     get_friend_bmi_model(formulation)->GetValue(INPUT_MASS_NAME, &mass_error);
     mass_error += 1e-6; // Force a mass balance error within tolerance
     get_friend_bmi_model(formulation)->SetValue(INPUT_MASS_NAME, &mass_error); // Force a mass balance error
-    formulation.check_mass_balance(0, 1, "t0"); // Should not throw an error
+    formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0"); // Should not throw an error
 }
 
 TEST_F(Bmi_C_Formulation_Test, check_mass_balance_off) {
@@ -850,9 +851,9 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_off) {
 
     Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_shared<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     formulation.create_formulation(config_prop_ptree[ex_index]);
-    formulation.check_mass_balance(0, 2, "t0");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
-    formulation.check_mass_balance(1, 2, "t1");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 1, "t1");
 }
 
 TEST_F(Bmi_C_Formulation_Test, check_mass_balance_missing) {
@@ -864,63 +865,27 @@ TEST_F(Bmi_C_Formulation_Test, check_mass_balance_missing) {
     std::string catchment_path = "catchments." + catchment_ids[ex_index] + ".bmi_c";
     ptree.erase("mass_balance");
     formulation.create_formulation(ptree);
-    formulation.check_mass_balance(0, 2, "t0");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 0, "t0");
     formulation.get_response(1, 3600);
     double mass_error = 100;
     double more_mass_error = 99;
     get_friend_bmi_model(formulation)->SetValue(OUTPUT_MASS_NAME, &mass_error); // Force a mass balance error
     get_friend_bmi_model(formulation)->SetValue(INPUT_MASS_NAME, &more_mass_error); // Force a mass balance error
-    formulation.check_mass_balance(1, 2, "t1");
+    formulation.run_protocol(Protocol::MASS_BALANCE, 1, "t1");
 
 }
 
-TEST_F(Bmi_C_Formulation_Test, check_mass_balance_frequency) {
+TEST_F(Bmi_C_Formulation_Test, get_protocol_frequency) {
     int ex_index = 0;
 
     Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_shared<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
     auto ptree = config_prop_ptree[ex_index];
     ptree.put_child("mass_balance", MassBalanceMock(true, 1e-5, 2).get());
     formulation.create_formulation(ptree);
-    double mass_error;
-    mass_error += 10; // Force a mass balance error above tolerance
-    get_friend_bmi_model(formulation)->SetValue(OUTPUT_MASS_NAME, &mass_error); //
-    // Context contract: current_time_step is drawn from [0, total_steps - 1].
-    // For a 3-step run with frequency=2, indices 0 and 2 fire (0 % 2 == 0,
-    // 2 % 2 == 0) and index 1 is skipped.
-    //Check initial mass balance -- should error which indicates it was properly checked
-    //per frequency setting
-    ASSERT_THROW(formulation.check_mass_balance(0, 3, "t0"), ProtocolError);
-    // Call mass balance check again, this should NOT error, since the actual check
-    // should be skipped due to the frequency setting
-    formulation.check_mass_balance(1, 3, "t1");
-    // Check mass balance again, this SHOULD error since the previous mass balance
-    // will propagate, and it should now be checked based on the frequency
-    ASSERT_THROW(formulation.check_mass_balance(2, 3, "t2"), ProtocolError);
-}
 
-TEST_F(Bmi_C_Formulation_Test, check_mass_balance_frequency_1) {
-    int ex_index = 0;
-
-    Bmi_C_Formulation formulation(catchment_ids[ex_index], std::make_shared<CsvPerFeatureForcingProvider>(*forcing_params_examples[ex_index]));
-    auto ptree = config_prop_ptree[ex_index];
-    ptree.put_child("mass_balance", MassBalanceMock(true, 1e-5, -1).get());
-    formulation.create_formulation(ptree);
-    double mass_error;
-    mass_error += 10; // Force a mass balance error above tolerance
-    get_friend_bmi_model(formulation)->SetValue(OUTPUT_MASS_NAME, &mass_error); //
-    // Context contract: current_time_step is drawn from [0, total_steps - 1].
-    // For a 3-step run, indices 0 and 1 must skip the check (frequency=-1
-    // only fires at the end) and index 2 must fire, since
-    // total_steps - 1 == 2 is the last in-range index.
-    //Check initial mass balance -- should NOT error
-    formulation.check_mass_balance(0, 3, "t0");
-    // Call mass balance check again, this should NOT error, since the actual check
-    // should be skipped due to the frequency setting
-    formulation.check_mass_balance(1, 3, "t1");
-    // Check mass balance again, this SHOULD error since this is the last
-    // timestep (current_time_step == total_steps - 1) and the violation
-    // should now be observable.
-    ASSERT_THROW(formulation.check_mass_balance(2, 3, "t2"), ProtocolError);
+    EXPECT_EQ(formulation.get_bmi_modules(), std::vector<Bmi_Module_Formulation const*>({&formulation}));
+    EXPECT_EQ(formulation.get_protocol_frequency(Protocol::MASS_BALANCE), 2);
+    EXPECT_EQ(formulation.get_protocol_frequency(Protocol::SERIALIZATION), 0); // not configured
 }
 
 /**
@@ -995,17 +960,18 @@ protected:
         return responses;
     }
 
-    /** DAY_START -> MIDDAY, saving every `frequency` steps (-1: only after the last step).
-     *  Records are stamped with each step's output time, as Layer does. Returns each step's response. */
-    std::vector<double> save_first_half(int frequency = -1) {
+    /** DAY_START -> MIDDAY, saving after the last step, or after every one of them.
+     *  Records are stamped with each step's output time, as schedule_protocols() does. Returns each step's response. */
+    std::vector<double> save_first_half(bool every_step = false) {
         auto formulation = make_formulation(DAY_START, MIDDAY,
-            "{\"path\": \"" + checkpoint + "\", \"save\": {\"frequency\": " + std::to_string(frequency) +
-            ", \"fatal\": true}}");
+            "{\"path\": \"" + checkpoint + "\", \"save\": {\"fatal\": true}}");
         const time_t start = parse_simulation_time(DAY_START);
         std::vector<double> responses;
         for (int i = 0; i < 12; ++i) {
             responses.push_back(formulation->get_response(i, DT));
-            formulation->checkpoint_state(i, 12, format_time(start + i * DT));
+            if (every_step || i == 11) {
+                formulation->run_protocol(Protocol::SERIALIZATION, i, format_time(start + i * DT));
+            }
         }
         return responses;
     }
@@ -1085,7 +1051,7 @@ TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_ResumeFromLastOut
 
 /** A record's timestamp is its step's output time: restoring T gives the state shown in output row T. */
 TEST_F(Bmi_C_Formulation_Restore_Clock_Test, ExplicitTimestamp_SelectsStateFromThatOutputRow) {
-    const auto responses = save_first_half(/*frequency*/ 1);
+    const auto responses = save_first_half(/*every_step*/ true);
     ASSERT_NE(responses[4], responses[5]) << "adjacent steps must differ for this check to mean anything";
 
     // Output row 05:00 is the step at index 5; continuing from it starts at 06:00.

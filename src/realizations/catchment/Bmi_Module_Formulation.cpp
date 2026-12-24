@@ -439,16 +439,8 @@ namespace realization {
                 // will locate the matching record in the shared file and write
                 // its bytes back via SetValue(ngen::serialization_state, ...).
                 // When restore is unconfigured, disabled, or unsupported by the
-                // model, run() short-circuits and no mutation occurs. The Context
-                // carries `compound_id()` so the lookup keys by the same identity
-                // the save hook (checkpoint_state) will later use.
-                models::bmi::protocols::Context restore_ctx{
-                    /*current_time_step*/ 0,
-                    /*total_steps*/       0,
-                    /*timestamp*/         "create_model",
-                    /*id*/                compound_id()
-                };
-                (void) bmi_protocols.run(models::bmi::protocols::Protocol::DESERIALIZATION, restore_ctx);
+                // model, run() short-circuits and no mutation occurs.
+                run_protocol(models::bmi::protocols::Protocol::DESERIALIZATION, 0, "create_model");
 
                 // Deserialization *may* restore the internal model clock to its saved state.
                 // Re-compute the forcing offset so the restored model time
