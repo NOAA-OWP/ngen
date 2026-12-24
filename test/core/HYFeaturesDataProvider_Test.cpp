@@ -58,6 +58,14 @@ TEST_F(HYFeaturesDataProvider_Test, PassesRequestToTheSelectedCatchmentUnderItsS
     EXPECT_EQ(cat_1->last_selector->get_output_units(), "m3 s-1");
 }
 
+TEST_F(HYFeaturesDataProvider_Test, PassesArrayElementToTheSource) {
+    auto p = provider();
+    p.get_value(select("cat-1", "flow"), data_access::MEAN);
+    EXPECT_EQ(cat_1->last_selector->get_array_element(), 0);
+    p.get_value(CatchmentAggrDataSelector("cat-1", "flow", 1000, 3600, "m3 s-1", 3), data_access::MEAN);
+    EXPECT_EQ(cat_1->last_selector->get_array_element(), 3);
+}
+
 TEST_F(HYFeaturesDataProvider_Test, GetValuesPassesThrough) {
     auto p = provider();
     EXPECT_EQ(p.get_values(select("cat-1", "storage"), data_access::MEAN), (std::vector<double>{1.5, 1.5}));

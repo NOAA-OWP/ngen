@@ -40,11 +40,15 @@ namespace utils
     class CatchmentNetcdfOutputWriter : public CatchmentStepWriter
     {
       public:
-        /** An output variable: the name to request from the provider and write, and the units to request it in. */
+        /**
+         * An output variable: the name to request from the provider and write, the units to request it in, and which
+         * element to request if the provider has an array for it.
+         */
         struct Variable
         {
             std::string name;
             std::string units;
+            int array_element = 0;
         };
 
         /** The time steps the file holds: @ref count steps of @ref step_seconds, starting at @ref start. */

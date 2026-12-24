@@ -84,6 +84,8 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
      */
     double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override
     {
+        selector.require_first_array_element();
+
         size_t current_index;
         long time_remaining = selector.get_duration_secs();
         auto init_time = selector.get_init_time();

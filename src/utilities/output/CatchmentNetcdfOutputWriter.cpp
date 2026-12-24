@@ -206,7 +206,8 @@ void CatchmentNetcdfOutputWriter::update(long time_index, time_t epoch_time)
     for (size_t v = 0; v < variables.size(); ++v) {
         for (size_t c = 0; c < catchment_ids.size(); ++c) {
             CatchmentAggrDataSelector selector(catchment_ids[c], variables[v].name, epoch_time,
-                                               time_span.step_seconds, variables[v].units);
+                                               time_span.step_seconds, variables[v].units,
+                                               variables[v].array_element);
             local_values[c] = provider->get_value(selector, data_access::MEAN);
         }
         write_values(v, time_index, local_values);

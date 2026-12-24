@@ -51,6 +51,7 @@ With `output.catchment.format` set to `"netcdf"`, each layer of catchments is wr
   * `name` — the variable's name in the file.
   * `source` — the name to request from each catchment's formulation: one of its output variables, or a configured alias of one (default: `name`).
   * `units` — the units to write the variable in, converting from the units each formulation provides. Required; a dimensionless variable's units are written `"1"`, and other spellings of no units (such as `"none"` or `"-"`) are rejected.
+  * `array_element` — which element of `source` to write, for a variable that holds an array, such as one with a value for each soil layer (default: `0`, the first). Elements count from 0, in the order that the BMI model's flattened array holds them. To write several elements, list the variable once for each, with a different `name`. An element that a catchment's variable doesn't have stops the run, whatever `if_missing` is.
   * `if_missing` — what to write for a catchment whose formulation does not provide `source`: `"error"` (the default) stops the run; a number is written in place of the value, and `"nan"` writes the file's fill value.
 
 `grouping` and `rank_subdir` do not apply to this format. Domain layer output is still written as CSV.
@@ -61,7 +62,7 @@ To list every variable a realization's formulations can provide, run `outputConf
 outputConfigGenerator <catchment_data_path> <catchment subset ids> <nexus_data_path> <nexus subset ids> <realization_config_path> output.json
 ```
 
-It constructs and initializes the formulations as a run would, asks each catchment's BMI models for their output variables and units, and writes an `output` object to copy into the realization configuration. The object keeps the configuration's other `output` settings and replaces `catchment` with NetCDF settings naming every variable, under the name the formulation provides it by, in the units its model reports. A variable only some catchments provide has `"if_missing": "nan"`. If catchments report units for a variable that cannot be converted to one another, or report none, it lists them all and writes nothing. Give `-` in place of the file to write to standard output, where models may also print.
+It constructs and initializes the formulations as a run would, asks each catchment's BMI models for their output variables and units, and writes an `output` object to copy into the realization configuration. The object keeps the configuration's other `output` settings and replaces `catchment` with NetCDF settings naming every variable, under the name the formulation provides it by, in the units its model reports. A variable only some catchments provide has `"if_missing": "nan"`. An array variable is listed once, for its first element. If catchments report units for a variable that cannot be converted to one another, or report none, it lists them all and writes nothing. Give `-` in place of the file to write to standard output, where models may also print.
 
 Each variable is a double variable dimensioned (`feature_id`, `time`), with the units as a `units` attribute and NaN where no value was written. `feature_id` holds each catchment's id (up to 32 characters), and `time` holds the start of each step in minutes since the epoch, so the layer's time step must be a whole number of minutes. As for nexus NetCDF output, MPI builds gather each step's values to rank 0 to write, unless built with `-DNGEN_WITH_PARALLEL_NETCDF=ON`.
 
@@ -74,6 +75,8 @@ Each variable is a double variable dimensioned (`feature_id`, `time`), with the 
         "variables": [
             { "name": "Q_OUT", "units": "mm" },
             { "name": "surface_input", "source": "QINSUR", "units": "mm s-1" },
+            { "name": "soil_moisture_top", "source": "SMC", "units": "1" },
+            { "name": "soil_moisture_2nd", "source": "SMC", "units": "1", "array_element": 1 },
             { "name": "soil_storage", "source": "SOIL_STORAGE", "units": "m", "if_missing": -9999.0 }
         ]
     }
