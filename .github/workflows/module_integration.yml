@@ -1,11 +1,8 @@
 name: Module Integration Tests
 
 # Controls when the action will run.
+# TEMPORARY: disabled, other than by hand, while publishing the CI image
 on:
-  push:
-    branches: [ master, dev, notreal, release-* ]
-  pull_request:
-    branches: [ master, dev, notreal, release-* ]
   workflow_dispatch:
 
 env:

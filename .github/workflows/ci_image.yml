@@ -8,7 +8,8 @@ name: CI Image
 
 on:
   push:
-    branches: [ master ]
+    # TEMPORARY: publish from this branch too
+    branches: [ master, PhilMiller/ci-image-publish ]
     paths: &image-paths
       - .github/workflows/ci_image.yml
       - .github/actions/setup-oneapi/action.yaml # pins the oneAPI versions
@@ -96,8 +97,8 @@ jobs:
         if: ${{ github.event_name != 'pull_request' }}
         env:
           GITHUB_TOKEN: ${{ github.token }}
-          # Scheduled runs are always on the default branch
-          IS_DEFAULT_BRANCH: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
+          # TEMPORARY: tag the image latest from any branch
+          IS_DEFAULT_BRANCH: true
         run: |
           docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
           docker push "$IMAGE:$IMAGE_TAG"
