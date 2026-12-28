@@ -114,9 +114,13 @@ if [ "$run_mpi" = 1 ]; then
         echo "No MPI launcher '$mpirun' for --mpi; set MPIRUN" >&2
         exit 2
     fi
-    if command -v ompi_info > /dev/null || "$mpirun" --version 2>&1 | grep -q 'Open MPI'; then
-        open_mpi=1
-    fi
+    # Go by the launcher itself, because more than one MPI can be installed. Open MPI's gives no name if its help
+    # files are missing, as in Ubuntu 26.04's packages, so go by ompi_info for a launcher that isn't recognized.
+    case "$("$mpirun" --version 2>&1)" in
+        *'Open MPI'*) open_mpi=1 ;;
+        *'Intel(R) MPI'*|*HYDRA*) ;;
+        *) if command -v ompi_info > /dev/null; then open_mpi=1; fi ;;
+    esac
     if [ -n "${MPIRUN_ARGS+set}" ]; then
         read -r -a mpirun_args <<< "$MPIRUN_ARGS"
     elif [ "$open_mpi" = 1 ]; then
