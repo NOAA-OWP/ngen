@@ -94,34 +94,20 @@ runs:
             echo "name=${resolved}" >> "${GITHUB_OUTPUT}"
           shell: bash
 
-        - name: Update Apt
+        - name: Check for CI Image
+          # On Linux, every dependency comes from the image that docker/ci.dockerfile defines
           if: runner.os == 'Linux'
           run: |
-            sudo apt-get update
-          shell: bash
-
-        - name: Install CMake
-          if: runner.os == 'Linux'
-          run: |
-            sudo apt-get install -y --fix-missing cmake build-essential
-          shell: bash
-
-        - name: Install MPI
-          #Only use this step if Linux/ubuntu is being used
-          # Intel runs get Intel MPI from the Setup Intel oneAPI Compilers step instead.
-          if: |
-            inputs.use_mpi != 'OFF' &&
-            runner.os == 'Linux' &&
-            steps.compiler.outputs.name != 'intel'
-          id: install-mpi
-          run: |
-            sudo apt-get install -y --fix-missing libopenmpi-dev openmpi-bin openmpi-common
+            if [ ! -d "${BOOST_ROOT:-}/boost" ]; then
+              echo "::error::On Linux, ngen-build needs a job that runs in the CI image, ghcr.io/noaa-owp/ngen-ci"
+              exit 1
+            fi
           shell: bash
 
         - name: Setup Intel oneAPI Compilers
           # Exports the oneAPI environment to the rest of the job (Linux only; the action fails elsewhere). Here,
-          # with the Install MPI step, before the Python packages, so one built from source against MPI (mpi4py)
-          # finds Intel MPI as it finds Open MPI.
+          # before the Python packages, so one built from source against MPI (mpi4py) finds Intel MPI rather than
+          # Open MPI.
           if: steps.compiler.outputs.name == 'intel'
           uses: ./.github/actions/setup-oneapi
           with:
@@ -129,32 +115,20 @@ runs:
             mpi: ${{ inputs.use_mpi != 'OFF' }}
 
         - name: Install NetCDF
+          if: runner.os == 'macOS'
           run: |
-            if [ ${{ runner.os }} == 'Linux' ]
-            then
-              sudo apt-get install -y --fix-missing libnetcdf-dev libnetcdff-dev libnetcdf-c++4-1 libnetcdf-c++4-dev
-              echo "NETCDF=/usr" >> $GITHUB_ENV
-            elif [ ${{ runner.os }} == 'macOS' ]
-            then
-              brew install netcdf netcdf-fortran
-              # macOS deliberately uses ngen's internal netcdf-cxx4 copy, pending a follow-up decision.
-              echo "LIBRARY_PATH=$(brew --prefix)/lib/:$LIBRARY_PATH" >> $GITHUB_ENV
-              echo "LD_LIBRARY_PATH=$(brew --prefix)/lib/:$LD_LIBRARY_PATH" >> $GITHUB_ENV
-              echo "LDFLAGS=-L$(brew --prefix)/lib" >> $GITHUB_ENV
-              echo "LIB=$LD_LIBRARY_PATH" >> $GITHUB_ENV
-              echo "NETCDF=$(brew --prefix)" >> $GITHUB_ENV
-            fi
+            brew install netcdf netcdf-fortran
+            # macOS deliberately uses ngen's internal netcdf-cxx4 copy, pending a follow-up decision.
+            echo "LIBRARY_PATH=$(brew --prefix)/lib/:$LIBRARY_PATH" >> $GITHUB_ENV
+            echo "LD_LIBRARY_PATH=$(brew --prefix)/lib/:$LD_LIBRARY_PATH" >> $GITHUB_ENV
+            echo "LDFLAGS=-L$(brew --prefix)/lib" >> $GITHUB_ENV
+            echo "LIB=$LD_LIBRARY_PATH" >> $GITHUB_ENV
+            echo "NETCDF=$(brew --prefix)" >> $GITHUB_ENV
           shell: bash
 
         - name: Install UDUNITS
-          run: |
-            if [ ${{ runner.os }} == 'Linux' ]
-            then
-              sudo apt-get install -y --fix-missing libudunits2-dev
-            elif [ ${{ runner.os }} == 'macOS' ]
-            then
-              brew install udunits
-            fi
+          if: runner.os == 'macOS'
+          run: brew install udunits
           shell: bash
 
         - name: Init Submodules
@@ -163,13 +137,14 @@ runs:
 
         - name: Cache Boost Dependency
           id: cache-boost-dep
+          if: runner.os == 'macOS'
           uses: actions/cache@v6
           with:
             path: boost_1_86_0
             key: unix-boost-dep
 
         - name: Get Boost Dependency
-          if: steps.cache-boost-dep.outputs.cache-hit != 'true'
+          if: runner.os == 'macOS' && steps.cache-boost-dep.outputs.cache-hit != 'true'
           run: |
             curl -L -o boost_1_86_0.tar.bz2 https://sourceforge.net/projects/boost/files/boost/1.86.0/boost_1_86_0.tar.bz2/download
             tar xjf boost_1_86_0.tar.bz2
@@ -239,7 +214,8 @@ runs:
           # and with older pybind11 versions, the minimum cmake version is set to 3.4
           # which causes cmake configuration to fail.
           run: |
-            export BOOST_ROOT="$(pwd)/boost_1_86_0"
+            # On Linux, the CI image sets BOOST_ROOT
+            export BOOST_ROOT="${BOOST_ROOT:-$(pwd)/boost_1_86_0}"
             export CFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -Werror -O1"
             export CXXFLAGS="-fsanitize=address -g -fno-omit-frame-pointer -pedantic-errors -Werror -Wpessimizing-move -Wparentheses -Wrange-loop-construct -Wsuggest-override -O1"
             compiler_cmake_args=()

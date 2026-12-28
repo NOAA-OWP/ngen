@@ -2,7 +2,8 @@
 # container registry as ghcr.io/<owner>/<repository>-ci (for NOAA-OWP/ngen, ghcr.io/noaa-owp/ngen-ci).
 #
 # Every published image is tagged <date>-<commit>; those from the default branch are also tagged latest.
-# Pull requests only build and check the image.
+# Pull requests only build and check the image. The other workflows' jobs run in latest, so a change to the image
+# reaches them, including those of the same pull request, only once it is merged and published.
 
 name: CI Image
 
@@ -11,7 +12,6 @@ on:
     branches: [ master ]
     paths: &image-paths
       - .github/workflows/ci_image.yml
-      - .github/actions/setup-oneapi/action.yaml # pins the oneAPI versions
       - docker/ci.dockerfile
       - docker/ci-image-check.sh
   pull_request:
@@ -53,14 +53,9 @@ jobs:
       - name: Build Image
         id: build
         run: |
-          action=.github/actions/setup-oneapi/action.yaml
-          oneapi_version="$(yq --exit-status '.inputs.version.default' "$action")"
-          oneapi_mpi_version="$(yq --exit-status '.inputs.mpi-version.default' "$action")"
           docker build \
             --pull \
             --file docker/ci.dockerfile \
-            --build-arg ONEAPI_VERSION="$oneapi_version" \
-            --build-arg ONEAPI_MPI_VERSION="$oneapi_mpi_version" \
             --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
             --label org.opencontainers.image.revision="$GITHUB_SHA" \
             --label org.opencontainers.image.description="Dependencies for ngen's CI" \

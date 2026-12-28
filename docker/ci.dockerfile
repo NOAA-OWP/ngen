@@ -1,12 +1,10 @@
-# The image for ngen's CI: everything the Linux jobs in .github/workflows install or otherwise expect of
-# GitHub's ubuntu-24.04 runner. It holds dependencies only, not ngen itself. .github/workflows/ci_image.yml
-# builds it, checks it with docker/ci-image-check.sh, and publishes it to the GitHub container registry.
+# The image that ngen's Linux CI jobs run in, except those that need only Docker or Doxygen's own action. It holds
+# dependencies only, not ngen itself. .github/workflows/ci_image.yml builds it, checks it with
+# docker/ci-image-check.sh, and publishes it to the GitHub container registry.
 #
-# To build it locally (x86-64 only, as is Intel oneAPI), with the versions pinned in
-# .github/actions/setup-oneapi/action.yaml:
+# To build it locally (x86-64 only, as is Intel oneAPI):
 #
-#   docker build --file docker/ci.dockerfile --tag ngen-ci \
-#     --build-arg ONEAPI_VERSION=<version> --build-arg ONEAPI_MPI_VERSION=<mpi-version> docker
+#   docker build --file docker/ci.dockerfile --tag ngen-ci docker
 
 # The same release as the runners the jobs use
 FROM ubuntu:24.04
@@ -28,18 +26,20 @@ RUN apt-get update \
         doxygen graphviz \
     && rm -rf /var/lib/apt/lists/*
 
-# Intel oneAPI: icx, icpx, ifx and Intel MPI, as .github/actions/setup-oneapi installs them. No defaults for the
-# versions, because that action pins them. The oneAPI environment is deliberately not set here: it would put
-# Intel MPI ahead of Open MPI for gcc and clang builds. Source /opt/intel/oneapi/setvars.sh to use it.
+# Intel oneAPI: icx, icpx, ifx and Intel MPI. The oneAPI environment is deliberately not set here: it would put
+# Intel MPI ahead of Open MPI for gcc and clang builds. .github/actions/setup-oneapi sets it for the jobs that use
+# it; elsewhere, source /opt/intel/oneapi/setvars.sh.
+#
+# These are the pinned oneAPI compiler release and the Intel MPI release shipped with it, as the suffixes of the
+# apt packages' names. apt installs the newest patch of each release.
 #
 # Intel's package index can have several blank lines between entries, which this release's apt fails to parse
 # ("Encountered a section with no Package: header"). So let apt download the index and verify its signature,
 # ignore the parse error, and squeeze the blank lines. If the download or the signature is bad, there is no index
 # for sed to edit, and the build stops. The repository is removed afterwards, so that apt works in the image.
-ARG ONEAPI_VERSION
-ARG ONEAPI_MPI_VERSION
-RUN : "${ONEAPI_VERSION:?set it with --build-arg}" "${ONEAPI_MPI_VERSION:?set it with --build-arg}" \
-    && keyring=/usr/share/keyrings/oneapi-archive-keyring.gpg \
+ARG ONEAPI_VERSION=2024.2
+ARG ONEAPI_MPI_VERSION=2021.13
+RUN keyring=/usr/share/keyrings/oneapi-archive-keyring.gpg \
     && list=/etc/apt/sources.list.d/oneAPI.list \
     && apt-get update \
     && curl -fsSL -o /tmp/oneapi.pub \
