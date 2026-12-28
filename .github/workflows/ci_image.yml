@@ -84,12 +84,13 @@ jobs:
           COMPILER: clang
         timeout-minutes: 30
 
-      - name: Check intel Build
-        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
-        run: *check
-        env:
-          COMPILER: intel
-        timeout-minutes: 30
+      # TODO: Restore this once test_ngen_exit.sh can tell Intel MPI's launcher from Open MPI's, with both installed
+      # - name: Check intel Build
+      #   if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+      #   run: *check
+      #   env:
+      #     COMPILER: intel
+      #   timeout-minutes: 30
 
       - name: Publish Image
         if: ${{ github.event_name != 'pull_request' }}
