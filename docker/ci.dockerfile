@@ -31,21 +31,32 @@ RUN apt-get update \
 # Intel oneAPI: icx, icpx, ifx and Intel MPI, as .github/actions/setup-oneapi installs them. No defaults for the
 # versions, because that action pins them. The oneAPI environment is deliberately not set here: it would put
 # Intel MPI ahead of Open MPI for gcc and clang builds. Source /opt/intel/oneapi/setvars.sh to use it.
+#
+# Intel's package index can have several blank lines between entries, which this release's apt fails to parse
+# ("Encountered a section with no Package: header"). So let apt download the index and verify its signature,
+# ignore the parse error, and squeeze the blank lines. If the download or the signature is bad, there is no index
+# for sed to edit, and the build stops. The repository is removed afterwards, so that apt works in the image.
 ARG ONEAPI_VERSION
 ARG ONEAPI_MPI_VERSION
 RUN : "${ONEAPI_VERSION:?set it with --build-arg}" "${ONEAPI_MPI_VERSION:?set it with --build-arg}" \
     && keyring=/usr/share/keyrings/oneapi-archive-keyring.gpg \
+    && list=/etc/apt/sources.list.d/oneAPI.list \
+    && apt-get update \
     && curl -fsSL -o /tmp/oneapi.pub \
         https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
     && gpg --dearmor --output "$keyring" /tmp/oneapi.pub \
     && echo "deb [signed-by=$keyring] https://apt.repos.intel.com/oneapi all main" \
-        > /etc/apt/sources.list.d/oneAPI.list \
-    && apt-get update \
+        > "$list" \
+    && { apt-get update \
+            -o Dir::Etc::sourcelist="$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false \
+            -o Acquire::GzipIndexes=false \
+        || true; } \
+    && sed -i '/^$/N;/^\n$/D' /var/lib/apt/lists/apt.repos.intel.com_*_Packages \
     && apt-get install -y --no-install-recommends \
         "intel-oneapi-compiler-dpcpp-cpp-$ONEAPI_VERSION" \
         "intel-oneapi-compiler-fortran-$ONEAPI_VERSION" \
         "intel-oneapi-mpi-devel-$ONEAPI_MPI_VERSION" \
-    && rm -rf /tmp/oneapi.pub /root/.gnupg /var/lib/apt/lists/*
+    && rm -rf "$list" /tmp/oneapi.pub /root/.gnupg /var/lib/apt/lists/*
 
 # Boost, headers only, which is all that ngen uses
 ARG BOOST_VERSION=1.86.0
