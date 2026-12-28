@@ -11,7 +11,7 @@
 # The same release as the runners the jobs use
 FROM ubuntu:24.04
 
-# For any packages that jobs install on top of these
+# For the installs below
 ENV DEBIAN_FRONTEND=noninteractive
 
 # In order: tools for the workflows and actions, and for oneAPI's setvars.sh; compilers and build tools (clang needs
@@ -19,7 +19,7 @@ ENV DEBIAN_FRONTEND=noninteractive
 # where pip has no prebuilt wheel of it); Python; documentation.
 RUN apt-get update \
     && apt-get install -y --no-install-recommends \
-        ca-certificates curl gnupg sudo git file procps bzip2 xz-utils zstd unzip \
+        ca-certificates curl gnupg git file procps bzip2 xz-utils zstd unzip \
         build-essential gfortran clang libclang-rt-dev cmake pkg-config \
         libopenmpi-dev openmpi-bin openmpi-common \
         libnetcdf-dev libnetcdff-dev libnetcdf-c++4-1 libnetcdf-c++4-dev \
@@ -56,6 +56,7 @@ RUN : "${ONEAPI_VERSION:?set it with --build-arg}" "${ONEAPI_MPI_VERSION:?set it
         "intel-oneapi-compiler-dpcpp-cpp-$ONEAPI_VERSION" \
         "intel-oneapi-compiler-fortran-$ONEAPI_VERSION" \
         "intel-oneapi-mpi-devel-$ONEAPI_MPI_VERSION" \
+    && chmod -R a+rX /opt/intel \
     && rm -rf "$list" /tmp/oneapi.pub /root/.gnupg /var/lib/apt/lists/*
 
 # Boost, headers only, which is all that ngen uses
@@ -66,14 +67,13 @@ RUN name="boost_$(echo "$BOOST_VERSION" | tr . _)" \
         "https://archives.boost.io/release/$BOOST_VERSION/source/$name.tar.bz2" \
     && echo "$BOOST_SHA256  /tmp/boost.tar.bz2" | sha256sum --check \
     && mkdir /opt/boost \
-    && tar -xjf /tmp/boost.tar.bz2 --no-same-owner --strip-components=1 -C /opt/boost "$name/boost" \
+    && tar -xjf /tmp/boost.tar.bz2 --no-same-owner --no-same-permissions --strip-components=1 -C /opt/boost "$name/boost" \
     && rm /tmp/boost.tar.bz2
 ENV BOOST_ROOT=/opt/boost
 
-# Jobs run in a container as root, in a checkout that belongs to the runner's user. Git refuses to work in such
-# a checkout, and Open MPI refuses to run as root, unless told otherwise.
-RUN git config --system --add safe.directory '*'
-ENV OMPI_ALLOW_RUN_AS_ROOT=1 \
-    OMPI_ALLOW_RUN_AS_ROOT_CONFIRM=1
+# Jobs run as this user, without root access. GitHub mounts the checkout, the home directory and its own files into
+# the container from the runner, where they belong to the user with this ID, so another user couldn't write to them.
+RUN useradd --uid 1001 --create-home --shell /bin/bash runner
+USER runner
 
 CMD ["/bin/bash"]

@@ -3,8 +3,10 @@
 # compiler and the options of the build_mpi_all job, plus routing, and then running that job's tests.
 #
 # Usage, from an ngen checkout with its submodules:
-#   docker run --rm --shm-size=1g --volume "$PWD:/ngen" --workdir /ngen <image> \
-#     docker/ci-image-check.sh gcc|clang|intel
+#   docker run --rm --shm-size=1g --volume "$PWD:/ngen" --workdir /ngen \
+#     --user "$(id -u):$(id -g)" --env HOME=/tmp <image> docker/ci-image-check.sh gcc|clang|intel
+# The --user and --env options are for a checkout that belongs to another user ID than the image's default user's.
+# .github/workflows/ci_image.yml leaves them out, so as to check that user too.
 set -euo pipefail
 
 compiler=${1:-}
