@@ -6,6 +6,7 @@
 #if NGEN_WITH_NETCDF
 
 #include "GenericDataProvider.hpp"
+#include "ForcingTime.hpp"
 #include "DataProviderSelectors.hpp"
 #include "AorcForcing.hpp"
 
@@ -36,55 +37,6 @@ namespace data_access
     {
         
         public:
-
-        enum class TimeUnit
-        {
-            Days,
-            Hours,
-            Minutes,
-            Seconds,
-            Milliseconds,
-            Microseconds,
-            Nanoseconds
-        };
-
-        /**
-         * @brief Time metadata for netcdf time units.
-         */
-        struct TimeInfo
-        {
-            TimeUnit unit;                  //the unit raw time values are stored in
-            double scale_factor;            //multiplier converting a raw value to seconds
-            std::optional<std::time_t> epoch_start_time;   //reference epoch, in seconds since the Unix epoch, if specified
-        };
-
-        /**
-         * @brief Interpret the name of a time unit as a time unit and scale factor.
-         *
-         * Takes a bare unit, such as the part of CF "<unit> since <date>" time
-         * units before " since ", and returns no reference epoch.
-         *
-         * @param units_str the unit's name (e.g. "ns", "hours")
-         * @return the parsed @ref TimeInfo, or std::nullopt if @p units_str is unrecognized
-         */
-        static std::optional<TimeInfo> interpret_time_units(const std::string& units_str);
-
-        /**
-         * @brief Parse a reference date: that of CF "<unit> since <date>" time
-         * units, or an `epoch_start` attribute.
-         *
-         * Accepts "YYYY-MM-DD", or "MM/DD/YYYY" or "MM/DD/YY" (with years 69 to 99
-         * in the 1900s and 00 to 68 in the 2000s), optionally followed by a space or 'T' and
-         * "hh:mm", "hh:mm:ss" or "hh:mm:ss.000" (any fraction must be zero), and
-         * then optionally "Z", "UTC" or an offset from UTC ("+hh:mm", "-hhmm", "+hh")
-         * of less than 24 hours, which is applied. Month, day and hour may have a
-         * single digit.
-         *
-         * @param date_str the reference date text
-         * @return seconds since the Unix epoch
-         * @throws std::runtime_error if @p date_str isn't such a date
-         */
-        static std::time_t parse_epoch(const std::string& date_str);
 
         /**
          * @brief Factory method that creates or returns an existing provider for the provided path.
