@@ -713,6 +713,13 @@ void NetCDFPerFeatureDataProvider::finalize()
     nc_file = nullptr;
 }
 
+std::optional<std::string> NetCDFPerFeatureDataProvider::units_of(const std::string &variable) const
+{
+    const auto found = ncvar_cache.find(variable);
+    if (found == ncvar_cache.end()) return std::nullopt;
+    return reported_units(found->second.units_);
+}
+
 std::span<const std::string> NetCDFPerFeatureDataProvider::get_available_variable_names() const
 {
     return variable_names;

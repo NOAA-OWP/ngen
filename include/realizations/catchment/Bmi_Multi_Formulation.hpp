@@ -447,6 +447,19 @@ namespace realization {
             return availableData[output_name]->get_values(selector, m);
         }
 
+        /**
+         * @copydoc data_access::DataProvider::units_of
+         *
+         * The units reported by whoever produces @p variable; a composition has none of its
+         * own. Found by the registered name, then asked of the producer by the unqualified
+         * one. Nullopt where nothing here answers to the name, or the producer reports none.
+         */
+        std::optional<std::string> units_of(const std::string &variable) const override {
+            const auto held = availableData.find(variable);
+            if (held == availableData.end()) return std::nullopt;
+            return held->second->units_of(Bmi_Formulation::unqualified(variable));
+        }
+
         bool is_bmi_input_variable(const std::string &var_name) const override;
 
         /**

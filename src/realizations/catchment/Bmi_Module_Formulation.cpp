@@ -24,6 +24,19 @@ namespace realization {
             return available_forcings;
         }
 
+        std::optional<std::string> Bmi_Module_Formulation::units_of(const std::string &variable) const {
+            // The same resolution @ref get_value does, so the two agree on which names are
+            // answered and on what the answer is in.
+            std::string bmi_var_name;
+            get_bmi_output_var_name(variable, bmi_var_name);
+            if (bmi_var_name.empty()) return std::nullopt;
+            try {
+                return data_access::reported_units(get_bmi_model()->GetVarUnits(bmi_var_name));
+            } catch (...) {
+                return std::nullopt;
+            }
+        }
+
         std::vector<double> Bmi_Module_Formulation::get_output_values_for_timestep(int timestep) {
             // TODO: something must be added to store values if more than the current time step is wanted
             // TODO: if such a thing is added, it should probably be configurable to turn it off

@@ -116,6 +116,15 @@ namespace data_access
         /** Return the variables that are accessable by this data provider */
         std::span<const std::string> get_available_variable_names() const override;
 
+        /**
+         * @copydoc data_access::DataProvider::units_of
+         *
+         * Read from the variable's `units` attribute when the file was opened, under both the
+         * name the file used and its canonical form. A variable not in that cache has no units
+         * to report.
+         */
+        std::optional<std::string> units_of(const std::string &variable) const override;
+
         /** return a list of ids in the current file */
         const std::vector<std::string>& get_ids() const;
 

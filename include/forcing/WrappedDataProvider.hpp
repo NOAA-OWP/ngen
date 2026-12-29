@@ -63,6 +63,11 @@ namespace data_access {
             return wrapped_provider->get_available_variable_names();
         }
 
+        /** @copydoc data_access::DataProvider::units_of -- whatever is wrapped is what knows. */
+        std::optional<std::string> units_of(const std::string &variable) const override {
+            return wrapped_provider->units_of(variable);
+        }
+
         /**
          * Get the inclusive beginning of the period of time over which this instance can provide data for this forcing.
          *

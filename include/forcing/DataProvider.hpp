@@ -1,6 +1,7 @@
 #ifndef NGEN_DATAPROVIDER_HPP
 #define NGEN_DATAPROVIDER_HPP
 
+#include <optional>
 #include <string>
 #include <vector>
 #include <span>
@@ -20,6 +21,19 @@ namespace data_access
             FRONT_FILL,
             BACK_FILL
     };
+
+    /**
+     * What @ref DataProvider::units_of reports for a units string a provider holds.
+     *
+     * A blank string (blank being only spaces) states nothing, so nullopt. Any other is left
+     * and right trimmed, then returned.
+     */
+    inline std::optional<std::string> reported_units(const std::string &held) {
+        constexpr const char *space = " \t\n\v\f\r";
+        const std::size_t first = held.find_first_not_of(space);
+        if (first == std::string::npos) return std::nullopt;
+        return held.substr(first, held.find_last_not_of(space) - first + 1);
+    }
 
     template <class DataType, class SelectionType> class DataProvider
     {
@@ -44,6 +58,16 @@ namespace data_access
         /** Return the variables that are accessable by this data provider */
 
         virtual std::span<const std::string> get_available_variable_names() const = 0;
+
+        /**
+         * The units @p variable is reported in, where this provider knows them.
+         *
+         * @return The units, or nullopt where this provider has none to report, which is not
+         *         the same as dimensionless.
+         */
+        virtual std::optional<std::string> units_of(const std::string &variable) const {
+            return std::nullopt;
+        }
 
         /** Return the first valid time for which data from the request variable  can be requested */
 
