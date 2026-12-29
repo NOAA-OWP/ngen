@@ -1,0 +1,104 @@
+# Builds the image of ngen's CI dependencies, docker/ci.dockerfile, checks it, and publishes it to the GitHub
+# container registry as ghcr.io/<owner>/<repository>-ci (for NOAA-OWP/ngen, ghcr.io/noaa-owp/ngen-ci).
+#
+# Every published image is tagged <date>-<commit>; those from the default branch are also tagged latest.
+# Pull requests only build and check the image. The other workflows' jobs run in latest, so a change to the image
+# reaches them, including those of the same pull request, only once it is merged and published.
+
+name: CI Image
+
+on:
+  push:
+    branches: [ master ]
+    paths: &image-paths
+      - .github/workflows/ci_image.yml
+      - docker/ci.dockerfile
+      - docker/ci-image-check.sh
+  pull_request:
+    branches: [ master, release-* ]
+    paths: *image-paths
+  schedule:
+    # Monthly, for updates to Ubuntu's packages
+    - cron: '23 5 1 * *'
+  workflow_dispatch:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+jobs:
+  build_and_publish:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 120
+    permissions:
+      contents: read
+      packages: write
+
+    steps:
+      - name: Checkout the commit
+        uses: actions/checkout@v7
+        with:
+          submodules: recursive
+          # The checks run in a container that can read the checkout, and don't need the token
+          persist-credentials: false
+
+      - name: Choose Image Name and Tag
+        run: |
+          # Image names must be lowercase
+          echo "IMAGE=ghcr.io/${GITHUB_REPOSITORY,,}-ci" >> "$GITHUB_ENV"
+          echo "IMAGE_TAG=$(date -u +%Y%m%d)-${GITHUB_SHA::7}" >> "$GITHUB_ENV"
+
+      # Without a layer cache, so that each build gets current packages. The image is built straight into the
+      # runner's Docker image store, because the runner may not have the disk space for a second copy.
+      - name: Build Image
+        id: build
+        run: |
+          docker build \
+            --pull \
+            --file docker/ci.dockerfile \
+            --label org.opencontainers.image.source="$GITHUB_SERVER_URL/$GITHUB_REPOSITORY" \
+            --label org.opencontainers.image.revision="$GITHUB_SHA" \
+            --label org.opencontainers.image.description="Dependencies for ngen's CI" \
+            --tag "$IMAGE:$IMAGE_TAG" \
+            docker
+          docker image ls "$IMAGE"
+          df -h /
+
+      - name: Check gcc Build
+        run: &check |
+          docker run --rm --shm-size=1g --volume "$PWD:/ngen" --workdir /ngen "$IMAGE:$IMAGE_TAG" \
+            docker/ci-image-check.sh "$COMPILER"
+        env:
+          COMPILER: gcc
+        timeout-minutes: 30
+
+      - name: Check clang Build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: *check
+        env:
+          COMPILER: clang
+        timeout-minutes: 30
+
+      - name: Check intel Build
+        if: ${{ !cancelled() && steps.build.outcome == 'success' }}
+        run: *check
+        env:
+          COMPILER: intel
+        timeout-minutes: 30
+
+      - name: Publish Image
+        if: ${{ github.event_name != 'pull_request' }}
+        env:
+          GITHUB_TOKEN: ${{ github.token }}
+          # Scheduled runs are always on the default branch
+          IS_DEFAULT_BRANCH: ${{ github.event_name == 'schedule' || github.ref_name == github.event.repository.default_branch }}
+        run: |
+          docker login ghcr.io --username "$GITHUB_ACTOR" --password-stdin <<< "$GITHUB_TOKEN"
+          docker push "$IMAGE:$IMAGE_TAG"
+          if [ "$IS_DEFAULT_BRANCH" == 'true' ]; then
+            docker tag "$IMAGE:$IMAGE_TAG" "$IMAGE:latest"
+            docker push "$IMAGE:latest"
+          fi
+          docker logout ghcr.io
+          echo "Published \`$(docker image inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$IMAGE_TAG")\`" \
+            >> "$GITHUB_STEP_SUMMARY"

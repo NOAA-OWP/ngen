@@ -15,6 +15,11 @@ env:
   MACOS_NUM_PROC_CORES: 3
   ASAN_OPTIONS: detect_leaks=false
 
+# In a container, GitHub's default shell is sh. Use its default elsewhere, bash, for every job.
+defaults:
+  run:
+    shell: bash -e {0}
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # Run general unit tests in linux environment
@@ -27,12 +32,16 @@ jobs:
         # supported on macOS).
         include:
           - os: ubuntu-24.04
+            container: ghcr.io/noaa-owp/ngen-ci:latest
             compiler: gcc
           - os: ubuntu-24.04
+            container: ghcr.io/noaa-owp/ngen-ci:latest
             compiler: intel
           - os: macos-15
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    # Empty for macOS, which means no container
+    container: ${{ matrix.container }}
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -75,6 +84,7 @@ jobs:
         os: [ubuntu-24.04] # [ubuntu-latest, macos-12] #TODO: Fix #505
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:

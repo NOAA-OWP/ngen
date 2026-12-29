@@ -17,6 +17,11 @@ env:
   MACOS_NUM_PROC_CORES: 3
   ASAN_OPTIONS: detect_leaks=false
 
+# In a container, GitHub's default shell is sh. Use its default elsewhere, bash, for every job.
+defaults:
+  run:
+    shell: bash -e {0}
+
 # A workflow run is made up of one or more jobs that can run sequentially or in parallel
 jobs:
   # Run general unit tests in linux environment
@@ -28,6 +33,7 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -63,6 +69,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -95,6 +102,10 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container:
+      image: ghcr.io/noaa-owp/ngen-ci:latest
+      # Docker's default, 64 MB, can be too little for MPI's shared memory
+      options: --shm-size=1g
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -133,6 +144,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -169,6 +181,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -205,6 +218,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -237,6 +251,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -271,6 +286,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -307,6 +323,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -343,6 +360,7 @@ jobs:
         compiler: [gcc, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     # Steps represent a sequence of tasks that will be executed as part of the job
     steps:
@@ -374,6 +392,7 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     steps:
       - uses: actions/checkout@v7
@@ -416,6 +435,7 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     steps:
       - uses: actions/checkout@v7
@@ -452,6 +472,7 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     steps:
       - uses: actions/checkout@v7
@@ -503,6 +524,7 @@ jobs:
         compiler: [gcc, clang, intel]
       fail-fast: false
     runs-on: ${{ matrix.os }}
+    container: ghcr.io/noaa-owp/ngen-ci:latest
 
     steps:
       - uses: actions/checkout@v7
