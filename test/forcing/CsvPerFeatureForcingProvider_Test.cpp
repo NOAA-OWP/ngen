@@ -263,3 +263,47 @@ TEST_F(CsvPerFeatureForcingProviderTest, TestForcingUnitHeaderNonParsing)
         EXPECT_EQ(in_value, out_value);
     }
 }
+
+class CsvForcingTimestampTest : public ::testing::Test {
+protected:
+    char path[64] = "/tmp/ngen-forcing-XXXXXX";
+
+    void SetUp() override {
+        int fd = mkstemp(path);
+        ASSERT_NE(fd, -1);
+        close(fd);
+    }
+
+    void TearDown() override { std::remove(path); }
+};
+
+TEST_F(CsvForcingTimestampTest, AppliesUtcOffsetBeforeSelectingRows)
+{
+    std::ofstream(path) << "Time,rain\n"
+                        << "1970-01-01 00:00:00,1\n"
+                        << "1970-01-01T03:00:00+02:00,2\n"
+                        << "1970-01-01 02:00:00,3\n";
+    CsvPerFeatureForcingProvider provider(forcing_params(path, "CsvPerFeature", 0, 7200));
+    EXPECT_EQ(provider.record_duration(), 3600);
+}
+
+TEST_F(CsvForcingTimestampTest, RejectsImpossibleDatesWithLocation)
+{
+    std::ofstream(path) << "Time,rain\n1970-01-01 00:00:00,1\n1970-02-30 00:00:00,2\n";
+    try {
+        CsvPerFeatureForcingProvider provider(forcing_params(path, "CsvPerFeature", 0, 3600));
+        FAIL() << "Expected invalid date to be rejected";
+    } catch (const std::runtime_error& e) {
+        std::string message = e.what();
+        EXPECT_NE(message.find(path), std::string::npos);
+        EXPECT_NE(message.find("row 2"), std::string::npos);
+        EXPECT_NE(message.find("1970-02-30"), std::string::npos);
+    }
+}
+
+TEST_F(CsvForcingTimestampTest, RejectsMissingTimeColumnBeforeReadingIt)
+{
+    std::ofstream(path) << "rain,Time\n1,1970-01-01 00:00:00\n2\n";
+    EXPECT_THROW(CsvPerFeatureForcingProvider(forcing_params(path, "CsvPerFeature", 0, 3600)),
+                 std::runtime_error);
+}

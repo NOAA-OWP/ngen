@@ -16,6 +16,7 @@
 #include <time.h>
 #include <memory>
 #include "AorcForcing.hpp"
+#include "ForcingTime.hpp"
 #include "GenericDataProvider.hpp"
 #include "DataProviderSelectors.hpp"
 #include <exception>
@@ -369,13 +370,17 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
             //Row vector
             std::vector<std::string>& vec = data_list[i];
 
-            struct tm current_row_date_time_utc = tm();
-            std::string time_str = vec[time_col_index];
-            //TODO: Support more time string formats? This is basically ISO8601 but not complete, support TZ?
-            strptime(time_str.c_str(), "%Y-%m-%d %H:%M:%S", &current_row_date_time_utc);
-
-            //Convert current row date-time UTC to epoch time
-            current_row_date_time_epoch = timegm(&current_row_date_time_utc);
+            if (vec.size() <= static_cast<std::size_t>(time_col_index)) {
+                throw std::runtime_error("Forcing file '" + file_name + "' row " + std::to_string(i)
+                    + " is missing its time field.");
+            }
+            const auto& time_str = vec[time_col_index];
+            try {
+                current_row_date_time_epoch = data_access::parse_epoch(time_str);
+            } catch (const std::runtime_error& e) {
+                throw std::runtime_error("Forcing file '" + file_name + "' row " + std::to_string(i)
+                    + ": " + e.what());
+            }
 
             //TODO: I am not sure this is a concern of this object. If forcing is retrieved that doesn't cover the
             //needed time period, isn't that the requester's concern? (Methods exist to check this...)
