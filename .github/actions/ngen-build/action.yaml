@@ -386,6 +386,6 @@ runs:
             export ASAN_OPTIONS=detect_leaks=false
             # NOTE: this is not defined if inputs.use_python != 'ON'
             $ACTIVATE_VENV_IF_USE_PYTHON
-            cmake --build ${{ inputs.build-dir }} --target ${{ inputs.targets }} -- -j  ${{ inputs.build-cores }}
+            cmake --build ${{ inputs.build-dir }} --target ${{ inputs.targets }} --parallel ${{ inputs.build-cores }}
           shell: bash
 
