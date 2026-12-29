@@ -2,6 +2,7 @@
 #include <all.h>
 
 #include "Bmi_Multi_Formulation.hpp"
+#include "realizations/config/composition.hpp"
 #include "Formulation_Constructors.hpp"
 #include "Bmi_Formulation.hpp"
 #include <iostream>
@@ -16,6 +17,8 @@
 
 using namespace realization;
 
+namespace cfg = realization::config::multi;
+
 void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap properties, bool needs_param_validation) {
     if (needs_param_validation) {
         validate_parameters(properties);
@@ -24,35 +27,30 @@ void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap proper
     set_bmi_main_output_var(properties.at(BMI_REALIZATION_CFG_PARAM_REQ__MAIN_OUT_VAR).as_string());
     set_model_type_name(properties.at(BMI_REALIZATION_CFG_PARAM_REQ__MODEL_TYPE).as_string());
 
+    // Everything the configuration says about this level, read once and in one place. What
+    // follows builds from the model and never from the property tree.
+    // @see realization::config::multi::MultiModule
+    const realization::config::Checked<cfg::MultiModule> read =
+            cfg::parse(properties);
+    if (!read) realization::config::refuse(get_model_type_name(), read.error());
+    const cfg::MultiModule &configured = *read;
+
     std::shared_ptr<data_access::WrappedDataProvider> forcing_provider = std::make_shared<data_access::WrappedDataProvider>(forcing.get());
     for (const std::string &forcing_name_or_alias : forcing->get_available_variable_names()) {
         availableData[forcing_name_or_alias] = forcing_provider;
     }
 
-    // Pull default output values, if any present
-    auto defaults_it = properties.find(BMI_REALIZATION_CFG_PARAM_OPT__DEFAULT_OUT_VALS);
-    if (defaults_it != properties.end()) {
-        std::vector<geojson::JSONProperty> default_entries_list = defaults_it->second.as_list();
-        for (size_t i = 0; i < default_entries_list.size(); ++i) {
-            // TODO: think through whether something needed to check for duplicates (probably not, because caught later)
-            geojson::JSONProperty default_entry = default_entries_list[i];
-            default_output_values[default_entry.at("name").as_string()] = default_entry.at("value").as_real_number();
-        }
-    }
+    default_output_values = configured.default_output_values;
 
-    // TODO: go back and set this up properly in required params collection
-    auto nested_module_configs_it = properties.find(BMI_REALIZATION_CFG_PARAM_REQ__MODULES);
-    std::vector<geojson::JSONProperty> nested_module_configs = nested_module_configs_it->second.as_list();
     // By default, have the "primary" module be the last
-    primary_module_index = nested_module_configs.size() - 1;
-    modules = std::vector<nested_module_ptr>(nested_module_configs.size());
-    module_types = std::vector<std::string>(nested_module_configs.size());
+    primary_module_index = configured.modules.size() - 1;
+    modules = std::vector<nested_module_ptr>(configured.modules.size());
+    module_types = std::vector<std::string>(configured.modules.size());
     module_variable_maps = std::vector<std::shared_ptr<std::map<std::string, std::string>>>(modules.size());
 
     /* ************************ Begin outer loop: "for sub_formulations_list" ************************ */
-    for (size_t i = 0; i < nested_module_configs.size(); ++i) {
-        geojson::JSONProperty formulation_config = nested_module_configs[i];
-        std::string type_name = formulation_config.at("name").as_string();
+    for (size_t i = 0; i < configured.modules.size(); ++i) {
+        const std::string &type_name = configured.modules[i].type;
         std::string identifier = get_id() + "." + std::to_string(i);
         nested_module_ptr module = nullptr;
         bool inactive_type_requested = false;
@@ -63,7 +61,7 @@ void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap proper
         // params when the submodule doesn't declare its own. Each
         // submodule owns its own NgenBmiProtocols container so these
         // blocks must reach every leaf of the formulation tree.
-        geojson::PropertyMap submodule_params = formulation_config.at("params").get_values();
+        geojson::PropertyMap submodule_params = configured.modules[i].params;
         realization::config::apply_config(
             submodule_params, properties,
             realization::config::GlobalConfigKey::SERIALIZATION
@@ -113,14 +111,8 @@ void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap proper
     // TODO: get synced end_time values for all models
 
     // Setup formulation output variable subset and order, if present
-    auto out_var_it = properties.find(BMI_REALIZATION_CFG_PARAM_OPT__OUT_VARS);
-    if (out_var_it != properties.end()) {
-        std::vector<geojson::JSONProperty> out_vars_json_list = out_var_it->second.as_list();
-        std::vector<std::string> out_vars(out_vars_json_list.size());
-        for (int i = 0; i < out_vars_json_list.size(); ++i) {
-            out_vars[i] = out_vars_json_list[i].as_string();
-        }
-        set_output_variable_names(out_vars);
+    if (configured.writes_stated) {
+        set_output_variable_names(configured.writes);
     }
     // Otherwise, for multi BMI, the BMI output variables of the last nested module should be used.
     else {
@@ -132,13 +124,8 @@ void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap proper
     //  a certain case).
 
     // Output header fields, if present
-    auto out_headers_it = properties.find(BMI_REALIZATION_CFG_PARAM_OPT__OUT_HEADER_FIELDS);
-    if (out_headers_it != properties.end()) {
-        std::vector<geojson::JSONProperty> out_headers_json_list = out_headers_it->second.as_list();
-        std::vector<std::string> out_headers(out_headers_json_list.size());
-        for (int i = 0; i < out_headers_json_list.size(); ++i) {
-            out_headers[i] = out_headers_json_list[i].as_string();
-        }
+    if (configured.labels_stated) {
+        const std::vector<std::string> &out_headers = configured.labels;
         // Make sure that we have the same number of headers as we have output values
         if (get_output_variable_names().size() == out_headers.size()) {
             set_output_header_fields(out_headers);

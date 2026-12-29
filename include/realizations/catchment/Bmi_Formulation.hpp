@@ -16,6 +16,10 @@
 #define BMI_REALIZATION_CFG_PARAM_REQ__INIT_CONFIG "init_config"
 #define BMI_REALIZATION_CFG_PARAM_REQ__MAIN_OUT_VAR "main_output_variable"
 #define BMI_REALIZATION_CFG_PARAM_REQ__MODEL_TYPE "model_type_name"
+#define BMI_REALIZATION_CFG_PARAM_OPT__INSTANCE_NAME "instance_name"
+#define BMI_REALIZATION_CFG_PARAM_REQ__MODULES "modules"
+#define BMI_REALIZATION_CFG_PARAM_OPT__DEFAULT_OUT_VALS "default_output_values"
+#define BMI_REALIZATION_CFG_PARAM_OPT__MODEL_PARAMS "model_params"
 
 // Then the optional
 #define BMI_REALIZATION_CFG_PARAM_OPT__USES_FORCINGS "uses_forcing_file"
@@ -24,6 +28,8 @@
 // TODO: change this (and output_header_fields) to something like output_file_variables to distinguish from BMI output variables
 #define BMI_REALIZATION_CFG_PARAM_OPT__OUT_VARS "output_variables"
 #define BMI_REALIZATION_CFG_PARAM_OPT__OUT_HEADER_FIELDS "output_header_fields"
+//! Which of a composition's values reach a nexus, each a depth in m routed on its own.
+#define BMI_REALIZATION_CFG_PARAM_OPT__RUNOFF_DEPTH_VARS "runoff_depth_variables"
 #define BMI_REALIZATION_CFG_PARAM_OPT__ALLOW_EXCEED_END "allow_exceed_end_time"
 #define BMI_REALIZATION_CFG_PARAM_OPT__FIXED_TIME_STEP "fixed_time_step"
 #define BMI_REALIZATION_CFG_PARAM_OPT__LIB_FILE "library_file"
