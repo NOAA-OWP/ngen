@@ -26,12 +26,20 @@ done
 keyring=/usr/share/keyrings/oneapi-archive-keyring.gpg
 curl -fsSL https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
     | gpg --dearmor > "$keyring"
-echo "deb [signed-by=$keyring] https://apt.repos.intel.com/oneapi all main" \
-    > /etc/apt/sources.list.d/oneAPI.list
-
 export DEBIAN_FRONTEND=noninteractive
 apt-get update
+
+# Intel's package index can have several blank lines between entries, which Ubuntu 24.04's apt fails to parse
+# ("Encountered a section with no Package: header"). So let apt download the index and verify its signature,
+# ignore the parse error, and squeeze the blank lines. If the download or the signature is bad, there is no index
+# for sed to edit, and the script stops. Remove the repository afterwards, so that apt keeps working.
+list=/etc/apt/sources.list.d/oneAPI.list
+echo "deb [signed-by=$keyring] https://apt.repos.intel.com/oneapi all main" > "$list"
+apt-get update -o Dir::Etc::sourcelist="$list" -o Dir::Etc::sourceparts=- -o APT::Get::List-Cleanup=false \
+    -o Acquire::GzipIndexes=false || true
+sed -i '/^$/N;/^\n$/D' /var/lib/apt/lists/apt.repos.intel.com_*_Packages
 apt-get install -y --no-install-recommends "${packages[@]}"
+rm "$list"
 
 # Make sure that users other than root can read and use all of it
 chmod -R a+rX /opt/intel/oneapi
