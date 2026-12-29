@@ -2,12 +2,14 @@
 #define NGEN_BMI_FORMULATION_HPP
 
 #include <string>
+#include <string_view>
 #include <utility>
 #include <vector>
 #include <memory>
 #include <span>
 #include "Formulation.hpp"
 #include "GenericDataProvider.hpp"
+#include "utilities/serialization/id_predicates.hpp"
 
 // Define the configuration parameter names used in the realization/formulation config JSON file
 // First the required:
@@ -180,6 +182,184 @@ namespace realization {
         std::string compound_id() const {
             if (!compound_id_.empty()) return compound_id_;
             return id + ":" + model_type_name;
+        }
+
+        /**
+         * Separates the feature from the formulation identity that runs on it.
+         *
+         * Everything after it is the formulation path, which is recursively structured.
+         */
+        static constexpr std::string_view compound_id_feature_separator = "@";
+
+        /** Separates one level of a formulation identity from the next. */
+        static constexpr std::string_view compound_id_level_separator = "/";
+
+        /**
+         * Separates a level's name -- which instance it is -- from the model type running there.
+         *
+         * A level arriving without the separator is a model type naming itself, so `cfe` reads
+         * as `cfe:cfe` -- which is how a configuration names a module given no `instance_name`
+         * of its own.
+         *
+         * Nothing here writes that short form: what a level is called is settled before an
+         * identity is composed. The rule is for reading identities written elsewhere.
+         */
+        static constexpr std::string_view compound_id_type_separator = ":";
+
+        /**
+         * @p scope and @p name joined by the level separator: `ens` and `Q` give `ens/Q`.
+         *
+         * An empty scope yields @p name alone. This is how a path into a composition is
+         * built, so every one of them is the same shape and can be taken apart again by
+         * @ref unqualified.
+         */
+        static std::string qualified(const std::string &scope, const std::string &name) {
+            return scope.empty() ? name
+                                 : scope + std::string(compound_id_level_separator) + name;
+        }
+
+        /**
+         * @p name with any scope taken off: `ens/cfe-A/Q` gives `Q`. Inverse of @ref qualified.
+         *
+         * What the formulation producing a variable calls it, whatever path was used to reach it.
+         */
+        static std::string unqualified(const std::string &name) {
+            const auto at = name.rfind(compound_id_level_separator);
+            return at == std::string::npos
+                       ? name
+                       : name.substr(at + compound_id_level_separator.size());
+        }
+
+        /**
+         * Complete set of separators which can be used to decompose a compound identity.
+         * Decomposition is only semantically meaningful to the Formulation, but the view
+         * of the identity by segment can be useful for parsing or matching purposes.
+         */
+        static constexpr std::string_view compound_id_separators = "@/:";
+
+        static_assert(
+            compound_id_separators.find(compound_id_feature_separator) != std::string_view::npos &&
+            compound_id_separators.find(compound_id_level_separator) != std::string_view::npos &&
+            compound_id_separators.find(compound_id_type_separator) != std::string_view::npos,
+            "compound_id_separators must list every separator an identity is encoded with"
+        );
+
+        /**
+         * The identity of the formulation @p instance running @p model_type on @p feature_id.
+         *
+         * The root of a formulation identity. Levels are appended to it with @ref nest_compound_id.
+         *
+         * @p instance and @p model_type are written as given, note the following contraints:
+         *
+         * @p instance and @p model_type must carry none of @ref compound_id_separators, and
+         * this does not check: whoever supplies a name is where one is refused. An instance
+         * holding `/` reads back as two levels, and one holding `:` as a shorter name whose
+         * model type absorbs the rest.
+         *
+         * @p feature_id may hold any separator but the feature one, which is refused -- the
+         * feature is everything before it, so the others survive the round trip.
+         */
+        static std::string encode_compound_id(const std::string& feature_id,
+                                              const std::string& instance,
+                                              const std::string& model_type) {
+            // A feature separator here means an identity was passed where a feature belongs,
+            // which would root one identity inside another. Appending to one is nest_compound_id.
+            if (feature_id.find(compound_id_feature_separator) != std::string::npos) {
+                throw std::runtime_error(
+                        "cannot create a compound identity for feature '" + feature_id + "': it contains '"
+                        + std::string(compound_id_feature_separator)
+                        + "', so it is already an identity rather than a feature id"
+                          " -- append a level to it with nest_compound_id");
+            }
+            std::string encoded = feature_id;
+            encoded.append(compound_id_feature_separator)
+                   .append(instance)
+                   .append(compound_id_type_separator)
+                   .append(model_type);
+            return encoded;
+        }
+
+        /**
+         * The identity of the submodule @p instance of the formulation identified by
+         * @p composing, running @p model_type.
+         *
+         * Used only by a composing formulation to append a nested identity level to the existing compound id.
+         *
+         * @p instance and @p model_type are treated exactly as in @ref encode_compound_id:
+         * written as given, with separators within either unchecked.
+         */
+        static std::string nest_compound_id(const std::string& composing,
+                                            const std::string& instance,
+                                            const std::string& model_type) {
+            // No feature separator means this is not an identity to append to, so appending
+            // would produce a level hanging off nothing. Rooting one is encode_compound_id.
+            if (composing.find(compound_id_feature_separator) == std::string::npos) {
+                throw std::runtime_error(
+                        "cannot append a level to '" + composing + "': it contains no '"
+                        + std::string(compound_id_feature_separator)
+                        + "', so it is not a compound identity"
+                          " -- root one on a feature with encode_compound_id");
+            }
+            std::string encoded = composing;
+            encoded.append(compound_id_level_separator)
+                   .append(instance)
+                   .append(compound_id_type_separator)
+                   .append(model_type);
+            return encoded;
+        }
+
+        /**
+         * One formulation named in an identity: the instance, and the model type running there.
+         *
+         * One segment of the identity read at the level separator, taken apart. A reader
+         * cutting more finely sees the instance and the model type as separate segments.
+         */
+        struct NamedFormulation {
+            std::string name;
+            std::string model_type;
+        };
+
+        /** A compound identity taken apart: the feature it runs on, and the formulation on it. */
+        struct DecodedIdentity {
+            std::string feature;
+            /** Outermost first. Never empty for an identity this class encoded. */
+            std::vector<NamedFormulation> formulations;
+        };
+
+        /**
+         * Split a compound identity into the feature and the formulation levels running on it.
+         *
+         * Each names an instance and the model type at it. A string carrying no feature
+         * separator leaves the feature empty and reads entirely as formulations.
+         *
+         * A segment carrying no type separator reads as a model type naming itself.
+         * @see compound_id_type_separator
+         *
+         * Levels are split by @ref ngen::serialization::segments; pairing each level's
+         * instance with its model type.
+         *
+         * Reads back what @ref encode_compound_id and @ref nest_compound_id wrote, and carries
+         * their precondition: an instance name or model type holding a separator does not come
+         * back as it was written.
+         */
+        static DecodedIdentity decode_compound_id(const std::string &compound) {
+            DecodedIdentity decoded;
+            std::string_view path{compound};
+            const std::size_t at = path.find(compound_id_feature_separator);
+            if (at != std::string_view::npos) {
+                decoded.feature = std::string(path.substr(0, at));
+                path = path.substr(at + compound_id_feature_separator.size());
+            }
+            for (std::string_view level :
+                     ngen::serialization::segments(path, compound_id_level_separator)) {
+                const std::size_t t = level.find(compound_id_type_separator);
+                decoded.formulations.push_back(
+                        t == std::string_view::npos
+                                ? NamedFormulation{std::string(level), std::string(level)}
+                                : NamedFormulation{std::string(level.substr(0, t)),
+                                                   std::string(level.substr(t + 1))});
+            }
+            return decoded;
         }
 
         /**
