@@ -76,11 +76,6 @@ namespace ngen{ namespace serialization{
  *  index walk and treats the returned bool as authoritative. */
 using IdPredicate = std::function<bool(const std::string& id)>;
 
-/** @brief The `:`/`.` convention these helpers were originally
- *  written against, kept as the default so a caller that has not
- *  yet said what delimits its ids reads them as it always did. */
-constexpr std::string_view LEGACY_SEPARATORS = ":.";
-
 /** @brief Split @p id into its segments on any character in
  *  @p separators.
  *
@@ -91,7 +86,7 @@ constexpr std::string_view LEGACY_SEPARATORS = ":.";
  *  whole split; the predicates below walk the id in place instead,
  *  being on the index-build path. */
 inline std::vector<std::string_view> segments(std::string_view id,
-                                              std::string_view separators = LEGACY_SEPARATORS) {
+                                              std::string_view separators) {
     std::vector<std::string_view> out;
     std::size_t start = 0;
     while (start <= id.size()) {
@@ -121,9 +116,8 @@ inline IdPredicate exact_id(std::string target) {
  *  `"a:x"` matches `"a:x.0:y"`, and neither matches `"a:xx"`.
  *
  *  Matches the entire segment, use stats_with for partial matches.
- *  With no separators provided, the prefix is exact_id. */
-inline IdPredicate segment_prefix(std::string prefix,
-                                  std::string separators = std::string(LEGACY_SEPARATORS)) {
+ *  With no separators, the prefix is exact_id. */
+inline IdPredicate segment_prefix(std::string prefix, std::string separators) {
     return [p = std::move(prefix), s = std::move(separators)](const std::string& id) {
         if (id.size() < p.size() || id.compare(0, p.size(), p) != 0) return false;
         return id.size() == p.size() || s.find(id[p.size()]) != std::string::npos;
@@ -133,8 +127,7 @@ inline IdPredicate segment_prefix(std::string prefix,
 /** Match: @p segment appears as any @p separators-delimited token
  *  in the id. Exact-token match — `"key_1"` does not match
  *  `"key_10"`. */
-inline IdPredicate contains_segment(std::string segment,
-                                    std::string separators = std::string(LEGACY_SEPARATORS)) {
+inline IdPredicate contains_segment(std::string segment, std::string separators) {
     return [s = std::move(segment), sep = std::move(separators)](const std::string& id) {
         std::size_t start = 0;
         while (start <= id.size()) {
@@ -153,8 +146,7 @@ inline IdPredicate contains_segment(std::string segment,
  *  fewer than @p n + 1 segments. Positions count in the view
  *  @p separators selects, so a coarser set indexes coarser
  *  segments -- for a scheme with a hierarchy, a depth. */
-inline IdPredicate at_position(std::size_t n, std::string value,
-                               std::string separators = std::string(LEGACY_SEPARATORS)) {
+inline IdPredicate at_position(std::size_t n, std::string value, std::string separators) {
     return [n, v = std::move(value), sep = std::move(separators)](const std::string& id) {
         std::size_t start = 0;
         std::size_t seg   = 0;

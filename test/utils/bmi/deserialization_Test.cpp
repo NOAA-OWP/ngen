@@ -365,6 +365,46 @@ TEST_F(Bmi_Deserialization_Test, restore_latest_step) {
     EXPECT_EQ(i1, 5.0);
 }
 
+/** With no separators declared, a subset entry matches a whole id exactly. */
+TEST_F(Bmi_Deserialization_Test, id_subset_without_separators_matches_whole_ids) {
+    const std::string record_id = "cat-1:" + model_name;
+    append_record(
+        path,
+        SerializationRecord{record_id, 0, int64_t{0}, make_payload(7.5, 1.0, 2.0, 3.0, 4.0)}
+    );
+
+    // The entry is the whole id, and no separators are declared.
+    auto properties =
+        DeserializationMock(path, /*step*/ "latest").with_id_subset({record_id}).as_json_property();
+    auto protocols = NgenBmiProtocols(model, properties);
+
+    auto result = protocols.run(Protocol::DESERIALIZATION, make_context(0, 2, "t0", record_id));
+    ASSERT_TRUE(result.has_value());
+
+    double t, i1, i2, o1, o2;
+    snapshot(t, i1, i2, o1, o2);
+    EXPECT_EQ(t, 7.5);
+}
+
+/** And a leading segment alone matches nothing, scoping the index to nothing. */
+TEST_F(Bmi_Deserialization_Test, id_subset_without_separators_does_not_match_a_prefix) {
+    const std::string record_id = "cat-1:" + model_name;
+    append_record(
+        path,
+        SerializationRecord{record_id, 0, int64_t{0}, make_payload(7.5, 1.0, 2.0, 3.0, 4.0)}
+    );
+
+    auto properties = DeserializationMock(path, /*step*/ "latest", /*fatal*/ false)
+                          .with_id_subset({"cat-1"})
+                          .as_json_property();
+    auto protocols = NgenBmiProtocols(model, properties);
+
+    testing::internal::CaptureStderr();
+    EXPECT_FALSE(protocols.run(Protocol::DESERIALIZATION,
+                               make_context(0, 2, "t0", record_id)).has_value());
+    (void)testing::internal::GetCapturedStderr();
+}
+
 TEST_F(Bmi_Deserialization_Test, id_subset_matches_compound_prefix) {
     // Subset entries name just the primary identity ("cat-1"), while
     // record ids may carry one or more qualifiers separated by `:`

@@ -50,39 +50,47 @@ namespace realization {
             /**
              * @name Identity
              *
-             * Three roles, not three independent names. A formulation has a subject, a locator,
-             * and an identity made of the two:
+             * Three names, and they are not independent.
              *
-             * - **subject** -- @ref get_feature_id, the feature whose data this model reads and
-             *   produces. Not unique: every model attached to one catchment shares it. Use it to
-             *   reach forcing and feature data, to name a catchment in a message, and to
-             *   substitute `{{id}}` in a config path.
-             * - **locator** -- @ref get_id, where this sits in that feature's tree of models. The
-             *   root of that tree is the feature itself, which is why the two hold the same
-             *   string for a formulation built directly against one. Unique, and what
-             *   Formulation_Manager keys on.
-             * - **identity** -- `Bmi_Formulation::compound_id()`, the locator together with what
-             *   runs there. Unique, and what serialization records are keyed by, so a restore
-             *   can tell it is loading into the same model the record came from.
+             * - **subject** -- @ref get_feature_id. The feature whose data this model reads
+             *   and produces. Not unique: every model on one catchment shares it. It reaches
+             *   forcing and feature data, names a catchment in a message, and substitutes
+             *   `{{id}}` in a config path.
+             * - **locator** -- @ref get_id. Unique among the models on one subject, for the
+             *   length of one run, and equal to the subject where nothing composes this.
+             *   What Formulation_Manager keys on.
+             * - **identity** -- unique among every model in the run, and the same string on
+             *   the next run. Serialization records are keyed by it, so a restore loads a
+             *   record into the model it came from; a nexus is handed it beside the feature
+             *   id to tell one contribution from another.
              *
-             * `model_type_name` is not a fourth identity; it is the component compound_id adds
-             * to the locator.
+             * Subject and locator diverge only under composition. A composer hands each
+             * module its own subject untouched, so the module still reads the same forcing,
+             * while the locator gains a qualification. `Bmi_Multi_Formulation` qualifies a
+             * module's locator with its index:
              *
-             * |                     | catchment formulation | domain layer        | module 0 of a multi on cat-27     |
-             * | ------------------- | --------------------- | ------------------- | --------------------------------- |
-             * | subject             | `cat-27`              | `layer-1`           | `cat-27`                          |
-             * | locator             | `cat-27`              | `layer-1`           | `cat-27.0`                        |
-             * | identity            | `cat-27:bmi_c_cfe`    | `layer-1:bmi_c_cfe` | `cat-27.0:bmi_c_cfe:bmi_multi_x`  |
+             * |                                   | subject  | locator      |
+             * | --------------------------------- | -------- | ------------ |
+             * | built against `cat-27`            | `cat-27` | `cat-27`     |
+             * | module 0 of a composition on it   | `cat-27` | `cat-27.0`   |
+             * | module 1 of a composition in that | `cat-27` | `cat-27.0.1` |
              *
-             * Subject and locator diverge only when one formulation composes another. The
-             * composer builds each module's locator from its own locator and that module's index
-             * within it, so a multi on `cat-27` gives its first module `cat-27.0`; and it hands
-             * that module its own subject untouched, so the module still reads `cat-27`'s
-             * forcing. Compose once more and the locator grows to `cat-27.0.1` while the subject
-             * is still `cat-27`.
+             * An identity has to hold across runs, which a locator does not, so it cannot be
+             * built the same way:
              *
-             * A domain layer has no hydrofabric feature, but the layer is still what its model
-             * belongs to, so it stands as the subject.
+             * - no part of it is a position, so it survives the models of a level being
+             *   reordered;
+             * - each level of composition adds one step, saying which model of that level
+             *   this is and what that model is;
+             * - the models of one level are distinctly named, or the configuration is
+             *   refused.
+             *
+             * A subclass that composes others is what applies these, since it is what names
+             * what it holds. `Bmi_Formulation` does so; see it for the grammar an identity is
+             * written in and what it refuses in a name.
+             *
+             * A domain layer has no hydrofabric feature, but the layer is still what its
+             * model belongs to, so it stands as the subject.
              */
             ///@{
 

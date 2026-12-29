@@ -158,6 +158,26 @@ TEST(IdentityGrammar, RootingAndAppendingRefuseEachOthersInput) {
 }
 
 /**
+ * A feature id is held only to the feature separator.
+ *
+ * The feature is everything before the first `@`, so a `/` or `:` inside one is carried
+ * through untouched. An `@` is not: the feature would come back as the part before it, with
+ * the rest read as levels of a path.
+ */
+TEST(IdentityGrammar, AFeatureIdIsHeldOnlyToTheFeatureSeparator) {
+    EXPECT_THROW(Bmi_Formulation::encode_compound_id("cat@27", "baseline", "cfe"),
+                 std::runtime_error)
+        << "a feature id carrying the feature separator was accepted";
+
+    const std::string features[] = {"cat-27", "cat-27/x", "cat-27:x"};
+    for (const std::string &feature : features) {
+        const std::string id = Bmi_Formulation::encode_compound_id(feature, "baseline", "cfe");
+        EXPECT_EQ(Bmi_Formulation::decode_compound_id(id).feature, feature)
+            << "a feature id did not survive the round trip: " << feature;
+    }
+}
+
+/**
  * A path within a feature is joined and taken apart again by one pair of calls.
  *
  * unqualified takes off the whole scope rather than one level of it, which is what lets a

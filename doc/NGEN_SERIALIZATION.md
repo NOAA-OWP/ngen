@@ -585,43 +585,82 @@ protocol records. The convention:
 
 | Formulation shape | `compound_id()` format | Example |
 |---|---|---|
-| Single-BMI formulation | `<feature-id>:<model_type_name>` | `cat-1:bmi_c_cfe` |
-| Multi-BMI submodule    | `<feature-id>.<submodule-index>:<submodule-mtn>:<multi-mtn>` | `cat-1.0:bmi_c_cfe:bmi_multi_noahowp_cfe` |
+| Single-BMI formulation | `<feature-id>@<instance-name>:<model_type_name>` | `cat-1@baseline:bmi_c_cfe` |
+| Multi-BMI submodule    | `<composing-compound>/<instance-name>:<submodule-mtn>` | `cat-1@ensemble:noahowp_cfe/cfe-A:bmi_c_cfe` |
 
 Where:
 
-- **feature-id** — the catchment / feature identifier (e.g. `cat-1`).
-- **submodule-index** — the `.0`, `.1`, ... suffix
-  `Bmi_Multi_Formulation` appends to each submodule's id.
+- **feature-id** — the catchment / feature identifier (e.g. `cat-1`),
+  separated from the formulation by `@`. Everything after the `@` is
+  the formulation identity, which has the same shape at every depth.
+- **composing-compound** — the `compound_id()` of the formulation
+  that builds this submodule. A submodule's compound is its
+  composer's with one segment appended, which is what lets the
+  convention recurse to any depth.
+- **instance-name** — which instance of a model this is, where
+  `model_type_name` says which model. Three rules settle it, in order:
+
+  1. A formulation that gives itself an `instance_name` is called
+     that, wherever it sits.
+  2. One that gives itself none and is composed takes its own
+     `model_type_name`. A composition names every module it builds,
+     and names it by what it runs where the module said nothing.
+  3. One that gives itself none and is composed by nothing is called
+     `unnamed-instance`. That is the entry in the realization's
+     `formulations` block, and it is the only formulation this rule
+     can reach: a composition always names what it builds, so no
+     composed module arrives here unnamed.
+
+  What kind of formulation it is never enters. A `bmi_multi` and a
+  direct module are settled by the same three rules, and either can be
+  the one the realization names.
+
+  None of the three is a position, which is deliberate. A position
+  moves when the `modules` list is reordered or a sibling is removed,
+  so a module would look for its saved state under a key that by then
+  names a different module. A name does not move, which is what lets a
+  later run reproduce the path to one member and pick its state back up.
 - **submodule-mtn** — the submodule's own `model_type_name` from its
   `params` block.
-- **multi-mtn** — the enclosing multi formulation's `model_type_name`.
 
 Structural notes:
 
-- Two colon-separated parts → single-BMI formulation.
-- Three colon-separated parts → multi submodule. The presence of a
-  `.` in the left-most part reflects the submodule index;
-  single-formulation keys have no `.` component.
-- The multi's `model_type_name` (e.g. `bmi_multi_noahowp_cfe`) is
-  user-controlled in the realization JSON, so it naturally
-  distinguishes different multi-formulation setups without the
-  protocol having to derive a signature. Rename the multi and its
-  submodule records become unreachable — intentional composition
-  safety.
+- The key reads outermost first, and each `/`-introduced segment is
+  one level of nesting: no `/` means a formulation run directly for
+  a feature, one means a submodule of a multi, two a submodule of a
+  multi nested inside another, and so on. The separator is `/` and
+  not `.` because a `model_type_name` may itself contain a `.` — a
+  `bmi_python` formulation's `model_type_name` conventionally mirrors
+  the dotted module path of its class — which would otherwise read as another level.
+- Every `model_type_name` in the key is user-controlled in the
+  realization JSON, so the key naturally distinguishes different
+  formulation setups without the protocol having to derive a
+  signature. Rename a multi and its submodule records become
+  unreachable — intentional composition safety.
+- The key is written verbatim into records and matched exactly on
+  restore, so how it is spelled is itself a compatibility surface. This
+  spelling is new, for composed and direct formulations alike: no
+  record written by an earlier ngen can be restored.
+- An `instance_name` may contain none of `@`, `/` or `:`, refused when the
+  formulation is built. The same holds for a `model_type_name` configured
+  under a multi. A top-level `model_type_name` and the feature id are not
+  checked for `/` or `:`.
 
 ### How the compound gets set
 
 `Bmi_Multi_Formulation::init_nested_module` reads each submodule's
 `model_type_name` from its config map and calls
-`set_compound_id(<identifier>:<sub-mtn>:<multi-mtn>)` on the
+`set_compound_id(<own-compound>/<instance-name>:<sub-mtn>)` on the
 submodule **before** `create_formulation()` runs. That ordering
 matters — the restore hook at the end of `create_model()` (see
 below) needs the compound already in place.
 
 Single-BMI formulations don't call `set_compound_id`; the default
-composition (`id + ":" + model_type_name`) wins inside
-`compound_id()`.
+composition wins inside `compound_id()` — the feature, then the one
+level the formulation is on it, named by its `instance_name` or by
+`unnamed-instance` where it gave none. That stand-in is only ever
+reached this way: a submodule is named by the composition that builds
+it, which never leaves the name empty.
 
 `this->id` is not rewritten by any of this. It remains the feature
 identifier used by non-protocol code paths (output file naming,
@@ -696,7 +735,8 @@ drives restore implicitly as part of the formulation's own
 construction. Multi submodules inherit this behavior: each
 submodule's `inner_create_formulation` is called from
 `init_nested_module`, and by that point `compound_id()` already
-returns the injected three-part key.
+returns the injected key, one level deeper than the composing
+formulation's own.
 
 `ctx.current_time_step`, `ctx.total_steps`, and `ctx.timestamp` are
 not used for record matching — the record to restore is selected by
@@ -770,8 +810,12 @@ Formulation_Manager config parsing
 
 Running this realization will produce checkpoint records keyed:
 
-- `cat-1.0:bmi_fortran_noahowp:bmi_multi_noahowp_cfe`
-- `cat-1.1:bmi_c_cfe:bmi_multi_noahowp_cfe`
+- `cat-1@unnamed-instance:bmi_multi_noahowp_cfe/bmi_fortran_noahowp:bmi_fortran_noahowp`
+- `cat-1@unnamed-instance:bmi_multi_noahowp_cfe/bmi_c_cfe:bmi_c_cfe`
+
+Neither submodule gave itself an `instance_name`, so each is called by
+what it runs and both halves of its level read the same. Giving one an
+`instance_name` changes only that half — `.../gauged:bmi_c_cfe`.
 
 Each submodule of `cat-1` saves every timestep and, on restart from
 the same file, restores the latest record matching its compound id.

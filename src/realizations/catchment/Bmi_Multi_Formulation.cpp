@@ -44,6 +44,12 @@ void Bmi_Multi_Formulation::create_multi_formulation(geojson::PropertyMap proper
 
     // By default, have the "primary" module be the last
     primary_module_index = configured.modules.size() - 1;
+    module_placements.resize(configured.modules.size());
+    for (std::size_t i = 0; i < configured.modules.size(); ++i) {
+        module_placements[i] = {configured.modules[i].level_name,
+                                configured.modules[i].model_type};
+    }
+
     modules = std::vector<nested_module_ptr>(configured.modules.size());
     module_types = std::vector<std::string>(configured.modules.size());
     module_variable_maps = std::vector<std::shared_ptr<std::map<std::string, std::string>>>(modules.size());

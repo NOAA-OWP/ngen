@@ -445,7 +445,13 @@ namespace realization {
                 }
                 //Initialize all NgenBmiProtocols with the valid adapter pointer and any properties
                 //provided in the read configuration.
-                bmi_protocols = models::bmi::protocols::NgenBmiProtocols(get_bmi_model(), properties);
+                // Inject (and override, if present) the id separators a formulation knows about.
+                properties.insert_or_assign(
+                    models::bmi::protocols::ID_SEPARATORS_KEY,
+                    geojson::JSONProperty(models::bmi::protocols::ID_SEPARATORS_KEY,
+                                          std::string(compound_id_separators)));
+                bmi_protocols = models::bmi::protocols::NgenBmiProtocols(get_bmi_model(),
+                                                                         properties);
 
                 // Engine-driven restore: if a `serialization.restore` block is
                 // configured AND the model supports the protocol, the container

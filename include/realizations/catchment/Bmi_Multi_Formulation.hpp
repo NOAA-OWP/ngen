@@ -572,6 +572,8 @@ namespace realization {
          *
          * @param properties
          * @param needs_param_validation
+         * @throw ConfigurationException if the configuration is refused, carrying every fault
+         *        the parse found rather than only the first. @see realization::config::refuse
          */
         void create_multi_formulation(geojson::PropertyMap properties, bool needs_param_validation);
 
@@ -650,16 +652,11 @@ namespace realization {
             realization::config::pattern_substitution(properties, BMI_REALIZATION_CFG_PARAM_REQ__INIT_CONFIG,
                                                                "{{id}}", get_feature_id());
 
-            // Inject a three-part compound identity on the submodule BEFORE
-            // create_formulation runs, so that compound_id() is fully qualified
-            // during submodule construction with the following structure:
-            // "<catchment.submodule_index>:<submodule-mtn>:<multi-mtn>"
-            // Peek the submodule's own model_type_name from the config map —
-            // we cannot wait for create_formulation() to populate it on
-            // the submodule because we need the compound in place first.
-            std::string submodule_mtn =
-                properties.at(BMI_REALIZATION_CFG_PARAM_REQ__MODEL_TYPE).as_string();
-            mod->set_compound_id(identifier + ":" + submodule_mtn + ":" + get_model_type_name());
+            // Place the module BEFORE create_formulation runs, so it is configured already
+            // knowing where it sits: its name, its identity and its path are set together,
+            // from the place this formulation settled for it when the configuration was read.
+            place(*mod, module_placements[mod_index].name,
+                  module_placements[mod_index].model_type);
 
             // Call create_formulation to perform the rest of the typical initialization steps for the formulation.
             mod->create_formulation(properties);
@@ -785,6 +782,8 @@ namespace realization {
         /** The nested BMI modules composing this multi-module formulation, in their order of execution. */
         std::vector<nested_module_ptr> modules;
         std::vector<std::string> module_types;
+        /** What @ref Bmi_Formulation::place is given per module, ordered as in @ref modules. */
+        std::vector<Bmi_Formulation::NamedFormulation> module_placements;
         /**
          * Per-module maps (ordered as in @ref modules) of configuration-mapped names to BMI variable names.
          */
