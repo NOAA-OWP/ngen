@@ -35,6 +35,7 @@ var hierarchy =
         [ "realization::Bmi_Multi_Formulation", "classrealization_1_1_bmi___multi___formulation.html", null ]
       ] ]
     ] ],
+    [ "data_access::TimeInfo", "structdata__access_1_1_time_info.html", null ],
     [ "forcing_params", "structforcing__params.html", null ],
     [ "geojson::FeatureBase", "classgeojson_1_1_feature_base.html", [
       [ "geojson::CollectionFeature", "classgeojson_1_1_collection_feature.html", null ],

@@ -639,6 +639,11 @@
           <topic label="setMessage" href="classdata__access_1_1_optional_wrapped_data_provider.html#a6290c9fd3457167aabb0db8115772bf4"/>
           <topic label="wrapped_provider" href="classdata__access_1_1_optional_wrapped_data_provider.html#a04271bd600dbe1a97b35240ad13ba044"/>
         </topic>
+        <topic label="TimeInfo" href="structdata__access_1_1_time_info.html">
+          <topic label="epoch_start_time" href="structdata__access_1_1_time_info.html#ac437eedcaec328167709fa23fd1c6459"/>
+          <topic label="scale_factor" href="structdata__access_1_1_time_info.html#a4f3ef9d5444f245068d5f911e5d18d71"/>
+          <topic label="unit" href="structdata__access_1_1_time_info.html#ab6091a414e8d1f073d4e1e5dbd900784"/>
+        </topic>
         <topic label="WrappedDataProvider" href="classdata__access_1_1_wrapped_data_provider.html">
           <topic label="data_type" href="classdata__access_1_1_wrapped_data_provider.html#a0d14bbf2549386ef2baefc87248ae3ad"/>
           <topic label="selection_type" href="classdata__access_1_1_wrapped_data_provider.html#ab0b1614239c57ead01efc4f45bf7d719"/>
@@ -667,7 +672,18 @@
           <topic label="FRONT_FILL" href="namespacedata__access.html#a46435cb3579215dfdfffedc7833e43f9a23479be6dbd2f550bf03811d78647a68"/>
           <topic label="BACK_FILL" href="namespacedata__access.html#a46435cb3579215dfdfffedc7833e43f9a64524e829f0c293446b973b486de4681"/>
         </topic>
+        <topic label="TimeUnit" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8">
+          <topic label="Days" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8ae807d3ccf8d24c8c1a3d86db5da78da8"/>
+          <topic label="Hours" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8a6a7e73161603d87b26a8eac49dab0a9c"/>
+          <topic label="Minutes" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8af670ea66cfb0e90bd6090472ad692694"/>
+          <topic label="Seconds" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8a8f19a8c7566af54ea8981029730e5465"/>
+          <topic label="Milliseconds" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8a38f246763036ccaeba7db6d563c4d821"/>
+          <topic label="Microseconds" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8a64068ed47d979c5efa036f027d656433"/>
+          <topic label="Nanoseconds" href="namespacedata__access.html#ae622501095f1a087d3d05521a478f3d8afba00bdab687ce01136a86bac8bac578"/>
+        </topic>
         <topic label="convert_divide_id_stoi" href="namespacedata__access.html#ad7fe206f5ee0cecbe3416ba7e80801ea"/>
+        <topic label="interpret_time_units" href="namespacedata__access.html#add6f467a0ceef0b4941e499c8d866273"/>
+        <topic label="parse_epoch" href="namespacedata__access.html#a6b9dba7d4392daa1102291e691a9a19a"/>
         <topic label="WellKnownFields" href="namespacedata__access.html#a2dcd647363ddb5cc6803f9d94bd12151"/>
       </topic>
       <topic label="external" href="namespaceexternal.html">
@@ -3662,6 +3678,11 @@
           <topic label="providedOutputs" href="classdata__access_1_1_optional_wrapped_data_provider.html#a20c7ab984ad34e8f71225a6abc422fbd"/>
           <topic label="setMessage" href="classdata__access_1_1_optional_wrapped_data_provider.html#a6290c9fd3457167aabb0db8115772bf4"/>
           <topic label="wrapped_provider" href="classdata__access_1_1_optional_wrapped_data_provider.html#a04271bd600dbe1a97b35240ad13ba044"/>
+        </topic>
+        <topic label="TimeInfo" href="structdata__access_1_1_time_info.html">
+          <topic label="epoch_start_time" href="structdata__access_1_1_time_info.html#ac437eedcaec328167709fa23fd1c6459"/>
+          <topic label="scale_factor" href="structdata__access_1_1_time_info.html#a4f3ef9d5444f245068d5f911e5d18d71"/>
+          <topic label="unit" href="structdata__access_1_1_time_info.html#ab6091a414e8d1f073d4e1e5dbd900784"/>
         </topic>
         <topic label="WrappedDataProvider" href="classdata__access_1_1_wrapped_data_provider.html">
           <topic label="data_type" href="classdata__access_1_1_wrapped_data_provider.html#a0d14bbf2549386ef2baefc87248ae3ad"/>
@@ -6982,6 +7003,7 @@
           <topic label="realization::Bmi_Multi_Formulation" href="classrealization_1_1_bmi___multi___formulation.html"/>
         </topic>
       </topic>
+      <topic label="data_access::TimeInfo" href="structdata__access_1_1_time_info.html"/>
       <topic label="forcing_params" href="structforcing__params.html"/>
       <topic label="geojson::FeatureBase" href="classgeojson_1_1_feature_base.html">
         <topic label="geojson::CollectionFeature" href="classgeojson_1_1_collection_feature.html"/>

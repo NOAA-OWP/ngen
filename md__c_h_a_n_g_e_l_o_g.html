@@ -116,6 +116,7 @@ Added</h3>
 <h3><a class="anchor" id="autotoc_md50"></a>
 Changed</h3>
 <ul>
+<li>CSV forcing applies time zone offsets before selecting rows and reports invalid timestamps with the file and data row.</li>
 <li><code>partitionGenerator</code> partitions as automatic partitioning does, by nexus, writing partitions with no remote connections. Its nexus subset argument is ignored.</li>
 <li>A GeoPackage with no <code>nexus</code> layer is no longer read as a hydrofabric. It was previously treated as v2.2 and read anyway; it is now reported as not a hydrofabric. Reading such a file as a plain GeoPackage of arbitrary layers is still supported, through <code><a class="el" href="classngen_1_1geopackage_1_1_geo_package_reader.html" title="Reads feature collections out of the layers of a single GeoPackage.">ngen::geopackage::GeoPackageReader</a></code>, which carries no hydrofabric knowledge at all.</li>
 <li>Catchment and nexus data paths must name the same format. Passing a GeoPackage for one and a GeoJSON file for the other is now an error rather than being honored per path.</li>
@@ -152,7 +153,7 @@ Fixed</h3>
 <!-- start footer part -->
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
-    <li class="footer">Generated on Mon Dec 28 2026 21:30:09 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Tue Dec 29 2026 18:07:32 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>

@@ -122,6 +122,9 @@ Classes</h2></td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdata__access_1_1_optional_wrapped_data_provider.html">OptionalWrappedDataProvider</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Extension of <a class="el" href="classdata__access_1_1_deferred_wrapped_provider.html">DeferredWrappedProvider</a>, where default values can be used instead of a backing provider.  <a href="classdata__access_1_1_optional_wrapped_data_provider.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:"><td class="memItemLeft" align="right" valign="top">struct &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="structdata__access_1_1_time_info.html">TimeInfo</a></td></tr>
+<tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Unit, scale to seconds and optional reference epoch for forcing data.  <a href="structdata__access_1_1_time_info.html#details">More...</a><br /></td></tr>
+<tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:"><td class="memItemLeft" align="right" valign="top">class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="classdata__access_1_1_wrapped_data_provider.html">WrappedDataProvider</a></td></tr>
 <tr class="memdesc:"><td class="mdescLeft">&#160;</td><td class="mdescRight">Simple implementation that basically wraps another instance.  <a href="classdata__access_1_1_wrapped_data_provider.html#details">More...</a><br /></td></tr>
 <tr class="separator:"><td class="memSeparator" colspan="2">&#160;</td></tr>
@@ -149,9 +152,32 @@ Enumerations</h2></td></tr>
  }</td></tr>
 <tr class="memdesc:a46435cb3579215dfdfffedc7833e43f9"><td class="mdescLeft">&#160;</td><td class="mdescRight">An abstraction for classes that provides access to data.  <a href="#a46435cb3579215dfdfffedc7833e43f9">More...</a><br /></td></tr>
 <tr class="separator:a46435cb3579215dfdfffedc7833e43f9"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:ae622501095f1a087d3d05521a478f3d8" id="r_ae622501095f1a087d3d05521a478f3d8"><td class="memItemLeft" align="right" valign="top">enum class &#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ae622501095f1a087d3d05521a478f3d8">TimeUnit</a> { <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8ae807d3ccf8d24c8c1a3d86db5da78da8">Days</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8a6a7e73161603d87b26a8eac49dab0a9c">Hours</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8af670ea66cfb0e90bd6090472ad692694">Minutes</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8a8f19a8c7566af54ea8981029730e5465">Seconds</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8a38f246763036ccaeba7db6d563c4d821">Milliseconds</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8a64068ed47d979c5efa036f027d656433">Microseconds</a>
+, <br />
+&#160;&#160;<a class="el" href="#ae622501095f1a087d3d05521a478f3d8afba00bdab687ce01136a86bac8bac578">Nanoseconds</a>
+<br />
+ }</td></tr>
+<tr class="separator:ae622501095f1a087d3d05521a478f3d8"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
 <tr class="heading"><td colspan="2"><h2 class="groupheader"><a id="func-members" name="func-members"></a>
 Functions</h2></td></tr>
+<tr class="memitem:add6f467a0ceef0b4941e499c8d866273" id="r_add6f467a0ceef0b4941e499c8d866273"><td class="memItemLeft" align="right" valign="top">std::optional&lt; <a class="el" href="structdata__access_1_1_time_info.html">TimeInfo</a> &gt;&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#add6f467a0ceef0b4941e499c8d866273">interpret_time_units</a> (const std::string &amp;units_str)</td></tr>
+<tr class="memdesc:add6f467a0ceef0b4941e499c8d866273"><td class="mdescLeft">&#160;</td><td class="mdescRight">Interpret the name of a time unit as a time unit and scale factor.  <br /></td></tr>
+<tr class="separator:add6f467a0ceef0b4941e499c8d866273"><td class="memSeparator" colspan="2">&#160;</td></tr>
+<tr class="memitem:a6b9dba7d4392daa1102291e691a9a19a" id="r_a6b9dba7d4392daa1102291e691a9a19a"><td class="memItemLeft" align="right" valign="top">std::time_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#a6b9dba7d4392daa1102291e691a9a19a">parse_epoch</a> (const std::string &amp;date_str)</td></tr>
+<tr class="memdesc:a6b9dba7d4392daa1102291e691a9a19a"><td class="mdescLeft">&#160;</td><td class="mdescRight">Parse a reference date: that of CF "&lt;unit&gt; since &lt;date&gt;" time units, or an <code>epoch_start</code> attribute.  <br /></td></tr>
+<tr class="separator:a6b9dba7d4392daa1102291e691a9a19a"><td class="memSeparator" colspan="2">&#160;</td></tr>
 <tr class="memitem:ad7fe206f5ee0cecbe3416ba7e80801ea" id="r_ad7fe206f5ee0cecbe3416ba7e80801ea"><td class="memItemLeft" align="right" valign="top">std::size_t&#160;</td><td class="memItemRight" valign="bottom"><a class="el" href="#ad7fe206f5ee0cecbe3416ba7e80801ea">convert_divide_id_stoi</a> (const std::string &amp;divide_id)</td></tr>
 <tr class="separator:ad7fe206f5ee0cecbe3416ba7e80801ea"><td class="memSeparator" colspan="2">&#160;</td></tr>
 </table><table class="memberdecls">
@@ -227,6 +253,37 @@ Variables</h2></td></tr>
 
 </div>
 </div>
+<a id="ae622501095f1a087d3d05521a478f3d8" name="ae622501095f1a087d3d05521a478f3d8"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#ae622501095f1a087d3d05521a478f3d8">&#9670;&#160;</a></span>TimeUnit</h2>
+
+<div class="memitem">
+<div class="memproto">
+<table class="mlabels">
+  <tr>
+  <td class="mlabels-left">
+      <table class="memname">
+        <tr>
+          <td class="memname">enum class <a class="el" href="#ae622501095f1a087d3d05521a478f3d8">data_access::TimeUnit</a></td>
+        </tr>
+      </table>
+  </td>
+  <td class="mlabels-right">
+<span class="mlabels"><span class="mlabel">strong</span></span>  </td>
+  </tr>
+</table>
+</div><div class="memdoc">
+<table class="fieldtable">
+<tr><th colspan="2">Enumerator</th></tr><tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8ae807d3ccf8d24c8c1a3d86db5da78da8" name="ae622501095f1a087d3d05521a478f3d8ae807d3ccf8d24c8c1a3d86db5da78da8"></a>Days&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8a6a7e73161603d87b26a8eac49dab0a9c" name="ae622501095f1a087d3d05521a478f3d8a6a7e73161603d87b26a8eac49dab0a9c"></a>Hours&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8af670ea66cfb0e90bd6090472ad692694" name="ae622501095f1a087d3d05521a478f3d8af670ea66cfb0e90bd6090472ad692694"></a>Minutes&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8a8f19a8c7566af54ea8981029730e5465" name="ae622501095f1a087d3d05521a478f3d8a8f19a8c7566af54ea8981029730e5465"></a>Seconds&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8a38f246763036ccaeba7db6d563c4d821" name="ae622501095f1a087d3d05521a478f3d8a38f246763036ccaeba7db6d563c4d821"></a>Milliseconds&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8a64068ed47d979c5efa036f027d656433" name="ae622501095f1a087d3d05521a478f3d8a64068ed47d979c5efa036f027d656433"></a>Microseconds&#160;</td><td class="fielddoc"></td></tr>
+<tr><td class="fieldname"><a id="ae622501095f1a087d3d05521a478f3d8afba00bdab687ce01136a86bac8bac578" name="ae622501095f1a087d3d05521a478f3d8afba00bdab687ce01136a86bac8bac578"></a>Nanoseconds&#160;</td><td class="fielddoc"></td></tr>
+</table>
+
+</div>
+</div>
 <h2 class="groupheader">Function Documentation</h2>
 <a id="ad7fe206f5ee0cecbe3416ba7e80801ea" name="ad7fe206f5ee0cecbe3416ba7e80801ea"></a>
 <h2 class="memtitle"><span class="permalink"><a href="#ad7fe206f5ee0cecbe3416ba7e80801ea">&#9670;&#160;</a></span>convert_divide_id_stoi()</h2>
@@ -242,6 +299,70 @@ Variables</h2></td></tr>
         </tr>
       </table>
 </div><div class="memdoc">
+
+</div>
+</div>
+<a id="add6f467a0ceef0b4941e499c8d866273" name="add6f467a0ceef0b4941e499c8d866273"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#add6f467a0ceef0b4941e499c8d866273">&#9670;&#160;</a></span>interpret_time_units()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::optional&lt; <a class="el" href="structdata__access_1_1_time_info.html">TimeInfo</a> &gt; data_access::interpret_time_units </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>units_str</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Interpret the name of a time unit as a time unit and scale factor. </p>
+<p>Takes a bare unit, such as the part of CF "&lt;unit&gt; since &lt;date&gt;" time units before " since ", and returns no reference epoch.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">units_str</td><td>the unit's name (e.g. "ns", "hours") </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>the parsed <a class="el" href="structdata__access_1_1_time_info.html">TimeInfo</a>, or std::nullopt if <code>units_str</code> is unrecognized </dd></dl>
+
+<p class="reference">References <a class="el" href="#ae622501095f1a087d3d05521a478f3d8ae807d3ccf8d24c8c1a3d86db5da78da8">Days</a>, <a class="el" href="#ae622501095f1a087d3d05521a478f3d8a6a7e73161603d87b26a8eac49dab0a9c">Hours</a>, <a class="el" href="#ae622501095f1a087d3d05521a478f3d8a64068ed47d979c5efa036f027d656433">Microseconds</a>, <a class="el" href="#ae622501095f1a087d3d05521a478f3d8a38f246763036ccaeba7db6d563c4d821">Milliseconds</a>, <a class="el" href="#ae622501095f1a087d3d05521a478f3d8af670ea66cfb0e90bd6090472ad692694">Minutes</a>, <a class="el" href="#ae622501095f1a087d3d05521a478f3d8afba00bdab687ce01136a86bac8bac578">Nanoseconds</a>, and <a class="el" href="#ae622501095f1a087d3d05521a478f3d8a8f19a8c7566af54ea8981029730e5465">Seconds</a>.</p>
+
+</div>
+</div>
+<a id="a6b9dba7d4392daa1102291e691a9a19a" name="a6b9dba7d4392daa1102291e691a9a19a"></a>
+<h2 class="memtitle"><span class="permalink"><a href="#a6b9dba7d4392daa1102291e691a9a19a">&#9670;&#160;</a></span>parse_epoch()</h2>
+
+<div class="memitem">
+<div class="memproto">
+      <table class="memname">
+        <tr>
+          <td class="memname">std::time_t data_access::parse_epoch </td>
+          <td>(</td>
+          <td class="paramtype">const std::string &amp;</td>          <td class="paramname"><span class="paramname"><em>date_str</em></span></td><td>)</td>
+          <td></td>
+        </tr>
+      </table>
+</div><div class="memdoc">
+
+<p>Parse a reference date: that of CF "&lt;unit&gt; since &lt;date&gt;" time units, or an <code>epoch_start</code> attribute. </p>
+<p>Accepts "YYYY-MM-DD", or "MM/DD/YYYY" or "MM/DD/YY" (with years 69 to 99 in the 1900s and 00 to 68 in the 2000s), optionally followed by a space or 'T' and "hh:mm", "hh:mm:ss" or "hh:mm:ss.000" (any fraction must be zero), and then optionally "Z", "UTC" or an offset from UTC ("+hh:mm", "-hhmm", "+hh") of less than 24 hours, which is applied. Month, day and hour may have a single digit.</p>
+<dl class="params"><dt>Parameters</dt><dd>
+  <table class="params">
+    <tr><td class="paramname">date_str</td><td>the reference date text </td></tr>
+  </table>
+  </dd>
+</dl>
+<dl class="section return"><dt>Returns</dt><dd>seconds since the Unix epoch </dd></dl>
+<dl class="exception"><dt>Exceptions</dt><dd>
+  <table class="exception">
+    <tr><td class="paramname">std::runtime_error</td><td>if <code>date_str</code> isn't such a date </td></tr>
+  </table>
+  </dd>
+</dl>
+
+<p class="reference">Referenced by <a class="el" href="class_csv_per_feature_forcing_provider.html#a854b49063ed38ff21fdb2d3cb78b1265">CsvPerFeatureForcingProvider::read_csv()</a>.</p>
 
 </div>
 </div>
@@ -287,7 +408,7 @@ Variables</h2></td></tr>
 <div id="nav-path" class="navpath"><!-- id is needed for treeview function! -->
   <ul>
     <li class="navelem"><a class="el" href="namespacedata__access.html">data_access</a></li>
-    <li class="footer">Generated on Mon Dec 28 2026 21:30:09 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
+    <li class="footer">Generated on Tue Dec 29 2026 18:07:33 for NGen by <a href="https://www.doxygen.org/index.html"><img class="footer" src="doxygen.svg" width="104" height="31" alt="doxygen"/></a> 1.12.0 </li>
   </ul>
 </div>
 </body>
