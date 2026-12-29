@@ -1,20 +1,9 @@
 name: 'Set up Intel oneAPI compilers'
 description: >-
   Installs the Intel oneAPI C/C++ compilers (icx, icpx), and optionally the Fortran compiler (ifx) and Intel MPI,
-  from Intel's apt repository on an Ubuntu runner, caches the install, and exports the oneAPI environment to the
-  rest of the job.
+  on an Ubuntu runner with scripts/ci/install-oneapi.sh, which pins their versions, caches the install, and exports
+  the oneAPI environment to the rest of the job.
 inputs:
-    version:
-      required: false
-      description: 'oneAPI compiler release to install (the versioned apt package suffix, e.g. 2024.2)'
-      # The pinned oneAPI version for CI. Change it here only; callers use the default. apt installs the newest patch
-      # of each release. The 2024.2 Fortran package also depends on Intel MPI 2021.13's development package, so a
-      # Fortran install includes it even when mpi is false.
-      default: '2024.2'
-    mpi-version:
-      required: false
-      description: 'Intel MPI release to install when mpi is true; the one shipped with the oneAPI version above'
-      default: '2021.13'
     fortran:
       required: false
       description: 'Also install the Fortran compiler (ifx): true or false'
@@ -37,8 +26,7 @@ runs:
         - name: Plan oneAPI Install
           id: plan
           env:
-            ONEAPI_VERSION: ${{ inputs.version }}
-            ONEAPI_MPI_VERSION: ${{ inputs.mpi-version }}
+            SCRIPT_HASH: ${{ hashFiles('scripts/ci/install-oneapi.sh') }}
             WITH_FORTRAN: ${{ inputs.fortran }}
             WITH_MPI: ${{ inputs.mpi }}
           run: |
@@ -46,42 +34,26 @@ runs:
               echo "::error::setup-oneapi supports only Linux runners, not $RUNNER_OS"
               exit 1
             fi
-            version_re='^[0-9]+(\.[0-9]+)+$'
-            if ! [[ "$ONEAPI_VERSION" =~ $version_re ]]; then
-              echo "::error::setup-oneapi: invalid version '$ONEAPI_VERSION'"
-              exit 1
-            fi
-            packages="intel-oneapi-compiler-dpcpp-cpp-$ONEAPI_VERSION"
             components="cpp"
             case "$WITH_FORTRAN" in
-              true)
-                packages+=" intel-oneapi-compiler-fortran-$ONEAPI_VERSION"
-                components+="-fortran"
-                ;;
+              true) components+=" fortran" ;;
               false) ;;
               *) echo "::error::setup-oneapi: fortran must be true or false, not '$WITH_FORTRAN'"; exit 1 ;;
             esac
             case "$WITH_MPI" in
-              true)
-                if ! [[ "$ONEAPI_MPI_VERSION" =~ $version_re ]]; then
-                  echo "::error::setup-oneapi: invalid mpi-version '$ONEAPI_MPI_VERSION'"
-                  exit 1
-                fi
-                packages+=" intel-oneapi-mpi-devel-$ONEAPI_MPI_VERSION"
-                components+="-mpi$ONEAPI_MPI_VERSION"
-                ;;
+              true) components+=" mpi" ;;
               false) ;;
               *) echo "::error::setup-oneapi: mpi must be true or false, not '$WITH_MPI'"; exit 1 ;;
             esac
             # The runner image: OS and release (e.g. ubuntu24.04) plus architecture.
             # shellcheck disable=SC1091
             image="$(. /etc/os-release && echo "${ID}${VERSION_ID}")-${RUNNER_ARCH}"
-            key="oneapi-${ONEAPI_VERSION}-${components}-${image}"
-            echo "Packages: $packages"
+            key="oneapi-${components// /-}-${image}-${SCRIPT_HASH}"
+            echo "Components: $components"
             echo "Cache key: $key"
             {
               echo "oneapi-root=/opt/intel/oneapi"
-              echo "packages=$packages"
+              echo "components=$components"
               echo "cache-key=$key"
             } >> "$GITHUB_OUTPUT"
           shell: bash
@@ -106,21 +78,13 @@ runs:
           if: steps.cache.outputs.cache-hit != 'true'
           env:
             ONEAPI_DIR: ${{ steps.plan.outputs.oneapi-root }}
-            ONEAPI_PACKAGES: ${{ steps.plan.outputs.packages }}
+            ONEAPI_COMPONENTS: ${{ steps.plan.outputs.components }}
           run: |
-            keyring=/usr/share/keyrings/oneapi-archive-keyring.gpg
-            curl -fsSL https://apt.repos.intel.com/intel-gpg-keys/GPG-PUB-KEY-INTEL-SW-PRODUCTS.PUB \
-              | gpg --dearmor | sudo tee "$keyring" > /dev/null
-            echo "deb [signed-by=$keyring] https://apt.repos.intel.com/oneapi all main" \
-              | sudo tee /etc/apt/sources.list.d/oneAPI.list
-            sudo apt-get update
-            read -r -a package_list <<< "$ONEAPI_PACKAGES"
-            sudo apt-get install -y --fix-missing "${package_list[@]}"
+            read -r -a components <<< "$ONEAPI_COMPONENTS"
+            sudo scripts/ci/install-oneapi.sh "${components[@]}"
             # Record the exact package versions in the install tree, so a run restored from the cache can show them.
             dpkg-query -W -f='${Package} ${Version}\n' 'intel-oneapi-*' \
               | sudo tee "$ONEAPI_DIR/ngen-ci-packages.txt"
-            # Let the cache save step read every file.
-            sudo chmod -R a+rX "$ONEAPI_DIR"
             if [ ! -f "$ONEAPI_DIR/setvars.sh" ]; then
               echo "::error::setup-oneapi: $ONEAPI_DIR/setvars.sh is missing after the install"
               exit 1
