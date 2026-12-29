@@ -267,6 +267,7 @@ runs:
             which cmake
             cmake --version
             cmake -B ${{ inputs.build-dir }} \
+              ${{ runner.os == 'macOS' && '-G Ninja' || '' }} \
               -DNGEN_WITH_EXTERN_ALL:BOOL=${{ inputs.build_extern }} \
               -DNGEN_WITH_BMI_C:BOOL=${{ inputs.bmi_c }} \
               -DNGEN_WITH_PYTHON:BOOL=${{ inputs.use_python }} \
