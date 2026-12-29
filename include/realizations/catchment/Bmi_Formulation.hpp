@@ -94,6 +94,18 @@ namespace realization {
 
         virtual const std::vector<std::string> get_bmi_input_variables() const = 0;
 
+        /**
+         * Supply the provider this formulation should read @p var_name from.
+         *
+         * The variable names come from the model, so a caller does not know them until this
+         * formulation has been constructed.
+         *
+         * @param var_name The input variable the provider is for.
+         * @param provider The provider to read it from.
+         */
+        virtual void set_input_provider(const std::string &var_name,
+                                        std::shared_ptr<data_access::GenericDataProvider> provider) = 0;
+
         const std::string &get_bmi_main_output_var() const {
             return bmi_main_output_var;
         }

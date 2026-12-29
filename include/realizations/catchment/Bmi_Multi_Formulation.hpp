@@ -153,6 +153,18 @@ namespace realization {
             return modules[0]->get_bmi_input_variables();
         }
 
+        /**
+         * Add @p provider to the pool the formulations nested here draw on, under @p var_name,
+         * replacing whatever was registered under that name before.
+         *
+         * A multi has no BMI variable of its own to attach a provider to.
+         */
+        void set_input_provider(const std::string &var_name,
+                                std::shared_ptr<data_access::GenericDataProvider> provider) override
+        {
+            availableData[var_name] = std::move(provider);
+        }
+
         const time_t &get_bmi_model_start_time_forcing_offset_s() const override;
 
         /**
@@ -652,8 +664,9 @@ namespace realization {
                     setup_nested_deferred_provider(var_name, framework_alias, mod, mod_index);
                 }
                 else {
-                    mod->input_forcing_providers[var_name] = availableData[framework_alias];
-                    mod->input_forcing_providers[framework_alias] = availableData[framework_alias];
+                    // if no alias exists, the second call simply replaces with the same provider
+                    mod->set_input_provider(var_name, availableData[framework_alias]);
+                    mod->set_input_provider(framework_alias, availableData[framework_alias]);
                 }
             }
 
@@ -727,7 +740,7 @@ namespace realization {
             deferredProviderModuleIndices.push_back(mod_index);
             // Assign as provider within module
             // TODO: per TODO at top, probably can replace bmi_input_var_name here with framework_output_name
-            mod->input_forcing_providers[bmi_input_var_name] = provider;
+            mod->set_input_provider(bmi_input_var_name, provider);
         }
 
         /** The set of available "forcings" (output variables, plus their mapped aliases) this instance can provide. */

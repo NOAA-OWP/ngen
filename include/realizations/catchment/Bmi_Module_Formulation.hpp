@@ -201,7 +201,7 @@ namespace realization {
          * array value.
          *
          * @param t_index The index of the time step for which to run model calculations.
-         * @param d_delta_s The duration, in seconds, of the time step for which to run model calculations.
+         * @param t_delta The duration, in seconds, of the time step for which to run model calculations.
          * @return The total discharge of the model for the given time step.
          */
         double get_response(time_step_t t_index, time_step_t t_delta) override;
@@ -348,6 +348,16 @@ namespace realization {
 
         const std::vector<std::string> get_bmi_input_variables() const override;
         const std::vector<std::string> get_bmi_output_variables() const override;
+
+        /**
+         * Keep @p provider as the source for this module's @p var_name, replacing whatever
+         * was registered under that name before.
+         */
+        void set_input_provider(const std::string &var_name,
+                                std::shared_ptr<data_access::GenericDataProvider> provider) override
+        {
+            input_forcing_providers[var_name] = std::move(provider);
+        }
 
         virtual void check_mass_balance(const int& iteration, const int& total_steps, const std::string& timestamp) const override {
             //Create the protocol context, each member is const, and cannot change during the check
