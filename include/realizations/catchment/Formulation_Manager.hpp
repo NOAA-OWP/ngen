@@ -82,24 +82,6 @@ namespace realization {
 
             forcing_params get_forcing_params(const geojson::PropertyMap &forcing_prop_map, std::string identifier, Simulation_Time const& sim_time);
 
-            /**
-             * @brief Parse a `model_params` property tree and replace external parameters
-             *        with values from a catchment's properties
-             *
-             * @param model_params Property tree with root key "model_params"
-             * @param catchment_feature Associated catchment feature
-             */
-            void parse_external_model_params(boost::property_tree::ptree& model_params, const geojson::Feature catchment_feature);
-
-            /**
-             * @brief Parse a `model_params` property map and replace external parameters
-             *        with values from a catchment's properties
-             *
-             * @param model_params Property map with root key "model_params"
-             * @param catchment_feature Associated catchment feature
-             */
-            void parse_external_model_params(geojson::PropertyMap& model_params, const geojson::Feature catchment_feature);
-
             boost::property_tree::ptree tree;
 
             realization::config::Config global_config;

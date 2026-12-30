@@ -226,6 +226,7 @@ ngen_add_test(
         realizations/config/Serialization_Helper_Test.cpp
         realizations/config/Properties_Test.cpp
         realizations/config/AuxiliaryAttributes_Test.cpp
+        realizations/config/Formulation_Test.cpp
         ${NGEN_AUX_FIXTURES_WHEN_ENABLED}
     LIBRARIES
         NGen::core
