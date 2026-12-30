@@ -3,10 +3,19 @@
 
 #include <ctime>
 #include <optional>
+#include <span>
 #include <string>
 
 namespace data_access
 {
+    /**
+     * @brief Infer the interval in seconds from UTC timestamps in file order.
+     * One timestamp uses the historical one-hour default. Allow a microsecond
+     * of rounding error when converting NetCDF coordinates to seconds.
+     * @throws std::runtime_error for an empty time axis or invalid spacing.
+     */
+    double forcing_time_step(std::span<const double> times, const std::string& file_path);
+
     enum class TimeUnit
     {
         Days,

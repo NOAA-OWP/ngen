@@ -1,7 +1,9 @@
 #include <Formulation_Manager.hpp>
+#include "UnitsHelper.hpp"
 #include "realizations/config/properties.hpp"
 #include "realizations/config/serialization_helper.hpp"
 
+#include <algorithm>
 #include <cerrno>
 #include <dirent.h>
 #include <iostream>
@@ -469,6 +471,17 @@ forcing_params Formulation_Manager::get_forcing_params(
         provider = forcing_prop_map.at("provider").as_string();
     }
 
+    // The final request can extend past the model end time. Keep enough CSV
+    // records for the longest layer step, even when the output interval differs.
+    long max_duration = 0;
+    if (provider.empty() || provider == "CsvPerFeature") {
+        for (int id : layer_storage.get_keys()) {
+            const auto& layer = layer_storage.get_layer(id);
+            const auto seconds = UnitsHelper::get_converted_value(layer.time_step_units, layer.time_step, "s");
+            max_duration = std::max(max_duration, static_cast<long>(seconds));
+        }
+    }
+
     /**
     * You can exit early when there isn't a file_pattern since all the following code uses the
     * file pattern to search for an appropriate file
@@ -478,7 +491,8 @@ forcing_params Formulation_Manager::get_forcing_params(
             path,
             provider,
             sim_time.get_start_epoch_time(),
-            sim_time.get_end_epoch_time()
+            sim_time.get_end_epoch_time(),
+            max_duration
         };
     }
 
@@ -540,7 +554,8 @@ forcing_params Formulation_Manager::get_forcing_params(
                     path + entry->d_name,
                     provider,
                     sim_time.get_start_epoch_time(),
-                    sim_time.get_end_epoch_time()
+                    sim_time.get_end_epoch_time(),
+                    max_duration
                 };
             }
             invalid_matches++;
