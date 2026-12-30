@@ -182,11 +182,16 @@ The `global` key-value object must contain the following two object keys:
 
 The `time` key-value object must contain the following three keys:
 * `start_time`
-  * defines the UTC start time of the simulation and must be in the form `yyyy-mm-dd hh:mm:ss`
+  * defines the start time of the simulation
 * `end_time`
-  * defines the UTC end time of the simulation and must be in the form `yyyy-mm-dd hh:mm:ss`
+  * defines the end time of the simulation
 * `output_interval`
   * defines the time interval that model outputs are generated in seconds
+
+Use `yyyy-mm-dd hh:mm:ss` or `yyyy-mm-ddThh:mm:ss` for the start and end times.
+Omitted seconds default to zero. A date without a time means midnight.
+Times default to UTC. You can append `Z`, `UTC`, or a UTC offset.
+For example, `2024-03-01T04:30:00+05:30` and `2024-02-29 23:00:00` represent the same instant.
 
 ```
 "time": {
