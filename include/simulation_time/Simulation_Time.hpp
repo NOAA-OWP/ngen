@@ -1,25 +1,26 @@
 #ifndef SIMULATION_TIME_H
 #define SIMULATION_TIME_H
 
+#include "forcing/ForcingTime.hpp"
+
 #include <chrono>
 #include <ctime>
-#include <time.h>
 #include <string>
 #include <stdexcept>
 
 /**
- * @brief Convert a UTC date and time to seconds since the epoch
- * @param date_time Date and time formatted as "%Y-%m-%d %H:%M:%S"
- * @throws std::invalid_argument If @p date_time is not in that format
+ * @brief Convert a simulation date and time to seconds since the epoch
+ * @param date_time A timestamp accepted by @ref data_access::parse_epoch
+ * @throws std::invalid_argument If @p date_time cannot be parsed
  */
 inline time_t parse_simulation_time(const std::string& date_time)
 {
-    struct tm tm{};
-    if (strptime(date_time.c_str(), "%Y-%m-%d %H:%M:%S", &tm) == nullptr) {
-        throw std::invalid_argument("Cannot parse '" + date_time + "' as a date and time formatted as 'YYYY-MM-DD HH:MM:SS'");
+    try {
+        return data_access::parse_epoch(date_time);
     }
-    // timegm interprets the time as UTC, where mktime would use the system's timezone
-    return timegm(&tm);
+    catch (const std::runtime_error&) {
+        throw std::invalid_argument("Cannot parse '" + date_time + "' as a simulation time");
+    }
 }
 
 /**

@@ -1,5 +1,6 @@
 #include "gtest/gtest.h"
 #include "Simulation_Time.hpp"
+#include "realizations/config/time.hpp"
 #include <chrono>
 #include <memory>
 #include <stdexcept>
@@ -87,12 +88,40 @@ TEST_F(SimulationTimeTest, TestParseSimulationTime)
     EXPECT_EQ(system_clock::to_time_t(sys_days{2016y/2/29}), parse_simulation_time("2016-02-29 0:00:00"));
 }
 
+TEST(SimulationConfig, DefaultsMissingTimeFieldsToZero)
+{
+    const auto leap_day = sys_days{2024y/2/29};
+    EXPECT_EQ(system_clock::to_time_t(leap_day + 9h + 15min), parse_simulation_time("2024-02-29 09:15"));
+    EXPECT_EQ(system_clock::to_time_t(leap_day), parse_simulation_time("2024-02-29"));
+    EXPECT_EQ(system_clock::to_time_t(leap_day + 9h + 15min), parse_simulation_time("02/29/2024 9:15"));
+    EXPECT_EQ(system_clock::to_time_t(leap_day + 23h), parse_simulation_time("03/01/24 04:30+05:30"));
+}
+
 /// Something that is not a date and time is refused, rather than read as an arbitrary time
 TEST_F(SimulationTimeTest, TestParseSimulationTimeRefusesMalformed)
 {
     EXPECT_THROW(parse_simulation_time(""), std::invalid_argument);
-    EXPECT_THROW(parse_simulation_time("2015-12-14"), std::invalid_argument);
+    EXPECT_THROW(parse_simulation_time("2015-12-14 21:"), std::invalid_argument);
     EXPECT_THROW(simulation_time_params("2015-12-14 21:00:00", "not a time", 3600), std::invalid_argument);
+}
+
+TEST(SimulationConfig, AppliesTimeZoneOffsets)
+{
+    boost::property_tree::ptree tree;
+    tree.put("start_time", "2024-03-01T04:30:00+05:30");
+    tree.put("end_time", "2024-02-29 19:00:00-05:00");
+    tree.put("output_interval", 3600);
+
+    Simulation_Time simulation(realization::config::Time(tree).make_params());
+    EXPECT_EQ(system_clock::to_time_t(sys_days{2024y/2/29} + 23h), simulation.get_start_epoch_time());
+    EXPECT_EQ(2, simulation.get_total_output_times());
+    EXPECT_EQ(system_clock::to_time_t(sys_days{2024y/3/1}), simulation.get_end_epoch_time());
+
+    for (const auto* invalid : {"2023-02-29 23:00:00", "2024-02-29 23:00:00junk",
+                                "02/30/2024 23:00", "2024-02-29 23:00:00+24:00"}) {
+        tree.put("start_time", invalid);
+        EXPECT_THROW(realization::config::Time(tree).make_params(), std::invalid_argument) << invalid;
+    }
 }
 
 /// Time points describe the same period as the equivalent configuration
