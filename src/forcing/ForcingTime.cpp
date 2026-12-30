@@ -1,6 +1,7 @@
 #include "ForcingTime.hpp"
 
 #include <chrono>
+#include <cmath>
 #include <map>
 #include <regex>
 #include <stdexcept>
@@ -8,6 +9,30 @@
 
 namespace data_access
 {
+    double forcing_time_step(std::span<const double> times, const std::string& file_path)
+    {
+        if (times.empty()) {
+            throw std::runtime_error("No Time values in forcing file '" + file_path + "'");
+        }
+        if (times.size() == 1) {
+            return 3600;
+        }
+        const double step = times[1] - times[0];
+        for (size_t i = 1; i < times.size(); ++i) {
+            const double interval = times[i] - times[i-1];
+            if (!std::isfinite(interval) || (i == 1 && step <= 0) || std::abs(interval - step) > 1e-6) {
+                const std::string location = " in forcing file '" + file_path + "' at record "
+                    + std::to_string(i + 1) + " (epoch seconds " + std::to_string(times[i]) + ")";
+                if (!std::isfinite(interval) || interval <= 0) {
+                    throw std::runtime_error("Time values must increase by a finite interval" + location);
+                }
+                throw std::runtime_error("Time intervals are not constant" + location + ". Expected "
+                    + std::to_string(step) + " seconds, got " + std::to_string(interval));
+            }
+        }
+        return step;
+    }
+
     std::optional<TimeInfo> interpret_time_units(const std::string& units_str)
     {
         TimeInfo info;

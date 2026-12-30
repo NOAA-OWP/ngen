@@ -38,7 +38,8 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
                                            current_date_time_epoch(forcing_config.simulation_start_t),
                                            forcing_vector_index(-1)
     {
-        read_csv(forcing_config.path);
+        forcing_file_name = forcing_config.path;
+        read_csv(forcing_config.path, forcing_config.max_request_duration);
     }
 
     // BEGIN DataProvider interface methods
@@ -69,13 +70,7 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
      * @return The duration of one record of this forcing source
      */
     long record_duration() const override {
-        // Needs two records to have a duration; exactly one row inside the
-        // simulation window would otherwise read past the end of the vector.
-        if (time_epoch_vector.size() < 2) {
-            throw std::runtime_error(
-                "Forcing data has fewer than two records inside the simulation window, so the record duration is undefined.");
-        }
-        return time_epoch_vector[1] - time_epoch_vector[0];
+        return time_step;
     }
 
     /**
@@ -91,22 +86,13 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
         if (epoch_time < start_date_time_epoch) {
             throw std::out_of_range("Forcing had bad pre-start time for index query: " + std::to_string(epoch_time));
         }
-        size_t i = 0;
-        // 1 hour
-        time_t seconds_in_time_step = 3600;
-        time_t time = start_date_time_epoch;
-        while (epoch_time >= time + seconds_in_time_step && time < end_date_time_epoch) {
-           i++;
-           time += seconds_in_time_step;
+        // Preserve the last-record fallback beyond a fully covered simulation.
+        const time_t time = std::min(epoch_time, end_date_time_epoch);
+        const size_t i = (time - time_epoch_vector.front()) / time_step;
+        if (i >= time_epoch_vector.size()) {
+            throw std::out_of_range("No CSV forcing at time " + utc(epoch_time) + " in " + forcing_file_name);
         }
-        // The end_date_time_epoch is the epoch value of the BEGINNING of the last time step, not its end.
-        // I.e., to make sure we cover it, we have to go another time step beyond.
-        if (time >= end_date_time_epoch + 3600) {
-            throw std::out_of_range("Forcing had bad beyond-end time for index query: " + std::to_string(epoch_time));
-        }
-        else {
-            return i;
-        }
+        return i;
     }
 
     /**
@@ -121,50 +107,35 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
      */
     double get_value(const CatchmentAggrDataSelector& selector, data_access::ReSampleMethod m) override
     {
-        size_t current_index;
         long time_remaining = selector.get_duration_secs();
         auto init_time = selector.get_init_time();
         auto output_name = selector.get_variable_name();
         auto output_units = selector.get_output_units();
-
-        try {
-            current_index = get_ts_index_for_time(init_time);
-        }
-        catch (const std::out_of_range &e) {
-            throw std::out_of_range("Forcing had bad init_time " + std::to_string(init_time) + " for value request");
+        if (time_remaining <= 0) {
+            throw std::invalid_argument("CSV forcing requests must have positive duration");
         }
 
-        std::vector<double> involved_time_step_values;
-
-        std::vector<long> involved_time_step_seconds;
-        long ts_involved_s;
-
-        time_t first_time_step_start_epoch = start_date_time_epoch + (current_index * 3600);
-        // Handle the first time step differently, since we need to do more to figure out how many seconds came from it
-        // Total time step size minus the offset of the beginning, before the init time
-        ts_involved_s = 3600 - (init_time - first_time_step_start_epoch);
-
-        involved_time_step_seconds.push_back(ts_involved_s);
-        involved_time_step_values.push_back(get_value_for_param_name(output_name, current_index));
-        time_remaining -= ts_involved_s;
-        current_index++;
-
-        while (time_remaining > 0) {
-            if(current_index >= time_epoch_vector.size())
-                return involved_time_step_values[involved_time_step_values.size()-1]; //TODO: Is this the right answer? Is returning any value off the end of the range valid?
-            ts_involved_s = time_remaining > 3600 ? 3600 : time_remaining;
-            involved_time_step_seconds.push_back(ts_involved_s);
-            involved_time_step_values.push_back(get_value_for_param_name(output_name, current_index));
-            time_remaining -= ts_involved_s;
-            current_index++;
-
-        }
+        size_t index = get_ts_index_for_time(init_time);
+        long offset = init_time - time_epoch_vector[index];
         double value = 0;
-        for (size_t i = 0; i < involved_time_step_values.size(); ++i) {
-            if (is_param_sum_over_time_step(output_name))
-                value += involved_time_step_values[i] * ((double)involved_time_step_seconds[i] / 3600.0);
-            else
-                value += involved_time_step_values[i] * ((double)involved_time_step_seconds[i] / (double)selector.get_duration_secs());
+        if (offset >= time_step) {
+            value = get_value_for_param_name(output_name, index);
+        }
+        else {
+            // Prorate sums by the covered fraction of each record and
+            // weight averages by the covered fraction of the request.
+            const double divisor = is_param_sum_over_time_step(output_name) ? time_step : time_remaining;
+            while (time_remaining > 0) {
+                if (index >= time_epoch_vector.size()) {
+                    throw std::out_of_range("No CSV forcing at time " + utc(time_epoch_vector.back() + time_step)
+                                            + " in " + forcing_file_name);
+                }
+                const long overlap = std::min(time_remaining, time_step - offset);
+                value += get_value_for_param_name(output_name, index) * (overlap / divisor);
+                time_remaining -= overlap;
+                ++index;
+                offset = 0;
+            }
         }
 
         // Convert units
@@ -235,6 +206,16 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     private:
 
+    /** Format a forcing epoch in seconds as a UTC timestamp for diagnostics. */
+    static std::string utc(time_t time) {
+        struct tm tm;
+        char buf[32];
+        if (gmtime_r(&time, &tm) && strftime(buf, sizeof(buf), "%Y-%m-%d %H:%M:%S UTC", &tm)) {
+            return buf;
+        }
+        return std::to_string(time);
+    }
+
     /**
      * @brief Checks forcing vector index bounds and adjusts index if out of vector bounds
      * /// \todo: Bounds checking is based on precipitation vector. Consider potential for vectors of different sizes and indices.
@@ -267,7 +248,7 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
      * @param index The index of the desired forcing time step from which to obtain the value.
      * @return The particular param's value at the given forcing time step.
      */
-    inline double get_value_for_param_name(const std::string& name, int index) {
+    inline double get_value_for_param_name(const std::string& name, size_t index) {
         if (index >= time_epoch_vector.size() ) {
             throw std::out_of_range("Forcing had bad index " + std::to_string(index) + " for value lookup of " + name);
         }
@@ -279,7 +260,12 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
         }
 
         if (forcing_vectors.count(can_name) > 0) {
-            return forcing_vectors[can_name].at(index);
+            const auto& values = forcing_vectors.at(can_name);
+            if (index >= values.size()) {
+                throw std::runtime_error("Invalid " + name + " at " + utc(time_epoch_vector.at(index))
+                                         + " in " + forcing_file_name);
+            }
+            return values.at(index);
         }
         else {
             throw std::runtime_error("Cannot get forcing value for unrecognized parameter name '" + name + "'.");
@@ -288,10 +274,11 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     /**
      * @brief Read Forcing Data from CSV
-     * Reads only data within the specified model start and end date-times.
+     * Retain records that overlap the model window, including the final request.
      * @param file_name Forcing file name
+     * @param max_duration Maximum length in seconds of a request starting at the model end
      */
-    void read_csv(std::string file_name)
+    void read_csv(std::string file_name, long max_duration)
     {
         int time_col_index = 0;
         //std::map<std::string, int> col_indices;
@@ -363,9 +350,10 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
         }
 
         time_t current_row_date_time_epoch;
+        std::vector<double> times;
+        times.reserve(data_list.size() - 1);
         //Iterate through CSV starting on the second row
-        int i = 1;
-        for (i = 1; i < data_list.size(); i++)
+        for (size_t i = 1; i < data_list.size(); i++)
         {
             //Row vector
             std::vector<std::string>& vec = data_list[i];
@@ -394,12 +382,19 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
                 strftime(tm_buff, 128, "%Y-%m-%d %H:%M:%S", &start_date_tm);
                 throw std::runtime_error("Error: Forcing data " + file_name + " begins after the model start time:" + std::string(tm_buff) + " < " + time_str);
             }
+            times.push_back(current_row_date_time_epoch);
+        }
+        time_step = static_cast<long>(data_access::forcing_time_step(times, file_name));
+        const auto first = std::upper_bound(times.begin(), times.end(), start_date_time_epoch) - 1;
+        for (auto it = first; it != times.end(); ++it) {
+            if (*it > end_date_time_epoch && *it - end_date_time_epoch >= max_duration) {
+                break;
+            }
+            const size_t i = it - times.begin() + 1;
+            auto& vec = data_list[i];
+            time_epoch_vector.push_back(*it);
 
-            
-            if (start_date_time_epoch <= current_row_date_time_epoch && current_row_date_time_epoch <= end_date_time_epoch)
-            {
-                time_epoch_vector.push_back(current_row_date_time_epoch);
-
+            if (*it <= end_date_time_epoch) {
                 // local_valvec_index was sized from the header row, so a data
                 // row with more fields than the header would index past its end.
                 if (vec.size() != local_valvec_index.size()) {
@@ -418,9 +413,29 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
                 }
 
             }
-
+            else {
+                // A request reaching beyond the configured end must use every
+                // intervening record. Keep each column up to its first bad value.
+                if (vec.size() != local_valvec_index.size()) {
+                    break;
+                }
+                for (size_t c = 0; c < vec.size(); ++c) {
+                    auto* values = local_valvec_index[c];
+                    if (c == static_cast<size_t>(time_col_index) || !values || values->size() != time_epoch_vector.size() - 1) {
+                        continue;
+                    }
+                    double value;
+                    boost::trim(vec[c]);
+                    if (boost::conversion::try_lexical_convert(vec[c], value)) {
+                        values->push_back(value);
+                    }
+                }
+            }
         }
-        if (i <= 1 || current_row_date_time_epoch < end_date_time_epoch)
+        if (time_epoch_vector.empty()) {
+            throw std::runtime_error("Empty forcing window in " + file_name);
+        }
+        if (time_epoch_vector.back() + time_step <= end_date_time_epoch)
         {
             /// \todo TODO: Return appropriate error
             std::cout << "WARNING: Forcing data ends before the model end time." << std::endl;
@@ -433,6 +448,7 @@ class CsvPerFeatureForcingProvider : public data_access::GenericDataProvider
 
     /// \todo: Look into aggregation of data, relevant libraries, and storing frequency information
     std::unordered_map<std::string, std::vector<double>> forcing_vectors;
+    long time_step;
 
     /// \todo: Consider making epoch time the iterator
     std::vector<time_t> time_epoch_vector;     

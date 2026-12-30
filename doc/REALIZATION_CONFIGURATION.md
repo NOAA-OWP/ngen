@@ -158,6 +158,8 @@ The `global` key-value object must contain the following two object keys:
   * `params` must be a list that holds key-value pairs
 * `forcing`
   * key-value object with keys for `file_pattern` and `path` that define the default CSV file pattern and path for the input forcings relative to the executable directory. More recently, `ngen` developed the capability to handle forcing data in different formats. Thus, a `provider` value parameter can be used to explicitly define the format of the forcing data, such as NetCDF format, in the form "provider": "NetCDF".
+  * For `CsvPerFeature`, use increasing timestamps with a constant interval in whole seconds after applying UTC offsets. Each timestamp starts a record. A single record defaults to one hour.
+  * Cover the full last model step. For example, an hourly step starting at 02:00 needs both the 02:00 and 02:30 half-hour records. The reader uses the overlap with each record and the existing sum or average rule for the requested variable.
 
 ```
 "global": {

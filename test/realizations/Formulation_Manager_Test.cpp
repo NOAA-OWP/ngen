@@ -31,6 +31,7 @@
 #include <boost/algorithm/string.hpp>
 
 #include <AorcForcing.hpp>
+#include <CsvPerFeatureForcingProvider.hpp>
 #include <Bmi_Formulation.hpp>
 
 #include <NGenConfig.h>
@@ -379,6 +380,20 @@ protected:
         std::chrono::hours{1}
     };
 };
+
+TEST_F(FormulationManagerForcingTest, RetainsRecordsForTheLastLayerStep)
+{
+    using namespace std::chrono;
+    time_ = Simulation_Time(sys_seconds{}, sys_seconds{} + 2h, 30min);
+    manager_.get_layer_metadata().put_layer({"surface", "s", 0, 3600}, 0);
+    manager_.get_layer_metadata().put_layer({"domain", "s", 1, 7200}, 1);
+    std::ofstream(root_ / "cat-27.csv") << "Time,T2D,rain\n1970-01-01 00:00:00,250,0\n"
+        << "1970-01-01 01:00:00,260,0\n1970-01-01 02:00:00,270,1\n1970-01-01 03:00:00,290,unused\n";
+    CsvPerFeatureForcingProvider csv(lookup(make_properties()));
+    EXPECT_DOUBLE_EQ(csv.get_value({"", "T2D", 7200, 7200, "K"}, data_access::MEAN), 280);
+    EXPECT_DOUBLE_EQ(csv.get_value({"", "rain", 7200, 3600, ""}, data_access::MEAN), 1);
+    EXPECT_THROW(csv.get_value({"", "rain", 7200, 7200, ""}, data_access::MEAN), std::runtime_error);
+}
 
 /**
  * Make sure Formulation_Manager::get_forcing_params runs without error

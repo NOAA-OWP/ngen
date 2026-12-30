@@ -40,12 +40,14 @@ struct forcing_params
   std::string provider;
   time_t simulation_start_t;
   time_t simulation_end_t;
+  long max_request_duration; // Seconds needed for a final request. Zero keeps records through end_t.
 
   /*
     Constructor for forcing_params, with times in seconds since the epoch
   */
-  forcing_params(std::string path, std::string provider, time_t start_t, time_t end_t):
-    path(path), provider(provider), simulation_start_t(start_t), simulation_end_t(end_t)
+  forcing_params(std::string path, std::string provider, time_t start_t, time_t end_t, long max_duration = 0):
+    path(path), provider(provider), simulation_start_t(start_t), simulation_end_t(end_t),
+    max_request_duration(max_duration)
     {
     }
 };

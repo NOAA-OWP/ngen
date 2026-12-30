@@ -307,3 +307,52 @@ TEST_F(CsvForcingTimestampTest, RejectsMissingTimeColumnBeforeReadingIt)
     EXPECT_THROW(CsvPerFeatureForcingProvider(forcing_params(path, "CsvPerFeature", 0, 3600)),
                  std::runtime_error);
 }
+
+TEST_F(CsvForcingTimestampTest, RejectsIrregularTimes)
+{
+    for (const auto& [rows, record] : std::vector<std::pair<std::string, int>>{
+            {"1970-01-01 02:00:00,2\n1970-01-01 01:00:00,1\n", 3},
+            {"1970-01-01T01:00:00+01:00,0\n", 2},
+            {"1970-01-01 02:00:00,2\n1970-01-01 03:00:00,3\n", 3}}) {
+        SCOPED_TRACE(rows);
+        std::ofstream(path) << "Time,rain\n1970-01-01 00:00:00,0\n" << rows;
+        try {
+            CsvPerFeatureForcingProvider provider(forcing_params(path, "CsvPerFeature", 0, 10800));
+            FAIL() << "Expected the reader to reject the time sequence";
+        } catch (const std::runtime_error& e) {
+            const std::string message = e.what();
+            EXPECT_NE(message.find(path), std::string::npos);
+            EXPECT_NE(message.find("record " + std::to_string(record)), std::string::npos);
+        }
+    }
+}
+
+TEST_F(CsvForcingTimestampTest, SelectsHalfHourlyRecordsByTime)
+{
+    std::ofstream(path) << "Time,precip_rate\n1970-01-01 00:00:00,0\n"
+                        << "1970-01-01T01:30:00+01:00,0\n1970-01-01 01:00:00,10\n";
+    CsvPerFeatureForcingProvider csv(forcing_params(path, "CsvPerFeature", 0, 3600));
+    EXPECT_EQ(csv.record_duration(), 1800);
+    EXPECT_EQ(csv.get_ts_index_for_time(3600), 2);
+    EXPECT_DOUBLE_EQ(csv.get_value({"", CSDMS_STD_NAME_LIQUID_EQ_PRECIP_RATE, 3600, 1800, "mm s^-1"},
+                                   data_access::SUM), 10);
+}
+
+TEST_F(CsvForcingTimestampTest, StartsInsideATwoHourRecord)
+{
+    std::ofstream(path) << "Time,T2D\n1970-01-01 00:00:00,260\n1970-01-01 02:00:00,290\n";
+    CsvPerFeatureForcingProvider csv(forcing_params(path, "CsvPerFeature", 5400, 7200));
+    EXPECT_EQ(csv.record_duration(), 7200);
+    // From 01:30 to 02:15, use 30 minutes of the first record and 15 of the second.
+    EXPECT_DOUBLE_EQ(csv.get_value({"", "T2D", 5400, 2700, "K"}, data_access::MEAN), 270);
+}
+
+TEST_F(CsvForcingTimestampTest, ShortFileProvidesOnlyCoveredSteps)
+{
+    std::ofstream(path) << "Time,T2D\n1970-01-01 00:00:00,260\n";
+    CsvPerFeatureForcingProvider csv(forcing_params(path, "CsvPerFeature", 0, 3600));
+    EXPECT_EQ(csv.record_duration(), 3600);
+    EXPECT_DOUBLE_EQ(csv.get_value({"", "T2D", 0, 3600, "K"}, data_access::MEAN), 260);
+    EXPECT_THROW(csv.get_value({"", "T2D", 1800, 3600, "K"}, data_access::MEAN), std::out_of_range);
+    EXPECT_THROW(csv.get_value({"", "T2D", 3600, 3600, "K"}, data_access::MEAN), std::out_of_range);
+}
