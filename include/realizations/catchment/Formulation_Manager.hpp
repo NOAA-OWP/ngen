@@ -6,6 +6,9 @@
 #include <map>
 #include <memory>
 #include <string>
+#include <string_view>
+#include <utility>
+#include <vector>
 
 #include <boost/property_tree/ptree.hpp>
 #include <FeatureBuilder.hpp>
@@ -78,9 +81,33 @@ namespace realization {
                 realization::config::Config& catchment_formulation
             );
 
-            std::shared_ptr<Formulation> construct_missing_formulation(geojson::Feature& feature, Simulation_Time const& sim_time);
+            // Only shared by catchments using the global forcing configuration during one read.
+            struct ForcingIndex {
+                /// Return positions in entries for names containing id, in directory order.
+                /// Build the index on first use or when the directory path changes.
+                std::vector<size_t> candidates(const std::string& path, const std::string& id);
+                struct Entry {
+                    std::string name;
+                    bool regular;
+                };
+                std::vector<Entry> entries;
 
-            forcing_params get_forcing_params(const geojson::PropertyMap &forcing_prop_map, std::string identifier, Simulation_Time const& sim_time);
+            private:
+                using Hit = std::pair<size_t, size_t>;
+                /// Return the part of the indexed filename starting at this occurrence of cat-.
+                std::string_view suffix(const Hit& hit) const {
+                    return std::string_view(entries[hit.first].name).substr(hit.second);
+                }
+                std::string directory;
+                // Directory position and byte offset of each occurrence of "cat-".
+                std::vector<Hit> occurrences;
+            };
+
+            std::shared_ptr<Formulation> construct_missing_formulation(
+                geojson::Feature& feature, Simulation_Time const& sim_time, ForcingIndex& index);
+
+            forcing_params get_forcing_params(const geojson::PropertyMap &forcing_prop_map, std::string identifier,
+                                              Simulation_Time const& sim_time, ForcingIndex* index = nullptr);
 
             /**
              * @brief Parse a `model_params` property tree and replace external parameters

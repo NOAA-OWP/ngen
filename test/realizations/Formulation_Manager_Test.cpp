@@ -291,6 +291,7 @@ class ForcingLookupManager : public Formulation_Manager {
     public:
         ForcingLookupManager() : Formulation_Manager(boost::property_tree::ptree{}) {}
         using Formulation_Manager::get_forcing_params;
+        using Formulation_Manager::ForcingIndex;
 };
 
 /**
@@ -758,6 +759,69 @@ TEST_F(FormulationManagerForcingTest, RepeatedSuccessfulAndUnsuccessfulLookups) 
             std::runtime_error
         );
     }
+}
+
+TEST_F(FormulationManagerForcingTest, IndexedLookupPreservesDirectoryOrderAndSubstringMatches) {
+    create_file("a-cat-10-2015.csv");
+    create_file("b-cat-1-cat-10-2015.csv");
+    create_file("c-cat-1-2015.csv");
+    create_file("cat-2-2015.csv");
+    create_file("cat-3.txt");
+    ForcingLookupManager::ForcingIndex index;
+    for (const auto pattern : {".*{{id}}.*.csv", ".*{{id}}.*..csv", R"(.*{{id}}.*\.csv)"}) {
+        const auto config = make_properties({.pattern = pattern});
+        for (const auto id : {"cat-1", "cat-10", "cat-2"}) {
+            SCOPED_TRACE(std::string(pattern) + " " + id);
+            EXPECT_EQ(manager_.get_forcing_params(config, id, time_, &index).path, lookup(config, id).path);
+        }
+        EXPECT_THROW(manager_.get_forcing_params(config, "cat-3", time_, &index), std::runtime_error);
+    }
+}
+
+TEST_F(FormulationManagerForcingTest, IndexedLookupKeepsUnescapedDotsAsWildcards) {
+    create_file("cat-123.csv");
+    create_file("cat-1230Xcsv");
+    const auto config = make_properties({.pattern = ".*{{id}}.*..csv"});
+    ForcingLookupManager::ForcingIndex index;
+    EXPECT_EQ(manager_.get_forcing_params(config, "cat-123", time_, &index).path,
+              (root_ / "cat-1230Xcsv").string());
+}
+
+TEST_F(FormulationManagerForcingTest, IndexedLookupChecksFileTypesOnlyForMatchingNames) {
+    create_file("target");
+    std::filesystem::create_symlink("target", root_ / "cat-1.csv");
+    std::filesystem::create_symlink("missing", root_ / "cat-2.csv");
+    std::filesystem::create_directory(root_ / "cat-3-cat-3.csv");
+    ForcingLookupManager::ForcingIndex index;
+    const auto config = make_properties({.pattern = ".*{{id}}.*.csv"});
+    EXPECT_EQ(manager_.get_forcing_params(config, "cat-1", time_, &index).path, (root_ / "cat-1.csv").string());
+    for (const auto id : {"cat-2", "cat-3"}) {
+        try {
+            lookup(config, id);
+            FAIL() << "Expected original lookup to reject " << id;
+        } catch (const std::runtime_error& original) {
+            try {
+                manager_.get_forcing_params(config, id, time_, &index);
+                FAIL() << "Expected indexed lookup to reject " << id;
+            } catch (const std::runtime_error& indexed) {
+                EXPECT_STREQ(original.what(), indexed.what());
+            }
+        }
+    }
+}
+
+TEST_F(FormulationManagerForcingTest, IndexedLookupSeparatesDirectoriesAndFallsBackForAlternatives) {
+    std::filesystem::create_directory(root_ / "second");
+    create_file("cat-2.csv");
+    create_file("second/cat-2.csv");
+    create_file("other.csv");
+    ForcingLookupManager::ForcingIndex index;
+    for (const auto& dir : {root_, root_ / "second"}) {
+        auto config = make_properties({.path = dir.string()});
+        EXPECT_EQ(manager_.get_forcing_params(config, "cat-2", time_, &index).path, (dir / "cat-2.csv").string());
+    }
+    const auto config = make_properties({.pattern = R"({{id}}\.csv|other\.csv)"});
+    EXPECT_EQ(manager_.get_forcing_params(config, "cat-4", time_, &index).path, (root_ / "other.csv").string());
 }
 
 const double EPSILON = 0.0000001;
@@ -1730,6 +1794,33 @@ const std::string EXAMPLE_11 = "{ "
     "}, "
     "\"disable_catchment_output\": true "
 "}";
+
+TEST_F(Formulation_Manager_Test, GlobalCsvIndexPreservesModelResponses) {
+    std::stringstream stream(fix_paths(EXAMPLE_1));
+    boost::property_tree::ptree config;
+    const auto time = get_time_from_load_realization_config(stream, config);
+    config.erase("catchments");
+    add_feature("cat-52");
+    add_feature("cat-67");
+
+    auto responses = [&](const std::string& pattern) {
+        config.put("global.forcing.file_pattern", pattern);
+        realization::Formulation_Manager manager(config);
+        manager.read(time, fabric);
+        std::vector<double> values;
+        for (const auto id : {"cat-52", "cat-67"}) {
+            auto formulation = manager.get_formulation(id);
+            for (long t = 0; t < 4; ++t) {
+                values.push_back(formulation->get_response(t, 3600));
+            }
+        }
+        return values;
+    };
+
+    // Full-name matching makes the anchored form equivalent, but it takes the scan path.
+    const auto scanned = responses("^.*{{id}}.*.csv$");
+    EXPECT_EQ(responses(".*{{id}}.*.csv"), scanned);
+}
 
 TEST_F(Formulation_Manager_Test, basic_reading_1) {
     std::stringstream stream;
