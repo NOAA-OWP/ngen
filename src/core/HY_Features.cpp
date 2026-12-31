@@ -48,7 +48,7 @@ HY_Features::HY_Features(network::Network network, geojson::GeoJSON fabric)
 
           // get the catchment layer from the hydro fabric
           const auto& cat_json_node = fabric->get_feature(feat_id);
-          long lyr = cat_json_node->has_key("layer") ? cat_json_node->get_property("layer").as_natural_number() : 0;
+          long lyr = cat_json_node->has_property("layer") ? cat_json_node->get_property("layer").as_natural_number() : 0;
 
           // add this layer to the set of layers if needed
           if (hf_layers.find(lyr) == hf_layers.end() )
