@@ -8,7 +8,7 @@ var structngen_1_1sqlite_1_1database_1_1iterator =
     [ "find", "structngen_1_1sqlite_1_1database_1_1iterator.html#a0dcf2ec7c20cec650f3e25a1ed336213", null ],
     [ "get", "structngen_1_1sqlite_1_1database_1_1iterator.html#a0cc44976c6aa6db9b660d5b3ccaa8910", null ],
     [ "get", "structngen_1_1sqlite_1_1database_1_1iterator.html#a90879e8863f92c590b3de551f5fd6b87", null ],
-    [ "get", "structngen_1_1sqlite_1_1database_1_1iterator.html#a6264a931fd47e5afa56db2c77a40a232", null ],
+    [ "get", "structngen_1_1sqlite_1_1database_1_1iterator.html#a86fe158d3cceb411c4aef71fd0e4bfd9", null ],
     [ "handle_get_index_", "structngen_1_1sqlite_1_1database_1_1iterator.html#abad1875f408ed7e8d13f14378831cc1d", null ],
     [ "next", "structngen_1_1sqlite_1_1database_1_1iterator.html#a6c3b0d6cb4ca0421cc85ce2f20789cb9", null ],
     [ "num_columns", "structngen_1_1sqlite_1_1database_1_1iterator.html#a4472f346fbcef36b735f44b34d71293b", null ],
