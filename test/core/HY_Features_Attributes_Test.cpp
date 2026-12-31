@@ -1,6 +1,9 @@
+#include <algorithm>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 #include <string>
+#include <vector>
 
 #include "gtest/gtest.h"
 
@@ -50,6 +53,12 @@ class HY_Features_Attributes_Test : public ::testing::Test {
                 geojson::PointFeature(geojson::coordinate_t(1.0, 2.0), "cat-27", std::move(properties)));
     }
 
+    /** A catchment feature with the given properties, read without any geometry at all. */
+    static geojson::Feature geometrylessFeature(geojson::PropertyMap properties) {
+        return std::make_shared<geojson::CollectionFeature>(
+                std::vector<geojson::geometry>{}, "cat-27", std::move(properties));
+    }
+
     static geojson::PropertyMap withArea(const std::string& key, double value) {
         geojson::PropertyMap properties;
         properties.emplace(key, geojson::JSONProperty(key, value));
@@ -57,27 +66,22 @@ class HY_Features_Attributes_Test : public ::testing::Test {
     }
 };
 
-/** The hydrofabric v1 spelling of the area attribute is read. */
-TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheV1Spelling)
+/** The area attribute is read spelled without an underscore. */
+TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheAreasqkmSpelling)
 {
     EXPECT_EQ(hy_features::attributes::area_from_attribute(polygonFeature(withArea("areasqkm", 15.625))),
               15.625);
 }
 
-/** The hydrofabric v2 spelling of the area attribute is read, so either vintage resolves. */
-TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheV2Spelling)
+/** The area attribute is read spelled with an underscore, so either spelling resolves. */
+TEST_F(HY_Features_Attributes_Test, AreaIsReadUnderTheAreaSqkmSpelling)
 {
     EXPECT_EQ(hy_features::attributes::area_from_attribute(polygonFeature(withArea("area_sqkm", 15.625))),
               15.625);
 }
 
-/**
- * A catchment carrying both spellings is read as the v2 one.
- *
- * A hydrofabric that has been through the v1 to v2 rename may carry each, and v2 is the one a
- * current fabric means.
- */
-TEST_F(HY_Features_Attributes_Test, TheV2SpellingWinsWhenBothArePresent)
+/** A catchment carrying both spellings is read under the one with an underscore. */
+TEST_F(HY_Features_Attributes_Test, TheUnderscoredSpellingWinsWhenBothArePresent)
 {
     geojson::PropertyMap both;
     both.emplace("areasqkm", geojson::JSONProperty("areasqkm", 1.0));
@@ -129,6 +133,24 @@ TEST_F(HY_Features_Attributes_Test, NeitherSourceIsRefused)
     }
 }
 
+/** A catchment read without its geometry, and with no area attribute, is refused rather than crashing. */
+TEST_F(HY_Features_Attributes_Test, NoGeometryAndNoAttributeIsRefused)
+{
+    for (auto preferred : {hy_features::attributes::AreaSource::attribute,
+                           hy_features::attributes::AreaSource::geometry}) {
+        EXPECT_THROW(hy_features::attributes::area_sqkm(geometrylessFeature({}), preferred),
+                     std::invalid_argument);
+    }
+}
+
+/** A catchment read without its geometry is answered by its attribute, whichever is preferred. */
+TEST_F(HY_Features_Attributes_Test, AttributeAnswersWhenNoGeometryWasRead)
+{
+    EXPECT_EQ(hy_features::attributes::area_sqkm(geometrylessFeature(withArea("areasqkm", 15.625)),
+                                                 hy_features::attributes::AreaSource::geometry),
+              15.625);
+}
+
 /** Both shapes a face may be described as are measured, so neither has to be converted first. */
 TEST_F(HY_Features_Attributes_Test, EitherArealShapeIsMeasured)
 {
@@ -148,9 +170,27 @@ TEST_F(HY_Features_Attributes_Test, ANonArealGeometryIsNotAnArea)
             *facelessFeature({})->geometry()).has_value());
 }
 
-/** A face wound the wrong way, or with no extent, is no more an area than no face at all. */
+/** A face with no extent is no more an area than no face at all. */
 TEST_F(HY_Features_Attributes_Test, ADegenerateFaceIsNotAnArea)
 {
     EXPECT_FALSE(hy_features::attributes::area_from_geometry(
             geojson::geometry{geojson::polygon_t{}}).has_value());
+}
+
+/** A face wound counter-clockwise, as RFC 7946 GeoJSON winds an outer ring, measures the same. */
+TEST_F(HY_Features_Attributes_Test, EitherWindingIsMeasuredAlike)
+{
+    geojson::polygon_t clockwise = unitSquare();
+    geojson::polygon_t counter = clockwise;
+    std::reverse(counter.outer().begin(), counter.outer().end());
+
+    const double cw = *hy_features::attributes::area_from_geometry(geojson::geometry{clockwise});
+    const std::optional<double> ccw = hy_features::attributes::area_from_geometry(geojson::geometry{counter});
+
+    ASSERT_TRUE(ccw.has_value());
+    EXPECT_DOUBLE_EQ(*ccw, cw);
+
+    // Parts of a multipolygon wound differently add rather than cancel
+    const geojson::multipolygon_t mixed{clockwise, counter};
+    EXPECT_DOUBLE_EQ(*hy_features::attributes::area_from_geometry(geojson::geometry{mixed}), 2 * cw);
 }

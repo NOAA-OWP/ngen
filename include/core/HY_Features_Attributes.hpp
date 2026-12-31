@@ -6,6 +6,9 @@
 
 #include <boost/geometry.hpp>
 
+#include <cmath>
+
+#include <memory>
 #include <optional>
 #include <stdexcept>
 #include <string>
@@ -16,11 +19,13 @@ namespace hy_features {
        * Reading the hydrofabric attributes a feature is realized from.
       */
 
-      // Hydrofabric version specific attribute names
-      /** The area attribute as hydrofabric v2 spells it; tried first, being the current one. */
-      static const std::string area_v2 = "area_sqkm";
-      /** The area attribute as hydrofabric v1 spells it. */
-      static const std::string area_v1 = "areasqkm";
+      // The two spellings of the area attribute
+      /** The area attribute spelled with an underscore, as the model_params examples in the docs
+       *  name it; tried first when a feature carries both spellings. */
+      static const std::string area_sqkm_key = "area_sqkm";
+      /** The area attribute spelled without an underscore, as the GeoJSON hydrofabrics and the
+       *  v2.2 and v4.0 GeoPackage hydrofabrics in this repository spell it. */
+      static const std::string areasqkm_key = "areasqkm";
 
       /** Where a catchment's areal extent is taken from when both are available. */
       enum class AreaSource {
@@ -32,7 +37,7 @@ namespace hy_features {
 
       /** The area attribute in km^2, where the feature carries it under either spelling. */
       inline std::optional<double> area_from_attribute(const geojson::Feature& feature){
-        for (const std::string& key : {area_v2, area_v1}) {
+        for (const std::string& key : {area_sqkm_key, areasqkm_key}) {
           if (feature->has_property(key)) {
             return feature->get_property(key).as_real_number();
           }
@@ -49,13 +54,23 @@ namespace hy_features {
        * cartesian type would measure in square degrees and be meaningless as an extent. Both
        * input formats satisfy the requirement: GeoJSON is WGS84 by definition, and the GeoPackage
        * reader reprojects to EPSG:4326 as it builds the geometry.
+       *
+       * A polygon is measured whichever way its rings are wound. geojson::polygon_t takes
+       * boost::geometry's default clockwise orientation, under which a counter-clockwise outer ring,
+       * as RFC 7946 specifies for GeoJSON, measures negative; its magnitude is the area it encloses.
+       * Each polygon of a multipolygon is measured on its own, so parts wound differently add
+       * rather than cancel.
       */
       struct area_from_geometry_visitor {
         std::optional<double> operator()(const geojson::polygon_t& polygon) const {
-          return boost::geometry::area(polygon);
+          return std::abs(boost::geometry::area(polygon));
         }
         std::optional<double> operator()(const geojson::multipolygon_t& multipolygon) const {
-          return boost::geometry::area(multipolygon);
+          double sum = 0.0;
+          for (const geojson::polygon_t& polygon : multipolygon) {
+            sum += std::abs(boost::geometry::area(polygon));
+          }
+          return sum;
         }
         //! A point or a line bounds nothing.
         template <typename T>
@@ -68,13 +83,26 @@ namespace hy_features {
        * Read through the feature rather than copied out of it: a divide is large, and nothing
        * measuring one needs to own it.
        *
-       * A non-positive result means the polygon is degenerate or wound the wrong way, which is no
-       * more an extent than no polygon at all.
+       * A zero result means the polygon is degenerate, which is no more an extent than no polygon
+       * at all.
       */
       inline std::optional<double> area_from_geometry(const geojson::geometry& geometry){
         const std::optional<double> sqm = std::visit(area_from_geometry_visitor(), geometry);
         if (!sqm || !(*sqm > 0.0)) return std::nullopt;
         return *sqm / 1'000'000.0;
+      }
+
+      /**
+       * The area a feature's own geometry encloses, in square kilometers, where it has a geometry
+       * that encloses one.
+       *
+       * A feature read without its geometry has none to measure, which answers no area rather than
+       * failing.
+      */
+      inline std::optional<double> area_from_feature_geometry(const geojson::Feature& feature){
+        const std::shared_ptr<const geojson::geometry>& geometry = feature->geometry();
+        if (!geometry) return std::nullopt;
+        return area_from_geometry(*geometry);
       }
 
       /**
@@ -94,15 +122,15 @@ namespace hy_features {
         // Try the preferred source
         std::optional<double> area = preferred == AreaSource::attribute
                                        ? area_from_attribute(feature)
-                                       : area_from_geometry(*feature->geometry());
+                                       : area_from_feature_geometry(feature);
         // The preferred source was nullopt, try the other one, the ternary switches
         if (!area) {
-          area = preferred == AreaSource::attribute ? area_from_geometry(*feature->geometry())
+          area = preferred == AreaSource::attribute ? area_from_feature_geometry(feature)
                                                     : area_from_attribute(feature);
         }
         if (!area) {
-          throw std::invalid_argument("Catchment '" + feature->get_id() + "' has no " + area_v2 +
-                                      " or " + area_v1 + " attribute and no divide to measure, so the "
+          throw std::invalid_argument("Catchment '" + feature->get_id() + "' has no " + area_sqkm_key +
+                                      " or " + areasqkm_key + " attribute and no divide to measure, so the "
                                       "area it distributes a value over is unknown.");
         }
         return *area;
