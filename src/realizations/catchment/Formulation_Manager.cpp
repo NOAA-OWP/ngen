@@ -2,6 +2,8 @@
 #include "realizations/config/properties.hpp"
 #include "realizations/config/serialization_helper.hpp"
 
+#include <algorithm>
+#include <string_view>
 #include <cerrno>
 #include <dirent.h>
 #include <iostream>
@@ -152,6 +154,7 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
         }//end for catchments
     }//end if possible_catchment_configs
 
+    ForcingIndex index;
     for (geojson::Feature location : *fabric) {
         {
             std::lock_guard presence(formulations_mutex);
@@ -160,7 +163,7 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
         }
 
         std::shared_ptr<Formulation> missing_formulation =
-            this->construct_missing_formulation(location, sim_time);
+            this->construct_missing_formulation(location, sim_time, index);
 
         std::lock_guard insertion(formulations_mutex);
         this->add_formulation(missing_formulation);
@@ -256,10 +259,11 @@ std::shared_ptr<Formulation> Formulation_Manager::construct_formulation_from_con
     return constructed_formulation;
 }
 
-std::shared_ptr<Formulation> Formulation_Manager::construct_missing_formulation(geojson::Feature& feature, Simulation_Time const& sim_time){
+std::shared_ptr<Formulation> Formulation_Manager::construct_missing_formulation(
+    geojson::Feature& feature, Simulation_Time const& sim_time, ForcingIndex& index) {
     const std::string identifier = feature->get_id();
 
-    forcing_params forcing_config = this->get_forcing_params(global_config.forcing.parameters, identifier, sim_time);
+    forcing_params forcing_config = this->get_forcing_params(global_config.forcing.parameters, identifier, sim_time, &index);
     std::shared_ptr<Formulation> missing_formulation = construct_formulation(global_config.formulation.type, identifier, forcing_config);
     // Need to work with a copy, since it is altered in-place
     realization::config::Config global_copy = global_config;
@@ -301,6 +305,17 @@ namespace {
      */
     using PlaceholderContext = std::vector<std::pair<std::string, std::string>>;
 
+    /// Follow symlinks at file_path and report whether the target is a regular file.
+    bool is_regular_target(const std::string& file_path) {
+        struct stat file_stat{};
+        if (stat((file_path).c_str(), &file_stat) != 0) {
+            throw std::runtime_error(
+                "Could not stat file '" + file_path + "': " + strerror(errno)
+            );
+        }
+        return S_ISREG(file_stat.st_mode);
+    }
+
     /** @brief Test to see if a directory entry at a path is either a regular file or a symlink that
      * points at a file
      *
@@ -325,14 +340,7 @@ namespace {
             return false;
         }
     #endif
-        const std::string file_path = path + entry->d_name;
-        struct stat file_stat{};
-        if (stat((file_path).c_str(), &file_stat) != 0) {
-            throw std::runtime_error(
-                "Could not stat file '" + file_path + "': " + strerror(errno)
-            );
-        }
-        return S_ISREG(file_stat.st_mode);
+        return is_regular_target(path + entry->d_name);
     }
 
     /** @brief Get a self-closing pointer to a directory
@@ -452,12 +460,61 @@ namespace {
 
         return {std::regex(file_pattern), file_pattern};
     }
+
+    /// Read one entry, returning null at end of stream and identifying path on error.
+    const dirent* next_entry(DIR* directory, const std::string& path) {
+        errno = 0;
+        const auto entry = readdir(directory);
+        if (!entry && errno != 0) {
+            throw std::runtime_error("Error reading the forcing directory '" + path + "': " + std::strerror(errno));
+        }
+        return entry;
+    }
 } // namespace for get_forcing_params helpers
+
+std::vector<size_t> Formulation_Manager::ForcingIndex::candidates(
+    const std::string& path, const std::string& id
+) {
+    if (directory != path) {
+        const auto stream = open_directory(path);
+        ForcingIndex next;
+        while (const auto entry = next_entry(stream.get(), path)) {
+            const std::string_view name(entry->d_name);
+            auto pos = name.find("cat-");
+            if (pos == std::string_view::npos) continue;
+            bool regular = false;
+#ifdef _DIRENT_HAVE_D_TYPE
+            regular = entry->d_type == DT_REG;
+#endif
+            next.entries.push_back({std::string(name), regular});
+            for (; pos != std::string_view::npos; pos = name.find("cat-", pos + 4)) {
+                next.occurrences.emplace_back(next.entries.size() - 1, pos);
+            }
+        }
+        std::sort(next.occurrences.begin(), next.occurrences.end(),
+                  [&](const Hit& a, const Hit& b) { return next.suffix(a) < next.suffix(b); });
+        next.directory = path;
+        *this = std::move(next);
+    }
+
+    // cat-1 can also match cat-10. Restore readdir order and visit each name
+    // once, even when the same identifier occurs multiple times in it.
+    auto it = std::lower_bound(occurrences.begin(), occurrences.end(), id,
+        [&](const Hit& hit, const auto& key) { return suffix(hit) < key; });
+    std::vector<size_t> matches;
+    for (; it != occurrences.end() && suffix(*it).starts_with(id); ++it) {
+        matches.push_back(it->first);
+    }
+    std::sort(matches.begin(), matches.end());
+    matches.erase(std::unique(matches.begin(), matches.end()), matches.end());
+    return matches;
+}
 
 forcing_params Formulation_Manager::get_forcing_params(
     const geojson::PropertyMap &forcing_prop_map,
     std::string identifier,
-    Simulation_Time const& sim_time
+    Simulation_Time const& sim_time,
+    ForcingIndex* index
 ) {
     std::string path;
     if(forcing_prop_map.count("path") > 0){
@@ -506,44 +563,30 @@ forcing_params Formulation_Manager::get_forcing_params(
         placeholder_context
     );
 
-    // A stream providing the functions necessary for evaluating a directory
-    const DirectoryPointer pointer_to_directory = open_directory(path);
-
-    // structure representing the member of a directory:
-    // https://www.gnu.org/software/libc/manual/html_node/Directory-Entries.html
-    dirent *entry = nullptr;
     int invalid_matches = 0;
+    auto result = [&](const std::string& name) {
+        return forcing_params{path + name, provider, sim_time.get_start_epoch_time(), sim_time.get_end_epoch_time()};
+    };
 
-    // TODO: Determine if this loop should see an implementation similar to `open_directory`
-    //  in order to supply more flexible error handling
-    while (true) {
-        errno = 0;
+    // Only narrow the search when the literal identifier is required. Arbitrary
+    // regexes may contain alternatives or optional groups that omit it.
+    const bool indexed = index && identifier.starts_with("cat-") &&
+        (filepattern == ".*{{id}}.*.csv" || filepattern == ".*{{id}}.*..csv" ||
+         filepattern == R"(.*{{id}}.*\.csv)" || filepattern == R"({{id}}\.csv)");
 
-        // Read the next entry in the opened directory
-        entry = readdir(pointer_to_directory.get());
-
-        // If nothing was read, there was either an error or there's nothing else to read
-        if (entry == nullptr) {
-            if (errno != 0) {
-                throw std::runtime_error(
-                    "Error reading the forcing directory '" +
-                    path + "': " +
-                    std::strerror(errno)
-                );
-            }
-            break;
+    if (indexed) {
+        for (auto i : index->candidates(path, identifier)) {
+            const auto& [name, regular] = index->entries[i];
+            if (!std::regex_match(name, pattern_matcher)) continue;
+            if (regular || is_regular_target(path + name)) return result(name);
+            ++invalid_matches;
         }
-
-        if (std::regex_match(entry->d_name, pattern_matcher)) {
-            if (is_regular_file_or_symlink_target(path, entry)) {
-                return {
-                    path + entry->d_name,
-                    provider,
-                    sim_time.get_start_epoch_time(),
-                    sim_time.get_end_epoch_time()
-                };
-            }
-            invalid_matches++;
+    } else {
+        const auto directory = open_directory(path);
+        while (const auto entry = next_entry(directory.get(), path)) {
+            if (!std::regex_match(entry->d_name, pattern_matcher)) continue;
+            if (is_regular_file_or_symlink_target(path, entry)) return result(entry->d_name);
+            ++invalid_matches;
         }
     }
 
