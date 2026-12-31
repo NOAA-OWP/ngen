@@ -178,6 +178,18 @@ The `global` key-value object must contain the following two object keys:
 },  
 ```
 
+For catchment IDs starting with `cat-`, the global forcing configuration can reuse a
+directory listing while the model initializes. This applies to the expression above
+and to `.*{{id}}.*..csv`, `.*{{id}}.*\.csv` and `{{id}}\.csv` (double the backslash in JSON).
+Keep the directory contents stable during initialization. Each process builds its
+own index and releases it when the configuration has been read.
+
+The first matching regular file in directory order still wins. For example,
+`.*{{id}}.*.csv` can match `cat-10.csv` when the ID is `cat-1`. To select only
+the exact ID followed by a literal extension, use `"file_pattern": "{{id}}\\.csv"`.
+Other expressions and catchment-specific configurations still search the directory
+separately for each lookup.
+
 # The Time Section
 
 The `time` key-value object must contain the following three keys:
