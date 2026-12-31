@@ -92,6 +92,25 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
 
     //TODO use the set of layer providers as input for catchments to lookup from
 
+    std::unordered_map<std::string, realization::config::Formulation> formulation_groups;
+    auto possible_formulation_groups = tree.get_child_optional("formulation_groups");
+    if (possible_formulation_groups) {
+        for (std::pair<std::string, boost::property_tree::ptree> formulation_config : *possible_formulation_groups) {
+            // "." for first element in list
+            formulation_groups.emplace(formulation_config.first,
+                                       realization::config::Formulation(formulation_config.second.get_child(".")));
+        }
+    }
+
+    std::unordered_map<std::string, realization::config::Forcing> forcing_groups;
+    auto possible_forcing_groups = tree.get_child_optional("forcing_groups");
+    if (possible_forcing_groups) {
+        for (std::pair<std::string, boost::property_tree::ptree> forcing_config : *possible_forcing_groups) {
+            forcing_groups.emplace(forcing_config.first,
+                                   realization::config::Forcing(forcing_config.second));
+        }
+    }
+
     /**
      * Read catchment configurations from configuration file
     */
@@ -132,7 +151,7 @@ void Formulation_Manager::read(Simulation_Time const& sim_time,
               continue;
           }
 
-          realization::config::Config catchment_formulation(catchment_config.second);
+          realization::config::Config catchment_formulation(catchment_config.second, formulation_groups, forcing_groups);
           if(!catchment_formulation.has_formulation()){
             throw std::runtime_error("ERROR: No formulations defined for "+catchment_config.first+".");
           }

@@ -1731,6 +1731,74 @@ const std::string EXAMPLE_11 = "{ "
     "\"disable_catchment_output\": true "
 "}";
 
+// Catchments take their formulation and forcing from named groups. The global formulation uses a different
+// main output variable, and its forcing path does not exist, so neither can stand in for the groups.
+const std::string EXAMPLE_GROUPS = "{ "
+    "\"global\": { "
+      "\"formulations\": [ "
+        "{"
+          "\"name\":\"bmi_c++\","
+          "\"params\": {"
+            "\"model_type_name\": \"test_bmi_cpp\","
+            "\"library_file\": \"{{EXTERN_LIB_DIR_PATH}}" BMI_TEST_CPP_LIB_NAME "\","
+            "\"init_config\": \"{{BMI_C_INIT_DIR_PATH}}/test_bmi_c_config_0.txt\","
+            "\"main_output_variable\": \"OUTPUT_VAR_1\","
+            "\"" BMI_REALIZATION_CFG_PARAM_OPT__VAR_STD_NAMES "\": { "
+              "\"INPUT_VAR_2\": \"" AORC_FIELD_NAME_TEMP_2M_AG  "\","
+              "\"INPUT_VAR_1\": \"" AORC_FIELD_NAME_PRECIP_RATE "\""
+            "},"
+            "\"create_function\": \"bmi_model_create\","
+            "\"destroy_function\": \"bmi_model_destroy\","
+            "\"uses_forcing_file\": false"
+          "} "
+        "} "
+      "], "
+      "\"forcing\": { "
+          "\"file_pattern\": \".*{{id}}.*.csv\", "
+          "\"path\": \"./data/forcing/does_not_exist/\", "
+          "\"provider\": \"CsvPerFeature\" "
+      "} "
+    "}, "
+    "\"formulation_groups\": { "
+      "\"group_a\": [ "
+        "{"
+          "\"name\":\"bmi_c++\","
+          "\"params\": {"
+            "\"model_type_name\": \"test_bmi_cpp\","
+            "\"library_file\": \"{{EXTERN_LIB_DIR_PATH}}" BMI_TEST_CPP_LIB_NAME "\","
+            "\"init_config\": \"{{BMI_C_INIT_DIR_PATH}}/test_bmi_c_config_0.txt\","
+            "\"main_output_variable\": \"OUTPUT_VAR_2\","
+            "\"" BMI_REALIZATION_CFG_PARAM_OPT__VAR_STD_NAMES "\": { "
+              "\"INPUT_VAR_2\": \"" AORC_FIELD_NAME_TEMP_2M_AG  "\","
+              "\"INPUT_VAR_1\": \"" AORC_FIELD_NAME_PRECIP_RATE "\""
+            "},"
+            "\"output_variables\": [\"OUTPUT_VAR_2\", \"OUTPUT_VAR_1\"],"
+            "\"create_function\": \"bmi_model_create\","
+            "\"destroy_function\": \"bmi_model_destroy\","
+            "\"uses_forcing_file\": false"
+          "} "
+        "} "
+      "] "
+    "}, "
+    "\"forcing_groups\": { "
+      "\"csv\": { "
+          "\"file_pattern\": \".*{{id}}.*.csv\", "
+          "\"path\": \"./data/forcing/\", "
+          "\"provider\": \"CsvPerFeature\" "
+      "} "
+    "}, "
+    "\"time\": { "
+        "\"start_time\": \"2015-12-01 00:00:00\", "
+        "\"end_time\": \"2015-12-30 23:00:00\", "
+        "\"output_interval\": 3600 "
+    "}, "
+    "\"disable_catchment_output\": true,"
+    "\"catchments\": { "
+        "\"cat-52\": { \"formulations\": \"group_a\", \"forcing\": \"csv\" }, "
+        "\"cat-67\": { \"formulations\": \"group_a\", \"forcing\": \"csv\" } "
+    "} "
+"}";
+
 TEST_F(Formulation_Manager_Test, basic_reading_1) {
     std::stringstream stream;
 
@@ -1752,6 +1820,44 @@ TEST_F(Formulation_Manager_Test, basic_reading_1) {
 
     ASSERT_TRUE(manager.contains("cat-52"));
     ASSERT_TRUE(manager.contains("cat-67"));
+}
+
+TEST_F(Formulation_Manager_Test, formulation_and_forcing_groups) {
+    std::stringstream stream;
+    stream << fix_paths(EXAMPLE_GROUPS);
+
+    boost::property_tree::ptree realization_config;
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
+
+    realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
+
+    this->add_feature("cat-52");
+    this->add_feature("cat-67");
+    manager.read(sim_time, this->fabric);
+
+    ASSERT_EQ(manager.get_size(), 2);
+    for (const std::string id : {"cat-52", "cat-67"}) {
+        auto formulation = std::dynamic_pointer_cast<realization::Bmi_Formulation>(manager.get_formulation(id));
+        ASSERT_NE(formulation, nullptr) << id;
+        EXPECT_EQ(formulation->get_bmi_main_output_var(), "OUTPUT_VAR_2") << id;
+    }
+}
+
+TEST_F(Formulation_Manager_Test, undefined_formulation_group) {
+    std::string config = EXAMPLE_GROUPS;
+    boost::replace_first(config, "\"cat-67\": { \"formulations\": \"group_a\"",
+                         "\"cat-67\": { \"formulations\": \"group_b\"");
+    std::stringstream stream;
+    stream << fix_paths(config);
+
+    boost::property_tree::ptree realization_config;
+    Simulation_Time sim_time = get_time_from_load_realization_config(stream, realization_config);
+
+    realization::Formulation_Manager manager = realization::Formulation_Manager(realization_config);
+
+    this->add_feature("cat-52");
+    this->add_feature("cat-67");
+    ASSERT_THROW(manager.read(sim_time, this->fabric), std::runtime_error);
 }
 
 TEST_F(Formulation_Manager_Test, basic_reading_2) {
