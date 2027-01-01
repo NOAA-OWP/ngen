@@ -9,6 +9,12 @@
 
 namespace data_access {
 
+namespace detail {
+    /// Parse a decimal CAT-ID, optionally preceded by a prefix and a hyphen.
+    /// Throw std::invalid_argument if the numeric part is missing, malformed or outside the int range.
+    std::size_t parse_divide_id(const std::string& divide_id);
+}
+
 struct ForcingsEngineLumpedDataProvider final :
   public ForcingsEngineDataProvider<double, CatchmentAggrDataSelector>
 {

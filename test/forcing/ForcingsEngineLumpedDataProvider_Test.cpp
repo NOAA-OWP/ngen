@@ -13,7 +13,29 @@
 #include <forcing/AorcForcing.hpp>
 #include <utilities/python/InterpreterUtil.hpp>
 
+#include <limits>
+#include <stdexcept>
 #include <string>
+
+TEST(DivideIdTest, AcceptsBareAndPrefixedDecimalIds)
+{
+    EXPECT_EQ(data_access::detail::parse_divide_id("11371"), 11371u);
+    EXPECT_EQ(data_access::detail::parse_divide_id("cat-0018"), 18u);
+    EXPECT_EQ(data_access::detail::parse_divide_id("agg-0"), 0u);
+    const auto max_id = std::numeric_limits<int>::max();
+    EXPECT_EQ(data_access::detail::parse_divide_id(std::to_string(max_id)), max_id);
+}
+
+TEST(DivideIdTest, RejectsMalformedAndOutOfRangeIds)
+{
+    for (const auto* id : {"", "-1", "cat-", "cat-11371extra", "cat--1", "cat- 1",
+                           "999999999999999999999999999999"}) {
+        SCOPED_TRACE(id);
+        EXPECT_THROW(data_access::detail::parse_divide_id(id), std::invalid_argument);
+    }
+    const auto too_large = static_cast<unsigned long>(std::numeric_limits<int>::max()) + 1;
+    EXPECT_THROW(data_access::detail::parse_divide_id(std::to_string(too_large)), std::invalid_argument);
+}
 
 struct ForcingsEngineLumpedDataProviderTest
   : public testing::Test
