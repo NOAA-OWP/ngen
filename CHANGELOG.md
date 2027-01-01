@@ -16,6 +16,7 @@ We follow the [Semantic Versioning 2.0.0](http://semver.org/) format.
 
 ### Changed
 
+- The lumped Forcings Engine provider rejects malformed and out-of-range divide IDs instead of using a partial numeric match.
 - CSV forcing applies time zone offsets before selecting rows and reports invalid timestamps with the file and data row.
 - `partitionGenerator` partitions as automatic partitioning does, by nexus, writing partitions with no remote connections. Its nexus subset argument is ignored.
 - A GeoPackage with no `nexus` layer is no longer read as a hydrofabric. It was previously treated as v2.2 and read anyway; it is now reported as not a hydrofabric. Reading such a file as a plain GeoPackage of arbitrary layers is still supported, through `ngen::geopackage::GeoPackageReader`, which carries no hydrofabric knowledge at all.

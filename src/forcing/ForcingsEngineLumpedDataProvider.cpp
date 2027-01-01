@@ -1,5 +1,9 @@
 #include "DataProvider.hpp"
+#include <cerrno>
 #include <chrono>
+#include <cstdlib>
+#include <limits>
+#include <stdexcept>
 #include <forcing/ForcingsEngineLumpedDataProvider.hpp>
 #include "bmi_utilities.hpp"
 
@@ -8,16 +12,25 @@ namespace data_access {
 using Provider     = ForcingsEngineLumpedDataProvider;
 using BaseProvider = Provider::base_type;
 
-std::size_t convert_divide_id_stoi(const std::string& divide_id)
+std::size_t detail::parse_divide_id(const std::string& divide_id)
 {
-    auto separator = divide_id.find('-');
-    const char* split = (
-        separator == std::string::npos
-        ? &divide_id[0]
-        : &divide_id[separator + 1]
-    );
+    const auto separator = divide_id.find('-');
+    const auto* first = divide_id.c_str();
+    if (separator != std::string::npos) {
+        first += separator + 1;
+    }
 
-    return std::atol(split);
+    // CAT-ID values are stored as int. Do not let a partial conversion
+    // silently select a different catchment (e.g. "cat-12x" matching 12).
+    char* end = nullptr;
+    errno = 0;
+    const long value = std::strtol(first, &end, 10);
+    if (separator == 0 || *first < '0' || *first > '9' ||
+        end != divide_id.c_str() + divide_id.size() ||
+        errno == ERANGE || value > std::numeric_limits<int>::max()) {
+        throw std::invalid_argument("Invalid divide ID '" + divide_id + "': expected a decimal CAT-ID");
+    }
+    return static_cast<std::size_t>(value);
 }
 
 Provider::ForcingsEngineLumpedDataProvider(
@@ -28,7 +41,7 @@ Provider::ForcingsEngineLumpedDataProvider(
 )
   : BaseProvider(init, time_begin_seconds, time_end_seconds)
 {
-    divide_id_ = convert_divide_id_stoi(divide_id);
+    divide_id_ = detail::parse_divide_id(divide_id);
 
     // Check that CAT-ID is an available output name, otherwise we most likely aren't
     // running the correct configuration of the forcings engine for this class.
@@ -74,7 +87,7 @@ Provider::data_type Provider::get_value(
     data_access::ReSampleMethod m
 )
 {
-    assert(divide_id_ == convert_divide_id_stoi(selector.get_id()));
+    assert(divide_id_ == detail::parse_divide_id(selector.get_id()));
 
     auto variable = ensure_variable(selector.get_variable_name());
 
@@ -110,7 +123,7 @@ std::vector<Provider::data_type> Provider::get_values(
     data_access::ReSampleMethod /* unused */
 )
 {
-    assert(divide_id_ == convert_divide_id_stoi(selector.get_id()));
+    assert(divide_id_ == detail::parse_divide_id(selector.get_id()));
 
     auto variable = ensure_variable(selector.get_variable_name());
 
